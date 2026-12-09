@@ -64,7 +64,7 @@ Deno.serve(async (req: Request) => {
     ? body.applicationServerKey.replace(/=+$/g, "") : "";
   const configuredApplicationKey = expectedPublicKey.replace(/=+$/g, "");
   if (!suppliedApplicationKey || suppliedApplicationKey !== configuredApplicationKey) {
-    return json({ error: "Subscription was not created with this application's VAPID public key" }, 400);
+    return json({ error: "Application server key does not match this project" }, 400);
   }
   const sub = body.subscription;
   if (!sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) return json({ error: "Invalid subscription" }, 400);
@@ -85,9 +85,9 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Subscription fields are invalid" }, 400);
   }
 
-  // Do not accept a client-chosen VAPID key. Subscription must have been created with
-  // the public key configured for this project; browser does not echo it in subscription.
-  // The server validates endpoint/key structure and binds the generated device token.
+  // The browser sends PushSubscriptionOptions.applicationServerKey as a client assertion.
+  // This comparison catches configuration mismatches but is not cryptographic proof that
+  // the endpoint is bound to this key; the push service validates VAPID during actual send.
 
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
   try {
