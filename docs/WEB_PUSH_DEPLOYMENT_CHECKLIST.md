@@ -18,7 +18,7 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 
 These migrations are additive. They create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff.
 
-The existing RLS policy issue on `feedbacks` (public SELECT using true) is separate and remains unresolved until a dedicated reviewed RLS migration is applied. Do not treat the new push tables as fixing the existing feedback privacy policy.
+The migration `20261210_secure_rls_admin_uid.sql` is the dedicated draft intended to remove the public feedback SELECT exposure and restrict admin policies to the approved authenticated UID. Until that migration is reviewed and applied in staging, the existing `feedbacks` public SELECT policy remains a privacy risk. Do not treat the new push tables as fixing the existing feedback privacy policy.
 
 ## Edge Functions in this branch
 
@@ -61,7 +61,7 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 - Push subscription endpoints are restricted to known browser push-provider hosts, HTTPS, without custom ports or URL credentials; test the actual iOS Safari endpoint against the allow-list before enabling.
 - Edge Functions reject malformed JSON and request bodies over 16 KiB.
 - Confirm the `web-push` npm package works in Supabase Edge Runtime; run lint/type-check and integration tests.
-- Confirm outbox retry and duplicate behavior, including partial delivery and provider 404/410 responses.
+- Confirm outbox retry and duplicate behavior, including partial delivery and provider 404/410 responses. The dispatcher now deactivates 404/410 endpoints and does not retry an event solely because of those permanently expired endpoints; if deactivation itself fails, the event remains retryable.
 - Test that anon cannot SELECT feedback, push subscriptions, feedback links or outbox.
 - Test admin JWT, non-admin authenticated JWT, anon requests and forged device tokens.
 - Confirm the Edge Function dispatcher is invoked only by a trusted scheduler/webhook with the secret; `verify_jwt=false` is set for the six functions in `supabase/config.toml`; admin registration/unregistration verify JWT and fixed UID inside the handler, while dispatcher verifies its server-only shared secret. Public citizen/feedback endpoints use origin checks, input validation and rate limiting.
