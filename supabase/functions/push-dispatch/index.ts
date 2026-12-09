@@ -9,7 +9,6 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 const ADMIN_UID = "96770e00-51d0-494e-91f9-12d2f2dd58fa";
 const SUBSCRIPTION_PAGE_SIZE = 500;
-const LEASE_RENEW_INTERVAL_MS = 2 * 60 * 1000;
 
 type OutboxJob = {
   id: number;
