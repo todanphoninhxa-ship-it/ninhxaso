@@ -84,9 +84,72 @@ begin
 end;
 $function$;
 
+
+create or replace function public.nx_record_push_delivery(
+  p_event_id bigint,
+  p_lease_token uuid,
+  p_delivery_id bigint,
+  p_status text,
+  p_error text default null,
+  p_attempted boolean default true
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'service_role required';
+  end if;
+  if p_event_id is null or p_lease_token is null or p_delivery_id is null
+     or p_status not in ('pending', 'delivered', 'expired', 'skipped')
+     or p_attempted is null then
+    raise exception 'Invalid recipient delivery update';
+  end if;
+
+  -- Lock and renew the event lease in the same transaction as the ledger write.
+  perform 1
+  from public.push_outbox
+  where id = p_event_id
+    and lease_token = p_lease_token
+    and processed_at is null
+    and dead_lettered_at is null
+    and locked_at >= now() - interval '15 minutes'
+  for update;
+
+  if not found then
+    raise exception 'Outbox lease is missing, expired, or no longer owned by this worker';
+  end if;
+
+  update public.push_outbox
+  set locked_at = now()
+  where id = p_event_id and lease_token = p_lease_token;
+
+  update public.push_outbox_deliveries
+  set status = p_status,
+      attempts = attempts + case when p_attempted then 1 else 0 end,
+      last_attempt_at = case when p_attempted then now() else last_attempt_at end,
+      delivered_at = case when p_status = 'delivered' then now() else null end,
+      last_error = case when p_error is null then null else left(p_error, 500) end,
+      updated_at = now()
+  where id = p_delivery_id
+    and event_id = p_event_id
+    and status = 'pending';
+
+  if not found then
+    raise exception 'Pending recipient delivery not found';
+  end if;
+end;
+$function$;
+
 revoke all on function public.nx_snapshot_push_recipients(bigint, uuid, uuid[])
   from public, anon, authenticated;
+revoke all on function public.nx_record_push_delivery(bigint, uuid, bigint, text, text, boolean)
+  from public, anon, authenticated;
 grant execute on function public.nx_snapshot_push_recipients(bigint, uuid, uuid[])
+  to service_role;
+grant execute on function public.nx_record_push_delivery(bigint, uuid, bigint, text, text, boolean)
   to service_role;
 
 commit;
