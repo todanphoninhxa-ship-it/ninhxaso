@@ -29,7 +29,7 @@ begin
   end if;
   if p_ip_hash is null or length(p_ip_hash) <> 64
      or p_ip_hash !~ '^[0-9a-f]{64}$'
-     or p_action not in ('citizen_register', 'admin_register', 'feedback_create')
+     or p_action not in ('citizen_register', 'admin_register', 'feedback_create', 'citizen_unregister')
      or p_limit < 1 or p_limit > 100
      or p_window_seconds < 1 or p_window_seconds > 86400 then
     raise exception 'Invalid rate limit parameters';
