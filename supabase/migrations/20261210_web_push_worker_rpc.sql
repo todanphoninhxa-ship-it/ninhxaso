@@ -1,9 +1,10 @@
--- NINH XA SO V1 - Outbox worker claim/complete RPC
--- Additive draft. Execute only after reviewing in a staging Supabase project.
+-- NINH XA SO V1 - Outbox worker claim/complete RPC with retry backoff
+-- Draft only. Review and test in staging before production.
 begin;
 
 alter table public.push_outbox
-  add column if not exists locked_at timestamptz null;
+  add column if not exists locked_at timestamptz null,
+  add column if not exists next_attempt_at timestamptz not null default now();
 
 create or replace function public.nx_claim_push_outbox(p_limit integer default 20)
 returns table(id bigint, event_type text, feedback_id uuid)
@@ -21,6 +22,8 @@ begin
     select o.id
     from public.push_outbox o
     where o.processed_at is null
+      and o.attempts < 12
+      and o.next_attempt_at <= now()
       and (o.locked_at is null or o.locked_at < now() - interval '5 minutes')
     order by o.created_at, o.id
     for update skip locked
@@ -55,6 +58,12 @@ begin
   update public.push_outbox
   set processed_at = case when p_success then now() else null end,
       locked_at = null,
+      next_attempt_at = case
+        when p_success then now()
+        else now() + make_interval(secs =>
+          least(3600, (30 * power(2, greatest(attempts - 1, 0)))::integer)
+        )
+      end,
       last_error = case when p_success then null else left(coalesce(p_error, 'Delivery failed'), 500) end
   where id = p_id and processed_at is null;
 
