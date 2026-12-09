@@ -475,6 +475,28 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 #adminArea .admin-menu-grid .menu-card:nth-child(8) .menu-icon{color:#42658D;background:linear-gradient(145deg,#EDF3FA,#DCE7F4)}
 @media(max-width:360px){#adminArea .admin-menu-grid .menu-icon{width:39px;height:39px;flex-basis:39px}#adminArea .admin-hero h2{font-size:24px}#adminArea .admin-footer-ribbon strong{font-size:23px}}
 
+
+/* Vòng 6: tinh chỉnh riêng khu vực Quản lý theo góp ý */
+#adminArea .admin-hero-kicker{font-size:11px;letter-spacing:1.25px}
+#adminArea .admin-hero h2{font-size:26px;line-height:1.2;letter-spacing:.55px}
+#adminArea .admin-hero p{font-size:13px}
+#adminArea .admin-profile-icon{background:linear-gradient(145deg,#FFE9A8,#FFD36A);color:#0755B2;box-shadow:inset 0 0 0 1px rgba(190,137,35,.18)}
+#adminArea .admin-profile-icon svg{width:68%;height:68%;stroke-width:1.9}
+#adminArea .menu-icon svg{width:64%;height:64%;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+#adminArea .menu-icon{background:linear-gradient(145deg,#EAF4FF,#DCEBFF);border:1px solid #D0E3FB;box-shadow:inset 0 1px 2px rgba(255,255,255,.95),0 2px 5px rgba(30,92,160,.08)}
+#adminArea .menu-card:nth-child(1) .menu-icon{color:#176CC5}
+#adminArea .menu-card:nth-child(2) .menu-icon{color:#167C9A}
+#adminArea .menu-card:nth-child(3) .menu-icon{color:#B47A19}
+#adminArea .menu-card:nth-child(4) .menu-icon{color:#16866D}
+#adminArea .menu-card:nth-child(5) .menu-icon{color:#7656C8}
+#adminArea .menu-card:nth-child(6) .menu-icon{color:#2875B8}
+#adminArea .menu-card:nth-child(7) .menu-icon{color:#168A8A}
+#adminArea .menu-card:nth-child(8) .menu-icon{color:#536B91}
+#adminArea .admin-footer-ribbon strong{font-size:25px;letter-spacing:.35px}
+#adminArea .admin-footer-ribbon span{font-size:14px}
+#btnModeAdmin svg{width:18px;height:18px;stroke-width:1.9}
+@media(max-width:380px){#adminArea .admin-hero h2{font-size:24px}#adminArea .admin-footer-ribbon strong{font-size:23px}#adminArea .admin-footer-ribbon span{font-size:13px}}
+
 </style>
 </head>
 <body>
@@ -503,7 +525,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     <span class="role-switch-label">CHẾ ĐỘ HIỂN THỊ</span>
     <div class="role-switch-control">
       <button id="btnModeCitizen" class="role-switch-btn active" type="button" aria-pressed="true" onclick="switchRole('citizen')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>Người dân</button>
-      <button id="btnModeAdmin" class="role-switch-btn" type="button" aria-pressed="false" onclick="requestAdminAccess()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M2 21h20M9 21v-6h6v6M8 10h.01M16 10h.01"/></svg>Quản lý</button>
+      <button id="btnModeAdmin" class="role-switch-btn" type="button" aria-pressed="false" onclick="requestAdminAccess()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17.5" cy="9.5" r="2.3"/><path d="M3.5 20v-1.2A5.5 5.5 0 0 1 9 13.3a5.5 5.5 0 0 1 5.5 5.5V20ZM15 14a4.7 4.7 0 0 1 5.5 4.6v1.2"/></svg>Quản lý</button>
     </div>
   </div>
 
@@ -593,7 +615,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         <p>Công cụ quản lý và điều hành Tổ dân phố</p>
       </div>
       <div class="admin-profile-card">
-        <div class="admin-profile-icon"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="12" r="5"/><circle cx="8.5" cy="16" r="3.5"/><circle cx="31.5" cy="16" r="3.5"/><path d="M9 34v-3a11 11 0 0 1 22 0v3Zm-7-1v-2a7 7 0 0 1 7-7m29 9v-2a7 7 0 0 0-7-7"/><path d="M5 7h5m25 0h-5" opacity=".6"/></svg></div>
+        <div class="admin-profile-icon"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="15" cy="12" r="5"/><circle cx="29" cy="15" r="4"/><path d="M4 34v-3a11 11 0 0 1 22 0v3Zm21-8a8 8 0 0 1 11 7v1h-7"/><path d="M25 7.5h8m-4-4v8" opacity=".8"/></svg></div>
         <div class="admin-profile-copy">
           <h3>TỔ DÂN PHỐ NINH XÁ</h3>
           <p>Dân chủ trong điều hành – Số hóa trong quản lý</p>
@@ -608,7 +630,14 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       </div>
       <div class="admin-feature-bar"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="14" width="7" height="7" rx="1" fill="currentColor"/></svg></span>CÁC CHỨC NĂNG ĐIỀU HÀNH</div>
       <div class="grid-menu admin-menu-grid">
-        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5a15 15 0 1 0 14 10"/><path d="M20 11v9l6 4"/><path d="M25 5h10v10"/><path d="m35 5-9 9"/></svg></div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Bảo mật dữ liệu</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 8h8M8 12h5M15.5 16.5l2 2 4-4"/></svg></div><div class="menu-info"><h3>Đăng Thông báo</h3><p>Cập nhật bảng tin TDP</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('tasks')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="m8 9 1.5 1.5L12 8M14 10h3M8 15l1.5 1.5L12 14M14 16h3"/></svg></div><div class="menu-info"><h3>Điều hành việc</h3><p>Giao việc & theo dõi</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4M16 15h1"/><path d="M8 3v4M16 3v4"/></svg></div><div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Số tổng hợp theo xóm</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('pccc')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5.5c0 4.7-3.2 7.8-8 9.5-4.8-1.7-8-4.8-8-9.5V6l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></div><div class="menu-info"><h3>PCCC & An toàn</h3><p>Tuyên truyền an toàn</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('comms')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l8 4V6l-8 4H4Z"/><path d="m8 14 1.5 5h3L11 15M18 9l3-2M18 15l3 2M19 12h3"/></svg></div><div class="menu-info"><h3>Soạn tin Loa / Zalo</h3><p>Tạo mẫu & Copy nhanh</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M7 2.5v4M17 2.5v4M3 9h18M7 13h3M14 13h3M7 17h3"/></svg></div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật thông tin chung</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17.5" cy="9.5" r="2.3"/><path d="M3.5 20v-1.2A5.5 5.5 0 0 1 9 13.3a5.5 5.5 0 0 1 5.5 5.5V20ZM15 14a4.7 4.7 0 0 1 5.5 4.6v1.2"/></svg></div><div class="menu-info"><h3>Dữ liệu Dân cư</h3><p>Phân hệ V2 độc lập</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14 4l2.4-.1 1.1 2.1 2.1 1.1-.1 2.4 1.2 2-1.2 2 .1 2.4-2.1 1.1-1.1 2.1L14 19.2l-2 1.2-2-1.2-2.4.1-1.1-2.1-2.1-1.1.1-2.4-1.2-2 1.2-2-.1-2.4 2.1-1.1 1.1-2.1L10 4l2-1.2Z"/><circle cx="12" cy="12" r="3.2"/></svg></div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Xuất JSON / Thoát Admin</p></div></button>
       </div>
       <div class="section-header">
         <h3>Công việc đang theo dõi</h3>
