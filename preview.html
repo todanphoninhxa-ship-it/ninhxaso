@@ -162,6 +162,19 @@
     .nav-item{color:#EAF3FF;font-size:10px}.nav-item.active{color:#FFE08A}.nav-item span.icon{font-size:20px}
     @media(max-width:360px){#citizenArea>#tab-home>.grid-menu{gap:6px}#citizenArea .menu-card{min-height:120px;padding:8px 3px}#citizenArea .menu-icon{width:47px;height:47px;flex-basis:47px;font-size:23px}#adminArea .menu-card{padding:7px 5px;gap:5px}#adminArea .menu-icon{width:35px;height:35px;flex-basis:35px;font-size:19px}}
 
+  
+/* Hiệu chỉnh vòng 2: biểu tượng vector đồng bộ và thẻ khẩu hiệu thuôn đáy */
+.menu-icon svg,.welcome-symbol svg,.admin-profile-icon svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#citizenArea .menu-icon{border:1px solid rgba(255,255,255,.32);box-shadow:inset 0 1px 2px rgba(255,255,255,.24),0 2px 5px rgba(9,54,119,.12)}
+#adminArea .menu-icon{border:1px solid #D8E7FB}
+.welcome-symbol svg,.admin-profile-icon svg{width:62%;height:62%;stroke:currentColor}
+.hero-slogan{clip-path:polygon(0 0,100% 0,96% 83%,50% 100%,4% 83%);border:0;border-radius:0;padding:14px 12px 22px;margin:0 8px -7px;background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);position:relative;filter:drop-shadow(0 5px 5px rgba(0,49,125,.2))}
+.hero-slogan:before{content:"";position:absolute;inset:0;clip-path:polygon(0 0,100% 0,96% 83%,50% 100%,4% 83%);background:linear-gradient(110deg,#F4C85A,#FFE7A0,#D9A83E);z-index:-2}
+.hero-slogan:after{content:"";position:absolute;inset:2px 2px 3px;clip-path:polygon(0 0,100% 0,96% 82%,50% 100%,4% 82%);background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);z-index:-1}
+.hero-slogan p,.hero-slogan span{position:relative;z-index:1}
+.hero-slogan span{margin-top:6px}
+@media(max-width:360px){.hero-slogan{margin-left:5px;margin-right:5px;padding-left:8px;padding-right:8px}}
+
   </style>
 </head>
 <body>
@@ -192,17 +205,17 @@
             <span class="hero-image-label" style="display:block;position:absolute;z-index:2;left:12px;bottom:10px;color:#fff;font-weight:800;text-shadow:0 1px 4px #123568">ẢNH ĐÌNH NINH XÁ ĐÃ DUYỆT – CHỜ TÍCH HỢP</span>
           </div>
           <div class="welcome-card">
-            <div class="welcome-symbol" aria-hidden="true">🤝</div>
+            <div class="welcome-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 12 4-4 4 2 2-1 4 2-5 6-4-2-2 1-3-4Zm4-4 3-3 4 1 2 3m-9 8-2 2m5-1-1 2m5-4 2 2"/></svg></div>
             <div><h2>Xin kính chào bà con nhân dân!</h2><p>Kết nối thông tin – Chung tay xây dựng Tổ dân phố văn minh.</p></div>
           </div>
         </section>
         <div class="grid-menu">
-          <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon">📢</div><div class="menu-info"><h3>Thông báo</h3><p>Tin tức & Lịch họp</p></div></button>
-          <button class="menu-card" onclick="openFeedbackModal()"><div class="menu-icon">💬</div><div class="menu-info"><h3>Gửi phản ánh</h3><p>Báo cáo sự cố, hạ tầng</p></div></button>
-          <button class="menu-card" onclick="openDetailModal('finance')"><div class="menu-icon">💰</div><div class="menu-info"><h3>Công khai thu chi</h3><p>Phí VS & Quỹ vận động</p></div></button>
-          <button class="menu-card" onclick="openDetailModal('events')"><div class="menu-icon">📅</div><div class="menu-info"><h3>Lịch hoạt động</h3><p>Sự kiện & Đình Ninh Xá</p></div></button>
-          <button class="menu-card" onclick="openFeedbackModal('Góp ý cộng đồng')"><div class="menu-icon">💡</div><div class="menu-info"><h3>Góp ý cộng đồng</h3><p>Hiến kế xây dựng TDP</p></div></button>
-          <button class="menu-card" onclick="openDetailModal('contacts')"><div class="menu-icon">📞</div><div class="menu-info"><h3>Liên hệ BĐH</h3><p>SĐT Tổ trưởng, An ninh</p></div></button>
+          <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l9 5V5l-9 5H4Z"/><path d="m7 14 2 6h3l-2-5M19 9a4 4 0 0 1 0 6"/></svg></div><div class="menu-info"><h3>Thông báo</h3><p>Tin tức & Lịch họp</p></div></button>
+          <button class="menu-card" onclick="openFeedbackModal()"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-4-.9L4 20l1.2-3.4A7 7 0 0 1 4 12c0-4.1 3.6-7 8-7s8 2.4 8 6.5Z"/><path d="M8 11h8M8 14h5"/></svg></div><div class="menu-info"><h3>Gửi phản ánh</h3><p>Báo cáo sự cố, hạ tầng</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M12 11v3m-2-1.5h4"/></svg></div><div class="menu-info"><h3>Công khai thu chi</h3><p>Phí VS & Quỹ vận động</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h3m2 0h3m-8 3h3"/></svg></div><div class="menu-info"><h3>Lịch hoạt động</h3><p>Sự kiện & Đình Ninh Xá</p></div></button>
+          <button class="menu-card" onclick="openFeedbackModal('Góp ý cộng đồng')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4m-5-6a7 7 0 1 1 6 0c-.8.6-1 1.2-1 3h-4c0-1.8-.2-2.4-1-3Z"/></svg></div><div class="menu-info"><h3>Góp ý cộng đồng</h3><p>Hiến kế xây dựng TDP</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('contacts')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l2 5-3 2a15 15 0 0 0 5 5l2-3 5 2v4c0 1-1 2-2 2C10 20 4 14 4 5c0-1 1-2 2-2Z"/></svg></div><div class="menu-info"><h3>Liên hệ BĐH</h3><p>SĐT Tổ trưởng, An ninh</p></div></button>
         </div>
         <div class="section-header">
           <h3>Thông báo mới nhất</h3>
@@ -247,7 +260,7 @@
         <p>Công cụ quản lý và điều hành Tổ dân phố</p>
       </div>
       <div class="admin-profile-card">
-        <div class="admin-profile-icon">👥</div>
+        <div class="admin-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-2a6 6 0 0 1 12 0v2H3Zm12-5a5 5 0 0 1 6 5"/></svg></div>
         <div class="admin-profile-copy">
           <h3>TỔ DÂN PHỐ NINH XÁ</h3>
           <p>Dân chủ trong điều hành – Số hóa trong quản lý</p>
@@ -262,14 +275,14 @@
       </div>
       <div class="section-header"><h3>Nghiệp vụ Tổ dân phố</h3></div>
       <div class="grid-menu">
-        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon">📢</div><div class="menu-info"><h3>Đăng Thông báo</h3><p>Cập nhật bảng tin TDP</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('tasks')"><div class="menu-icon">📋</div><div class="menu-info"><h3>Điều hành việc</h3><p>Giao việc & theo dõi</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon">💵</div><div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Số tổng hợp theo xóm</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('pccc')"><div class="menu-icon">🧯</div><div class="menu-info"><h3>PCCC & An toàn</h3><p>Tuyên truyền an toàn</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('comms')"><div class="menu-icon">📣</div><div class="menu-info"><h3>Soạn tin Loa / Zalo</h3><p>Tạo mẫu & Copy nhanh</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon">📅</div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật thông tin chung</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon">👨‍👩‍👧‍👦</div><div class="menu-info"><h3>Dữ liệu Dân cư</h3><p>Phân hệ V2 độc lập</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon">⚙️</div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Xuất JSON / Thoát Admin</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l9 5V5l-9 5H4Z"/><path d="m7 14 2 6h3l-2-5M19 9a4 4 0 0 1 0 6"/></svg></div><div class="menu-info"><h3>Đăng Thông báo</h3><p>Cập nhật bảng tin TDP</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('tasks')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 9h8m-8 4h8m-8 4h5"/></svg></div><div class="menu-info"><h3>Điều hành việc</h3><p>Giao việc & theo dõi</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h.01M18 15h.01"/></svg></div><div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Số tổng hợp theo xóm</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('pccc')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h6v2H9zM10 7v2m4-2v2M8 9h8v12H8zM12 12v4m-2-2h4M9 3h5l2 2"/></svg></div><div class="menu-info"><h3>PCCC & An toàn</h3><p>Tuyên truyền an toàn</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('comms')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l10 5V5L7 10H3Zm4 4 2 6h3l-2-5M20 9l2-2m-2 10 2 2"/></svg></div><div class="menu-info"><h3>Soạn tin Loa / Zalo</h3><p>Tạo mẫu & Copy nhanh</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h3m2 0h3m-8 3h3"/></svg></div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật thông tin chung</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-2a6 6 0 0 1 12 0v2H3Zm12-5a5 5 0 0 1 6 5"/></svg></div><div class="menu-info"><h3>Dữ liệu Dân cư</h3><p>Phân hệ V2 độc lập</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1v2Z"/></svg></div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Xuất JSON / Thoát Admin</p></div></button>
       </div>
       <div class="section-header">
         <h3>Công việc đang theo dõi</h3>
