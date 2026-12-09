@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NINH XÁ SỐ – Bản xem thử an toàn</title>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0f172a" />
+  <!-- Demo độc lập: không đăng ký PWA hoặc đọc manifest của ứng dụng thật. -->
+  <style>
+    :root {
+      --primary: #0f172a; --accent: #2563eb; --accent-light: #eff6ff;
+      --success: #16a34a; --warning: #d97706; --danger: #dc2626;
+      --bg: #f1f5f9; --card: #ffffff; --text: #1e293b; --muted: #64748b; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    header { background: var(--primary); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-badge { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+    .brand-text h1 { font-size: 16px; font-weight: 700; line-height: 1.2; }
+    .brand-text span { font-size: 11px; color: #94a3b8; }
+    .mode-switch { display: flex; background: rgba(255,255,255,0.12); border-radius: 20px; padding: 3px; }
+    .mode-btn { border: none; background: transparent; color: #cbd5e1; padding: 5px 10px; border-radius: 16px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .mode-btn.active { background: #fff; color: var(--primary); }
+    .sync-bar { background: #dcfce7; color: #166534; font-size: 11.5px; font-weight: 600; text-align: center; padding: 5px 10px; border-bottom: 1px solid #bbf7d0; }
+    .sync-bar.offline { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .container { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+    .banner { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .banner h2 { font-size: 15px; margin-bottom: 4px; }
+    .banner p { font-size: 12px; opacity: 0.9; }
+    .grid-menu { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .menu-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; text-align: left; }
+    .menu-icon { font-size: 22px; line-height: 1; }
+    .menu-info h3 { font-size: 13.5px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+    .menu-info p { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; }
+    .section-header h3 { font-size: 15px; font-weight: 700; color: var(--primary); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: var(--accent-light); color: var(--accent); }
+    .badge.success { background: #dcfce7; color: var(--success); }
+    .badge.warning { background: #fef3c7; color: var(--warning); }
+    .card-title { font-size: 14.5px; font-weight: 700; margin: 6px 0 4px; }
+    .card-meta { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
+    .card-body { font-size: 13px; line-height: 1.45; color: #334155; white-space: pre-line; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .stat-box span { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .stat-box strong { font-size: 20px; color: var(--accent); }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+    .form-control { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; background: #fff; }
+    textarea.form-control { min-height: 80px; resize: vertical; }
+    .btn { border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-block { width: 100%; justify-content: center; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: flex; z-index: 50; height: 62px; }
+    .nav-item { flex: 1; border: none; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; }
+    .nav-item.active { color: var(--accent); }
+    .nav-item span.icon { font-size: 18px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto; padding: 16px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .close-btn { border: none; background: none; font-size: 18px; cursor: pointer; color: var(--muted); }
+    .notice-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; margin-bottom: 10px; }
+  
+    /* NINH XÁ SỐ – giao diện đã được duyệt */
+    :root { --primary:#123568; --accent:#2875D5; --accent-light:#EAF2FC; --bg:#F3F6FA; --border:#E2E8F0; --bronze:#C49A55; }
+    body { background:var(--bg); }
+    header { background:linear-gradient(115deg,#123568 0%,#19477F 100%); padding:13px 16px; box-shadow:0 3px 14px rgba(18,53,104,.18); }
+    .logo-badge { width:42px; height:42px; border-radius:13px; background:linear-gradient(145deg,#2875D5,#1B559D); border:1px solid rgba(255,255,255,.2); box-shadow:0 3px 9px rgba(0,0,0,.16); }
+    .brand-text h1 { font-size:17px; letter-spacing:.2px; }
+    .brand-text span { color:#D8E5F5; }
+    .mode-switch { background:rgba(255,255,255,.14); }
+    .mode-btn { padding:7px 11px; }
+    .mode-btn.active { color:var(--primary); box-shadow:0 1px 4px rgba(0,0,0,.12); }
+    .container { padding:16px 14px 22px; }
+    .hero-panel { overflow:hidden; background:#fff; border:1px solid #DCE5F0; border-radius:18px; margin-bottom:16px; box-shadow:0 7px 22px rgba(24,55,94,.09); }
+    .hero-image { min-height:178px; position:relative; display:flex; align-items:flex-end; padding:16px; color:#fff; background:linear-gradient(135deg,#173B6B 0%,#4D79A8 58%,#C49A55 100%); }
+    .hero-image::after { content:""; position:absolute; inset:0; background:linear-gradient(0deg,rgba(8,28,55,.72),rgba(8,28,55,.04) 78%); }
+    .hero-image-label { position:relative; z-index:1; font-size:12px; opacity:.92; }
+    .hero-copy { padding:15px 16px 16px; }
+    .hero-copy h2 { color:var(--primary); font-size:18px; line-height:1.3; margin-bottom:6px; }
+    .hero-copy p { color:#53657B; font-size:12.5px; line-height:1.5; }
+    .values-line { border-top:1px solid #E8EDF4; margin-top:12px; padding-top:11px; display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+    .values-line span { color:#23466F; font-size:10.5px; line-height:1.35; font-weight:800; letter-spacing:.25px; }
+    .values-line span::before { content:"◆"; color:var(--bronze); font-size:8px; margin-right:5px; vertical-align:1px; }
+    .grid-menu { gap:11px; margin-bottom:18px; }
+    .menu-card { min-height:78px; padding:13px 11px; align-items:center; border:1px solid #E1E8F1; border-radius:15px; box-shadow:0 3px 10px rgba(30,58,90,.045); transition:transform .16s ease,box-shadow .16s ease; }
+    .menu-card:active { transform:scale(.985); }
+    .menu-icon { width:40px; height:40px; flex:0 0 40px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:#EDF4FD; font-size:21px; }
+    .menu-info h3 { color:#193D68; font-size:13px; line-height:1.3; }
+    .menu-info p { font-size:10.8px; line-height:1.35; }
+    .section-header { margin:18px 2px 10px; }
+    .section-header h3 { color:var(--primary); font-size:15px; }
+    .card,.stat-box { border-color:#E1E8F1; border-radius:15px; box-shadow:0 3px 12px rgba(30,58,90,.045); }
+    .stat-box { padding:13px; }
+    .stat-box strong { color:var(--accent); }
+    .bottom-nav { height:68px; padding-bottom:env(safe-area-inset-bottom); border-top:1px solid #E4EAF2; box-shadow:0 -4px 16px rgba(18,53,104,.07); }
+    .nav-item { gap:4px; font-size:10.5px; }
+    .nav-item.active { color:var(--primary); }
+    .nav-item.active span.icon { transform:translateY(-1px); }
+    .nav-item span.icon { font-size:19px; display:grid; place-items:center; }
+    .nav-item span.icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .admin-intro { color:#fff; border-radius:17px; padding:16px; background:linear-gradient(125deg,#123568,#2875D5); box-shadow:0 6px 18px rgba(18,53,104,.17); margin-bottom:15px; }
+    .admin-intro h2 { font-size:17px; margin-bottom:6px; }
+    .admin-intro p { font-size:10.5px; line-height:1.45; color:#E2EDFA; font-weight:700; }
+    .admin-intro .admin-email { margin-top:8px; font-size:11px; font-weight:500; color:#fff; }
+    @media (min-width:560px) { .hero-image { min-height:230px; } .menu-card { min-height:84px; } }
+
+  
+    /* Rebuild visual hierarchy to match the approved two-screen reference */
+    .container{max-width:520px;padding:12px 12px 24px}
+    header{min-height:68px;padding:10px 13px;background:linear-gradient(120deg,#063B91,#0877D9)}
+    .logo-badge{width:48px;height:48px;border-radius:50%;border:2px solid #F4C85A;background:#0A3F94;color:#FFD86D;font-size:19px}
+    .brand-text h1{font-size:18px;color:#fff;font-weight:850}.brand-text span{color:#E6F2FF;font-size:11px}
+    .mode-switch{padding:3px;border:1px solid rgba(255,255,255,.25)}.mode-btn{font-size:10.5px;padding:6px 8px}.mode-btn.active{background:#F8D36B;color:#083B83}
+    .hero-panel{overflow:visible;background:transparent;border:0;border-radius:0;margin-bottom:14px;box-shadow:none}
+    .hero-slogan{position:relative;z-index:2;margin:0 10px -8px;padding:12px 8px 16px;text-align:center;border:2px solid #F4C85A;border-radius:24px;background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);box-shadow:0 5px 13px rgba(0,49,125,.2)}
+    .hero-slogan p{color:#FFE27A;font-size:clamp(11px,3.1vw,15px);line-height:1.4;font-weight:900;letter-spacing:.1px}
+    .hero-slogan span{display:inline-block;margin-top:7px;padding:5px 17px;border-radius:30px;color:#123568;background:linear-gradient(90deg,#F8D46D,#FFE9A5,#F8D46D);font-size:10px;font-weight:900}
+    .hero-image{min-height:190px;border-radius:0;padding:0;background:linear-gradient(180deg,#80C7F8,#D8EDFF 50%,#C49A55);position:relative;overflow:hidden}
+    .hero-image::before{content:"";position:absolute;left:8%;right:8%;bottom:16%;height:38%;border-top:5px solid rgba(255,255,255,.7);background:linear-gradient(#F4E6C9,#B97842);clip-path:polygon(0 28%,12% 16%,22% 18%,30% 0,70% 0,78% 18%,88% 16%,100% 28%,96% 100%,4% 100%);opacity:.55}
+    .hero-image::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,44,102,.22),transparent 55%)}
+    .hero-image-label{display:none}
+    .welcome-card{display:flex;align-items:center;gap:11px;margin:0 10px;padding:13px;border:1px solid #C9DDF8;border-radius:0 0 18px 18px;background:#fff;box-shadow:0 4px 12px rgba(31,87,158,.12)}
+    .welcome-symbol{flex:0 0 46px;width:46px;height:46px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#1685F5,#0754B8);border-radius:14px;font-size:25px}
+    .welcome-card h2{color:#0B3D8B;font-size:14px;margin-bottom:3px}.welcome-card p{color:#315987;font-size:11px;line-height:1.4}
+    #citizenArea>#tab-home>.grid-menu{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+    #citizenArea .menu-card{min-width:0;min-height:132px;padding:10px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;border:1px solid #D5E4FA;border-radius:19px;background:linear-gradient(#fff,#F7FAFF);box-shadow:0 4px 10px rgba(31,83,150,.1)}
+    #citizenArea .menu-icon{width:53px;height:53px;flex:0 0 53px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#39A6FF,#0873D8);font-size:26px}
+    #citizenArea .menu-card:nth-child(2) .menu-icon{background:linear-gradient(145deg,#FFC04C,#F07816)}
+    #citizenArea .menu-card:nth-child(3) .menu-icon{background:linear-gradient(145deg,#45D98B,#13A85B)}
+    #citizenArea .menu-card:nth-child(4) .menu-icon{background:linear-gradient(145deg,#B97BFA,#7843D8)}
+    #citizenArea .menu-card:nth-child(5) .menu-icon{background:linear-gradient(145deg,#37DDE1,#05A7B8)}
+    #citizenArea .menu-card:nth-child(6) .menu-icon{background:linear-gradient(145deg,#47B7FF,#1674D5)}
+    #citizenArea .menu-info{width:100%}#citizenArea .menu-info h3{color:#0C3474;font-size:11.5px;line-height:1.25;margin-bottom:3px}
+    #citizenArea .menu-info p{color:#315987;font-size:9.5px;line-height:1.25}
+    .admin-hero{position:relative;overflow:hidden;padding:25px 12px 22px;margin:0 -12px 0;text-align:center;color:#fff;background:linear-gradient(145deg,#06347F,#0758B8 72%,#087DDA);border-radius:0 0 29px 29px}
+    .admin-hero-kicker{color:#D9EAFE;font-size:9px;font-weight:800;letter-spacing:1.2px;margin-bottom:8px}
+    .admin-hero h2{font-size:23px;line-height:1.25;font-weight:900;letter-spacing:.3px;color:#fff}.admin-hero p{margin-top:5px;color:#E8F3FF;font-size:12px}
+    .admin-profile-card{display:flex;align-items:center;gap:12px;margin:-1px 0 13px;padding:13px;border:2px solid #F0D17A;border-radius:18px;background:linear-gradient(105deg,#FFF7D9,#fff 70%);box-shadow:0 4px 12px rgba(29,74,138,.1)}
+    .admin-profile-icon{flex:0 0 52px;width:52px;height:52px;display:grid;place-items:center;border-radius:15px;background:#FFE8A6;color:#0755B2;font-size:28px}
+    .admin-profile-copy h3{color:#0B3B83;font-size:14px;font-weight:900}.admin-profile-copy p{color:#294B79;font-size:10.5px;font-style:italic;margin:3px 0 7px}
+    .admin-status{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:4px 10px;color:#fff;background:#16A34A;font-size:10px;font-weight:800}.admin-status-dot{width:7px;height:7px;border-radius:50%;background:#fff}
+    #adminArea .stats-grid{gap:7px;margin:0 0 12px}#adminArea .stat-box{padding:9px 10px;border-radius:12px;background:#fff}
+    .admin-feature-bar{display:flex;align-items:center;gap:9px;padding:11px 13px;margin:12px 0 10px;border-radius:13px;color:#fff;background:linear-gradient(100deg,#063783,#087BDB);font-size:13px;font-weight:900}
+    .admin-feature-bar span{font-size:19px;color:#FFE17A}
+    #adminArea .admin-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:13px}
+    #adminArea .menu-card{min-width:0;min-height:76px;padding:9px 8px;display:flex;flex-direction:row;align-items:center;gap:8px;border:1px solid #D5E3FA;border-radius:15px;background:linear-gradient(#fff,#F7FAFF);box-shadow:0 3px 8px rgba(31,83,150,.09)}
+    #adminArea .menu-icon{width:41px;height:41px;flex:0 0 41px;display:grid;place-items:center;border-radius:12px;background:#EAF3FF;color:#0872D6;font-size:22px}
+    #adminArea .menu-info{flex:1;min-width:0}#adminArea .menu-info h3{color:#0C3474;font-size:10.8px;line-height:1.25}
+    #adminArea .menu-info p{color:#315987;font-size:9px;line-height:1.25}
+    .admin-footer-ribbon{display:flex;flex-direction:column;align-items:center;gap:2px;padding:13px 10px;margin:8px -4px 14px;border-radius:17px;color:#fff;text-align:center;background:linear-gradient(120deg,#06337C,#075CB5);border-top:3px solid #F0CA65}
+    .admin-footer-ribbon strong{color:#FFE28A;font-family:Georgia,serif;font-size:21px;font-style:italic}.admin-footer-ribbon span{font-family:Georgia,serif;font-size:12px;font-style:italic}
+    .bottom-nav{height:66px;background:linear-gradient(110deg,#062E75,#0752A9 55%,#06347E);border-top:2px solid #E5BD58;box-shadow:0 -5px 16px rgba(0,35,91,.18)}
+    .nav-item{color:#EAF3FF;font-size:10px}.nav-item.active{color:#FFE08A}.nav-item span.icon{font-size:20px}.nav-item span.icon svg{width:22px;height:22px}
+    @media(max-width:360px){#citizenArea>#tab-home>.grid-menu{gap:6px}#citizenArea .menu-card{min-height:120px;padding:8px 3px}#citizenArea .menu-icon{width:47px;height:47px;flex-basis:47px;font-size:23px}#adminArea .menu-card{padding:7px 5px;gap:5px}#adminArea .menu-icon{width:35px;height:35px;flex-basis:35px;font-size:19px}}
+
+  
+/* Hiệu chỉnh vòng 2: biểu tượng vector đồng bộ và thẻ khẩu hiệu thuôn đáy */
+.menu-icon svg,.welcome-symbol svg,.admin-profile-icon svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#citizenArea .menu-icon{border:1px solid rgba(255,255,255,.32);box-shadow:inset 0 1px 2px rgba(255,255,255,.24),0 2px 5px rgba(9,54,119,.12)}
+#adminArea .menu-icon{border:1px solid #D8E7FB}
+.welcome-symbol svg,.admin-profile-icon svg{width:62%;height:62%;stroke:currentColor}
+.hero-slogan{clip-path:polygon(0 0,100% 0,96% 83%,50% 100%,4% 83%);border:0;border-radius:0;padding:14px 12px 22px;margin:0 8px -7px;background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);position:relative;filter:drop-shadow(0 5px 5px rgba(0,49,125,.2))}
+.hero-slogan:before{content:"";position:absolute;inset:0;clip-path:polygon(0 0,100% 0,96% 83%,50% 100%,4% 83%);background:linear-gradient(110deg,#F4C85A,#FFE7A0,#D9A83E);z-index:-2}
+.hero-slogan:after{content:"";position:absolute;inset:2px 2px 3px;clip-path:polygon(0 0,100% 0,96% 82%,50% 100%,4% 82%);background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);z-index:-1}
+.hero-slogan p,.hero-slogan span{position:relative;z-index:1}
+.hero-slogan span{margin-top:6px}
+@media(max-width:360px){.hero-slogan{margin-left:5px;margin-right:5px;padding-left:8px;padding-right:8px}}
+
+  
+/* Chỉnh theo đúng mockup hai màn hình đã duyệt – vòng 3 */
+header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);min-height:70px;padding:10px 15px}
+.logo-badge{width:54px;height:54px;border-radius:50%;background:transparent;border:0;box-shadow:none;padding:0}
+.logo-badge svg{width:100%;height:100%;display:block}
+.brand{gap:10px}.brand-text h1{font-size:19px;color:#FFE17A;font-weight:900;letter-spacing:.3px}
+.brand-text span{font-size:11.5px;color:#fff;font-weight:600}
+.header-action{position:relative;width:42px;height:42px;display:grid;place-items:center;border:0;background:transparent;color:#fff;cursor:pointer}
+.header-action svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.header-count{position:absolute;right:-1px;top:-2px;min-width:19px;height:19px;padding:0 4px;border-radius:12px;background:#F32626;color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;border:1.5px solid #fff}
+.hero-slogan{clip-path:polygon(0 0,100% 0,98% 62%,91% 82%,79% 94%,50% 100%,21% 94%,9% 82%,2% 62%);border:0;border-radius:0;padding:14px 14px 22px;margin:0 9px -7px;background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);position:relative;filter:drop-shadow(0 5px 5px rgba(0,49,125,.22))}
+.hero-slogan:before{content:"";position:absolute;inset:0;clip-path:polygon(0 0,100% 0,98% 62%,91% 82%,79% 94%,50% 100%,21% 94%,9% 82%,2% 62%);background:linear-gradient(110deg,#F4C85A,#FFE7A0,#D9A83E);z-index:-2}
+.hero-slogan:after{content:"";position:absolute;inset:2px 2px 3px;clip-path:polygon(0 0,100% 0,98% 62%,91% 82%,79% 94%,50% 100%,21% 94%,9% 82%,2% 62%);background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);z-index:-1}
+.hero-slogan p{font-size:clamp(11px,3vw,14px);line-height:1.42}
+.hero-slogan span{padding:5px 18px;font-size:10.5px;box-shadow:0 2px 5px rgba(0,0,0,.1)}
+.hero-image{min-height:190px;background:linear-gradient(180deg,#75C1F4 0%,#D9EEFF 58%,#C8E1F6 100%);position:relative;overflow:hidden}
+.hero-image:before{display:none!important}
+.hero-image:after{background:linear-gradient(0deg,rgba(5,44,102,.08),transparent 55%)}
+#citizenArea .menu-card{min-height:116px;padding:9px 5px;gap:5px;border-radius:20px}
+#citizenArea .menu-icon{width:57px;height:57px;flex-basis:57px;font-size:27px;box-shadow:0 3px 7px rgba(15,72,145,.14)}
+#citizenArea .menu-icon svg{width:68%;height:68%;fill:currentColor;stroke:currentColor;stroke-width:0}
+#citizenArea .menu-info h3{font-size:12px;line-height:1.22}
+#citizenArea .menu-info p{font-size:10px;line-height:1.22}
+.welcome-symbol svg{fill:currentColor;stroke:none}
+.admin-hero{min-height:142px;padding:54px 14px 22px;margin:0 -12px 0;border-radius:0 0 30px 30px;background:linear-gradient(145deg,#06347F,#0758B8 72%,#087DDA)}
+.admin-hero:before{content:"";position:absolute;left:-6%;right:-6%;top:0;height:28px;background:linear-gradient(180deg,#fff 0%,#B5D8FA 55%,rgba(255,255,255,0) 100%);border-radius:0 0 50% 50%;opacity:.95}
+.admin-architecture{position:absolute;top:10px;right:6px;width:64%;height:86px;opacity:.72}
+.admin-hero-kicker{position:relative;z-index:1;margin-bottom:5px}
+.admin-hero h2{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;font-size:23px}
+.admin-hero h2 svg{width:27px;height:27px;flex:0 0 27px}
+.admin-hero p{position:relative;z-index:1;font-size:12.5px}
+.admin-profile-card{position:relative;z-index:2;margin:0 0 13px;padding:12px 15px;border-radius:20px;border:2px solid #F1D17B;background:linear-gradient(90deg,#FFE8A0 0%,#FFF9E4 27%,#fff 100%);box-shadow:0 4px 12px rgba(29,74,138,.11)}
+.admin-profile-icon{width:60px;height:60px;flex-basis:60px;border-radius:16px;background:linear-gradient(145deg,#FFE08A,#FFF2C4);color:#0962C4}
+.admin-profile-icon svg{fill:none;stroke:currentColor;stroke-width:2.2}
+#adminArea .stats-grid{display:none!important}
+.admin-feature-bar{min-height:44px;margin:12px 0 11px;padding:10px 15px;border-radius:14px;background:linear-gradient(100deg,#063783 0%,#0869CE 75%,#16A0ED 100%);box-shadow:0 3px 9px rgba(9,67,145,.15);font-size:13px;letter-spacing:.2px}
+.admin-feature-bar span{width:24px;height:24px;display:grid;place-items:center}
+.admin-feature-bar svg{width:22px;height:22px;fill:#fff}
+#adminArea .admin-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#adminArea .menu-card{min-height:84px;padding:9px 9px;border-radius:17px;gap:8px;background:linear-gradient(180deg,#fff,#F7FAFF);box-shadow:0 3px 9px rgba(31,83,150,.1)}
+#adminArea .menu-icon{width:46px;height:46px;flex:0 0 46px;border:0;border-radius:13px;background:#EAF3FF;color:#0872D6}
+#adminArea .menu-icon svg{width:80%;height:80%;fill:currentColor;stroke:currentColor;stroke-width:0}
+#adminArea .menu-card:nth-child(4) .menu-icon{background:#E5F8EE;color:#18A95B}
+#adminArea .menu-info h3{font-size:11.2px;line-height:1.25}
+#adminArea .menu-info p{font-size:9.4px;line-height:1.25}
+.card-chevron{flex:0 0 11px;color:#0755B5;font-size:28px;line-height:1;font-weight:500;margin-left:auto}
+.admin-footer-ribbon{position:relative;overflow:hidden;margin:14px -3px 14px;padding:14px 10px 16px;border-radius:20px 20px 16px 16px;border-top:3px solid #F0CA65;background:linear-gradient(120deg,#06337C,#075CB5);box-shadow:0 4px 12px rgba(0,35,91,.16)}
+.admin-footer-ribbon:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 12% 50%,rgba(77,178,255,.38),transparent 24%),radial-gradient(circle at 88% 50%,rgba(77,178,255,.35),transparent 24%);pointer-events:none}
+.admin-footer-ribbon strong,.admin-footer-ribbon span{position:relative;z-index:1}
+@media(max-width:360px){
+  .brand-text h1{font-size:17px}
+  .logo-badge{width:47px;height:47px}
+  .header-action{width:36px;height:40px}
+  .hero-slogan{margin-left:5px;margin-right:5px;padding-left:8px;padding-right:8px}
+  #citizenArea .menu-card{min-height:110px}
+  #citizenArea .menu-icon{width:49px;height:49px;flex-basis:49px}
+  #adminArea .menu-card{min-height:79px;padding:7px 5px;gap:5px}
+  #adminArea .menu-icon{width:37px;height:37px;flex-basis:37px}
+  .card-chevron{font-size:24px}
+}
+
+  
+/* Vòng 4 – căn chỉnh sát bản mẫu hai màn hình đã duyệt */
+.hero-image{height:220px;min-height:220px;padding:0;display:block;background:#9ed6ff;overflow:hidden}
+.temple-art{display:block;width:100%;height:100%;object-fit:cover}
+.hero-slogan{margin-left:9px;margin-right:9px;padding-top:15px;padding-bottom:22px;clip-path:polygon(0 0,100% 0,98% 61%,94% 77%,85% 91%,69% 97%,50% 100%,31% 97%,15% 91%,6% 77%,2% 61%)}
+.hero-slogan:before,.hero-slogan:after{clip-path:inherit}
+.welcome-card{position:relative;z-index:1;margin:0 10px;padding:12px 14px;min-height:74px;gap:10px;border-radius:18px;background:#fff}
+.welcome-symbol{width:48px;height:48px;flex-basis:48px;border-radius:13px}
+.welcome-copy{flex:1;min-width:0}
+.welcome-copy h2{font-size:14px;line-height:1.28;color:#0B3D8B;margin-bottom:3px}
+.welcome-copy p{font-size:11px;line-height:1.35;color:#315987}
+.welcome-leaf{font-size:42px;line-height:1;color:#45A84B;transform:rotate(-15deg);padding-right:2px}
+.bottom-nav{display:flex!important;justify-content:space-around;align-items:center;overflow:visible}
+.nav-item{flex:1;min-width:0}
+.nav-qr-item{position:relative;transform:translateY(-10px);overflow:visible}
+.qr-fab{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#F8D978,#C89436);border:3px solid #FFF2C6;box-shadow:0 3px 10px rgba(0,0,0,.22)}
+.qr-fab svg{width:29px;height:29px}
+.admin-footer-ribbon{margin-top:10px}
+#adminArea .section-header,#adminArea #adminTaskList{display:none!important}
+@media(max-width:380px){.hero-image{height:190px;min-height:190px}.welcome-card{padding:10px 11px;gap:8px}.welcome-leaf{font-size:34px}.qr-fab{width:54px;height:54px}}
+
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo-badge" aria-label="Biểu trưng Ninh Xá"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#F8D56B" stroke-width="2.8"/><path d="M15 19v25h5V28l13 16h5V19h-5v16L20 19h-5Zm27 0v25h5V34l11 10h2v-6l-8-6 8-7v-6l-13 11V19h-5Z" fill="#F8D56B"/><path d="M17 49c5-4 10-4 15 0s10 4 15 0 7-3 10-1M18 54c5-3 9-3 14 0s10 3 15 0 7-2 9-1" fill="none" stroke="#F8D56B" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+      <div class="brand-text">
+        <h1>NINH XÁ SỐ</h1>
+        <span id="brandSubtitle">Ứng dụng Tổ dân phố Ninh Xá</span>
+      </div>
+    </div>
+    <div class="mode-switch" aria-hidden="true" style="display:none">
+      <button id="btnModeCitizen" class="mode-btn active" onclick="switchRole('citizen')">Người dân</button>
+      <button id="btnModeAdmin" class="mode-btn" onclick="requestAdminAccess()">Quản lý</button>
+    </div>
+    <button class="header-action" id="headerAction" onclick="toggleDemoRole()" aria-label="Chuyển sang giao diện Quản lý" title="Chuyển giao diện xem thử"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg><span class="header-count">3</span></button>
+  </header>
+  <div id="syncBar" class="sync-bar offline">🧪 BẢN XEM THỬ • DỮ LIỆU MINH HỌA • KHÔNG KẾT NỐI MÁY CHỦ THẬT</div>
+
+  <main class="container">
+    <div id="citizenArea">
+      <section id="tab-home" class="tab-page active">
+        <section class="hero-panel" aria-label="Giới thiệu NINH XÁ SỐ">
+          <div class="hero-slogan">
+            <p>DÂN CHỦ TRONG ĐIỀU HÀNH<br>SỐ HÓA TRONG QUẢN LÝ<br>MINH BẠCH TRONG THU CHI<br>NHÂN DÂN ĐƯỢC THỤ HƯỞNG</p>
+            <span>TỔ DÂN PHỐ NINH XÁ</span>
+          </div>
+          <div class="hero-image" role="img" aria-label="Minh họa kiến trúc Đình Ninh Xá">
+            <svg class="temple-art" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="templeSky" x2="0" y2="1"><stop stop-color="#69B8F3"/><stop offset=".58" stop-color="#D9F0FF"/><stop offset="1" stop-color="#F1F8FF"/></linearGradient>
+                <linearGradient id="templeRoof" x2="0" y2="1"><stop stop-color="#E9A04E"/><stop offset=".55" stop-color="#B94B23"/><stop offset="1" stop-color="#7E2E1A"/></linearGradient>
+                <linearGradient id="templeWall" x2="0" y2="1"><stop stop-color="#FFF2D2"/><stop offset="1" stop-color="#DDBB83"/></linearGradient>
+                <linearGradient id="templeWood" x2="0" y2="1"><stop stop-color="#7C321A"/><stop offset="1" stop-color="#3D1C16"/></linearGradient>
+                <linearGradient id="templeGround" x2="0" y2="1"><stop stop-color="#D9D7C8"/><stop offset="1" stop-color="#9A9B91"/></linearGradient>
+              </defs>
+              <rect width="1200" height="620" fill="url(#templeSky)"/>
+              <g fill="#fff" opacity=".55"><ellipse cx="180" cy="125" rx="112" ry="26"/><ellipse cx="240" cy="116" rx="72" ry="24"/><ellipse cx="950" cy="106" rx="130" ry="26"/><ellipse cx="1030" cy="98" rx="70" ry="22"/></g>
+              <g fill="#287C42" opacity=".9"><path d="M0 0h190c-40 45-28 84-70 116-36 28-73 18-120 53Z"/><path d="M1200 0H1010c32 45 22 84 67 116 36 28 76 18 123 53Z"/></g>
+              <g stroke="#176B37" stroke-width="7" fill="none" opacity=".72"><path d="M34 0q45 90 92 140m-62-92q-16 32-39 37m68 4q28-27 48-29M1160 0q-44 90-90 140m61-92q16 32 39 37m-68 4q-28-27-48-29"/></g>
+              <g transform="translate(90 205)"><path d="M0 0v205" stroke="#8E3B21" stroke-width="12"/><path d="M0 0 74 30 0 60Z" fill="#D62F25"/><path d="m17 24 7 13 14 2-10 9 2 14-13-7-12 7 2-14-10-9 14-2Z" fill="#FFE56A"/></g>
+              <path d="M0 500h1200v120H0Z" fill="url(#templeGround)"/>
+              <path d="M0 520 1200 520M0 558 1200 558M0 594 1200 594" stroke="#fff" stroke-opacity=".38" stroke-width="4"/>
+              <g transform="translate(135 130)">
+                <path d="M50 270 105 192 180 150 295 124 540 124 655 150 730 192 785 270 760 296 75 296Z" fill="#73331E" opacity=".3"/>
+                <path d="M25 172 150 95 255 65 580 65 685 95 810 172 790 198 45 198Z" fill="url(#templeRoof)" stroke="#71301C" stroke-width="7"/>
+                <path d="M25 172Q80 154 125 112Q155 75 225 64Q410 38 600 64Q670 75 710 112Q755 154 810 172" fill="none" stroke="#F6C77A" stroke-width="13"/>
+                <path d="M120 95q-52-40-72-5q34 3 45 34q-34-3-62 28q53 7 89-28M714 95q52-40 72-5q-34 3-45 34q34-3 62 28q-53 7-89-28" fill="#B64727" stroke="#F4C979" stroke-width="6"/>
+                <path d="M400 40q-30-35-55-3q22 0 25 22q-25-3-37 17q35 10 67-16q32 26 67 16q-12-20-37-17q3-22 25-22q-25-32-55 3Z" fill="#C58A38" stroke="#74411F" stroke-width="5"/>
+                <path d="M115 192h610v190H115Z" fill="url(#templeWall)" stroke="#8A4A27" stroke-width="7"/>
+                <path d="M90 190h660v26H90Z" fill="#8E3C20"/>
+                <g fill="url(#templeWood)" stroke="#55261A" stroke-width="8">
+                  <rect x="230" y="220" width="112" height="162" rx="4"/><rect x="347" y="220" width="108" height="162" rx="4"/><rect x="462" y="220" width="108" height="162" rx="4"/><rect x="577" y="220" width="112" height="162" rx="4"/>
+                  <rect x="140" y="245" width="72" height="137" rx="3"/><rect x="708" y="245" width="72" height="137" rx="3"/>
+                </g>
+                <g stroke="#D6A86B" stroke-width="5" opacity=".9"><path d="M286 220v162m-54-102h108m7-60v162m54-102h108m7-60v162m54-102h108m7-60v162m54-102h108"/><path d="M155 247v135m36-135v135m535-135v135m36-135v135"/></g>
+                <g fill="#C94A20"><path d="M175 180q-18 23 0 42 18-19 0-42Z"/><path d="M625 180q-18 23 0 42 18-19 0-42Z"/><path d="M400 174q-20 25 0 46 20-21 0-46Z"/></g>
+                <rect x="332" y="128" width="136" height="46" rx="5" fill="#C58A38" stroke="#9F6B25" stroke-width="5"/>
+                <text x="400" y="158" text-anchor="middle" font-size="25" font-weight="900" fill="#713A18">ĐÌNH NINH XÁ</text>
+                <g fill="#6B9B43"><circle cx="45" cy="370" r="48"/><circle cx="815" cy="370" r="48"/><circle cx="35" cy="410" r="44"/><circle cx="820" cy="410" r="44"/></g>
+                <g fill="#8B4D26"><rect x="35" y="405" width="18" height="40"/><rect x="805" y="405" width="18" height="40"/></g>
+                <path d="M70 390h730" stroke="#8A6040" stroke-width="14" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+          <div class="welcome-card">
+            <div class="welcome-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2.7 9.2 4.1-3.5 3.1 1.1 2.1-1.1 3.7 1.1 5.5 2.7-1.7 3.4-3.1-1.1-3.2 3.1a2 2 0 0 1-2.8 0l-3.6-3.3-2.1 1.4-2-3.8Z" fill="currentColor"/><path d="m7 5.7 2.4-2 3.1 1.1m-5.1 7.6 3.1 2.8a2 2 0 0 0 2.8 0l3.2-3.1m-9.2-1.9 2.1-1.5 2.3 1.9 2.1-1.8 3.6 1.6" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><h2>Xin kính chào bà con nhân dân!</h2><p>Kết nối thông tin – Chung tay xây dựng Tổ dân phố văn minh.</p></div>
+          </div>
+        </section>
+        <div class="grid-menu">
+          <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l11 5V5L7 10H3Zm5 4 2 6h3l-2-5Z"/><path d="M20 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="menu-info"><h3>Thông báo</h3><p>Cập nhật tin tức</p></div></button>
+          <button class="menu-card" onclick="openFeedbackModal()"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2h11A2.5 2.5 0 0 1 20 4.5v11a2.5 2.5 0 0 1-2.5 2.5H9l-5 4V4.5Z"/><circle cx="9" cy="10" r="1.2" fill="#F07816"/><circle cx="12.5" cy="10" r="1.2" fill="#F07816"/><circle cx="16" cy="10" r="1.2" fill="#F07816"/></svg></div><div class="menu-info"><h3>Gửi phản ánh</h3><p>Phản ánh nhanh</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5v10a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-10Z"/><path d="M3 9h18" stroke="#fff" stroke-width="1.8"/><path d="M16 12h5v4h-5a2 2 0 0 1 0-4Z" fill="#fff"/><circle cx="17" cy="14" r=".8" fill="#2875D5"/></svg></div><div class="menu-info"><h3>Công khai thu chi</h3><p>Minh bạch tài chính</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="17" rx="2"/><path d="M7 3v5m10-5v5M3 10h18" stroke="#fff" stroke-width="1.8"/><path d="M7 13h3v3H7zm7 0h3v3h-3z" fill="#fff"/></svg></div><div class="menu-info"><h3>Lịch hoạt động</h3><p>Theo dõi sự kiện</p></div></button>
+          <button class="menu-card" onclick="openFeedbackModal('Góp ý cộng đồng')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><circle cx="5" cy="9" r="2.4"/><circle cx="19" cy="9" r="2.4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2H6Zm-5-1v-1a4 4 0 0 1 4-4h1m17 6v-2a4 4 0 0 0-4-4h-1" /></svg></div><div class="menu-info"><h3>Góp ý cộng đồng</h3><p>Chung tay xây dựng</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('contacts')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm1.5 3v12h7V5h-7Z"/><circle cx="12" cy="19" r="1" fill="#1674D5"/></svg></div><div class="menu-info"><h3>Liên hệ BĐH</h3><p>Kết nối dễ dàng</p></div></button>
+        </div>
+        <div class="section-header">
+          <h3>Thông báo mới nhất</h3>
+          <button class="btn btn-outline btn-sm" onclick="switchTab('news')">Xem tất cả</button>
+        </div>
+        <div id="homeNewsList"></div>
+      </section>
+      <section id="tab-news" class="tab-page">
+        <div class="section-header"><h3>Bảng tin Tổ dân phố</h3></div>
+        <div id="allNewsList"></div>
+      </section>
+
+      <section id="tab-feedback" class="tab-page">
+        <div class="section-header">
+          <h3>Phản ánh & Kiến nghị</h3>
+          <button class="btn btn-primary btn-sm" onclick="openFeedbackModal()">+ Gửi mới</button>
+        </div>
+        <div id="feedbackList"></div>
+      </section>
+
+      <section id="tab-profile" class="tab-page">
+        <div class="section-header"><h3>Thông tin hiển thị cơ bản</h3></div>
+        <div class="card">
+          <div class="notice-box"><strong>Bảo vệ dữ liệu cá nhân:</strong> Ứng dụng Ninh Xá Số V1 không yêu cầu và không lưu trữ Số CCCD hay hồ sơ hộ gia đình.</div>
+          <div class="form-group"><label>Tên hiển thị tự nguyện</label><input type="text" id="citizenName" class="form-control" placeholder="Ví dụ: Công dân Xóm 11" /></div>
+          <div class="form-group"><label>Khu vực / Xóm sinh sống</label>
+            <select id="citizenXom" class="form-control">
+              <option value="">-- Chọn khu vực --</option>
+              <option>Xóm 11</option><option>Xóm 12</option><option>Xóm 13</option><option>Xóm 14</option>
+              <option>Xóm 15</option><option>Xóm 16</option><option>Xóm 17</option><option>Xóm Tân Lập</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-block" onclick="saveCitizenPref()">Lưu tùy chọn hiển thị</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="adminArea" style="display:none;">
+      <div class="admin-hero">
+        <svg class="admin-architecture" viewBox="0 0 320 100" aria-hidden="true"><g fill="none" stroke="#9ED2FF" stroke-width="1.8" opacity=".85"><path d="M10 82h300M25 82V57l18-13 18 13v25M31 57h24M37 50v-9h12v9M76 82V48l24-25 24 25v34M83 48h34M91 42V29h18v13M134 82V54l24-18 24 18v28M140 54h36M150 47V35h19v12M203 82V42l24-28 24 28v40M209 42h36M220 34V20h16v14M267 82V55l16-13 16 13v27M272 55h22"/></g><path d="M0 86c70-12 126-12 190-3s92 8 130-2" fill="none" stroke="#D7EDFF" stroke-width="3"/></svg>
+        <div class="admin-hero-kicker">NINH XÁ SỐ • QUẢN TRỊ CỘNG ĐỒNG</div>
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1" fill="#FFE17A"/><rect x="10" y="7" width="4" height="14" rx="1" fill="#FFE17A"/><rect x="17" y="3" width="4" height="18" rx="1" fill="#FFE17A"/></svg>BẢNG ĐIỀU HÀNH</h2>
+        <p>Công cụ quản lý và điều hành Tổ dân phố</p>
+      </div>
+      <div class="admin-profile-card">
+        <div class="admin-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-2a6 6 0 0 1 12 0v2H3Zm12-5a5 5 0 0 1 6 5"/></svg></div>
+        <div class="admin-profile-copy">
+          <h3>TỔ DÂN PHỐ NINH XÁ</h3>
+          <p>Dân chủ trong điều hành – Số hóa trong quản lý</p>
+          <div class="admin-status"><span class="admin-status-dot"></span><span id="adminEmailLabel">Khu vực quản trị</span></div>
+        </div>
+      </div>
+      <div class="stats-grid" style="display:none" aria-hidden="true">
+        <div class="stat-box"><span>📋 Nhiệm vụ</span><strong id="statTasks">0</strong></div>
+        <div class="stat-box"><span>💬 Phản ánh chờ</span><strong id="statFeedback">0</strong></div>
+        <div class="stat-box"><span>📄 Thông báo</span><strong id="statNews">0</strong></div>
+        <div class="stat-box"><span>🛡️ Kết nối</span><strong style="font-size:13px;color:#16a34a;">Trực tuyến</strong></div>
+      </div>
+      <div class="admin-feature-bar"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="14" width="7" height="7" rx="1" fill="currentColor"/></svg></span>CÁC CHỨC NĂNG ĐIỀU HÀNH</div>
+      <div class="grid-menu admin-menu-grid">
+        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l9 5V5l-9 5H4Z"/><path d="m7 14 2 6h3l-2-5M19 9a4 4 0 0 1 0 6"/></svg></div><div class="menu-info"><h3>Đăng thông báo</h3><p>Thông tin kịp thời</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('tasks')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 9h8m-8 4h8m-8 4h5"/></svg></div><div class="menu-info"><h3>Điều hành việc</h3><p>Quản lý công việc</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h.01M18 15h.01"/></svg></div><div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Quản lý tài chính</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('pccc')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h6v2H9zM10 7v2m4-2v2M8 9h8v12H8zM12 12v4m-2-2h4M9 3h5l2 2"/></svg></div><div class="menu-info"><h3>PCCC & An toàn</h3><p>An toàn cộng đồng</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('comms')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l10 5V5L7 10H3Zm4 4 2 6h3l-2-5M20 9l2-2m-2 10 2 2"/></svg></div><div class="menu-info"><h3>Soạn tin Loa/Zalo</h3><p>Truyền thông nhanh</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h3m2 0h3m-8 3h3"/></svg></div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật lịch trình</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-2a6 6 0 0 1 12 0v2H3Zm12-5a5 5 0 0 1 6 5"/></svg></div><div class="menu-info"><h3>Dữ liệu Dân cư V2</h3><p>Quản lý dân cư</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1v2Z"/></svg></div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Bảo mật dữ liệu</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+      </div>
+      <div class="section-header">
+        <h3>Công việc đang theo dõi</h3>
+        <button class="btn btn-primary btn-sm" onclick="openAdminModal('tasks')">+ Thêm việc</button>
+      </div>
+      <div id="adminTaskList"></div>
+      <div class="admin-footer-ribbon"><strong>Ninh Xá</strong><span>Đoàn kết – Văn minh – Phát triển</span></div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-tab="home" onclick="switchTab('home')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg></span>Trang chủ</button>
+    <button class="nav-item" data-tab="news" onclick="switchTab('news')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span>Tin tức</button>
+    <button class="nav-item nav-qr-item" type="button" onclick="openQrDemo()" aria-label="Mã QR"><span class="qr-fab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM19 19h2v2h-2zM14 19h3v2h-3z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 5h3v3H5zM16 5h3v3h-3zM5 16h3v3H5z" fill="currentColor"/></svg></span></button>
+    <button class="nav-item" data-tab="feedback" onclick="switchTab('feedback')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-4-.9L4 20l1.2-3.4A7 7 0 0 1 4 12c0-4.1 3.6-7 8-7s8 2.4 8 6.5Z"/><path d="M8 11h8M8 14h5"/></svg></span>Phản ánh</button>
+    <button class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Cá nhân</button>
+  </nav>
+
+  <div id="appModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header"><h3 id="modalTitle">Chi tiết</h3><button class="close-btn" onclick="closeModal()">✕</button></div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <script>
+
+    // BẢN DEMO CÔ LẬP: không đăng nhập thật,
+    // không đọc/ghi dữ liệu máy chủ hoặc dữ liệu trình duyệt thật.
+    const demoNews = [
+      {title:'Thông báo mẫu của Tổ dân phố',body:'Đây là nội dung minh họa để kiểm tra cách hiển thị thông báo.'},
+      {title:'Lịch sinh hoạt cộng đồng',body:'Thông tin mẫu – thời gian và địa điểm sẽ được cập nhật khi có thông báo chính thức.'}
+    ];
+    function switchTab(t){
+      document.querySelectorAll('.tab-page,.nav-item').forEach(e=>e.classList.remove('active'));
+      const page=document.getElementById('tab-'+t); if(page) page.classList.add('active');
+      const nav=document.querySelector('.nav-item[data-tab="'+t+'"]'); if(nav) nav.classList.add('active');
+    }
+    let demoRole='citizen';
+    function switchRole(r){
+      const admin=r==='admin';
+      demoRole=admin?'admin':'citizen';
+      document.getElementById('citizenArea').style.display=admin?'none':'block';
+      document.getElementById('adminArea').style.display=admin?'block':'none';
+      document.getElementById('bottomNav').style.display='flex';
+      document.getElementById('btnModeCitizen').classList.toggle('active',!admin);
+      document.getElementById('btnModeAdmin').classList.toggle('active',admin);
+      document.getElementById('brandSubtitle').textContent=admin?'Khu vực quản lý':'Ứng dụng Tổ dân phố Ninh Xá';
+      const action=document.getElementById('headerAction');
+      if(action){
+        action.setAttribute('aria-label',admin?'Chuyển sang giao diện Người dân':'Chuyển sang giao diện Quản lý');
+        action.innerHTML=admin?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14 4l2.4-.1 1.1 2.1 2.1 1.1-.1 2.4 1.2 2-1.2 2 .1 2.4-2.1 1.1-1.1 2.1L14 19.2l-2 1.2-2-1.2-2.4.1-1.1-2.1-2.1-1.1.1-2.4-1.2-2 1.2-2-.1-2.4 2.1-1.1 1.1-2.1L10 4l2-1.2Z"/><circle cx="12" cy="12" r="3.2" fill="#0755B5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><span class="header-count">3</span>';
+      }
+      if(admin) document.getElementById('adminEmailLabel').textContent='Khu vực quản trị';
+    }
+    function requestAdminAccess(){switchRole('admin');}
+    function toggleDemoRole(){switchRole(demoRole==='admin'?'citizen':'admin');}
+    function openQrDemo(){openModal('Mã QR – bản xem thử','<div class="notice-box">Nút QR được bố trí theo mẫu đã duyệt. Chức năng quét mã chưa kết nối trong bản xem thử.</div><p class="card-body">Đây chỉ là mô phỏng giao diện, không mở camera và không xử lý dữ liệu.</p>');}
+    function openModal(title,body){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=body;document.getElementById('appModal').classList.add('open');}
+    function closeModal(){document.getElementById('appModal').classList.remove('open');}
+    function openDetailModal(type){
+      const data={finance:['Công khai thu chi','Số liệu thu chi minh họa. Đây không phải số liệu chính thức.'],events:['Lịch hoạt động','Lịch hoạt động minh họa của Tổ dân phố.'],contacts:['Liên hệ Ban điều hành','Thông tin liên hệ sẽ được cập nhật khi có dữ liệu chính thức.']};
+      const d=data[type]||['Thông tin','Nội dung minh họa'];openModal(d[0],'<div class="notice-box">BẢN DEMO – không phải dữ liệu chính thức</div><p class="card-body">'+d[1]+'</p>');
+    }
+    function openFeedbackModal(type='Phản ánh sự cố'){
+      openModal('Gửi phản ánh / góp ý – bản demo','<div class="notice-box">Bản xem thử không gửi phản ánh đi đâu và không lưu dữ liệu.</div><div class="form-group"><label>Loại nội dung</label><select id="demoType" class="form-control"><option>Phản ánh sự cố</option><option>Góp ý cộng đồng</option></select></div><div class="form-group"><label>Nội dung</label><textarea id="demoFeedback" class="form-control" placeholder="Nhập thử nội dung..."></textarea></div><button class="btn btn-primary btn-block" onclick="demoSubmit()">Thử nút gửi</button>');
+      if(type==='Góp ý cộng đồng' && document.getElementById('demoType')) document.getElementById('demoType').value=type;
+    }
+    function demoSubmit(){alert('Đây là bản xem thử. Nội dung chưa được gửi hoặc lưu.');closeModal();}
+    function openAdminModal(type){
+      const titles={news:'Đăng thông báo',tasks:'Điều hành công việc',finance:'Thu phí vệ sinh & quỹ',pccc:'PCCC & an toàn',comms:'Soạn tin Loa / Zalo',events:'Sửa lịch & danh bạ',v2notice:'Dữ liệu dân cư V2',backup:'Sao lưu & đăng xuất'};
+      const desc={news:'Khu vực soạn thông báo (minh họa).',tasks:'Khu vực giao việc và theo dõi nhiệm vụ (minh họa).',finance:'Khu vực tổng hợp thu phí và quỹ (minh họa).',pccc:'Khu vực tuyên truyền PCCC và an toàn (minh họa).',comms:'Khu vực soạn nội dung loa truyền thanh / Zalo (minh họa).',events:'Khu vực cập nhật lịch và danh bạ (minh họa).',v2notice:'Phân hệ dữ liệu dân cư V2 độc lập, không nằm trong V1.',backup:'Chức năng sao lưu thật đã được vô hiệu hóa trong bản demo.'};
+      openModal(titles[type]||'Chức năng', '<div class="notice-box">CHẾ ĐỘ DEMO – thao tác không làm thay đổi dữ liệu thật.</div><p class="card-body">'+(desc[type]||'Nội dung minh họa.')+'</p>');
+    }
+    function saveCitizenPref(){alert('Bản demo không lưu thông tin cá nhân.');}
+    function renderDemo(){
+      document.getElementById('homeNewsList').innerHTML=demoNews.slice(0,1).map(n=>'<div class="card"><span class="badge">Thông báo mẫu</span><div class="card-title">'+n.title+'</div><div class="card-meta">Nội dung minh họa</div><div class="card-body">'+n.body+'</div></div>').join('');
+      document.getElementById('allNewsList').innerHTML=demoNews.map(n=>'<div class="card"><span class="badge">Thông báo mẫu</span><div class="card-title">'+n.title+'</div><div class="card-body">'+n.body+'</div></div>').join('');
+      document.getElementById('feedbackList').innerHTML='<div class="card"><p class="card-body">Chưa có phản ánh trong dữ liệu minh họa.</p></div>';
+      document.getElementById('adminTaskList').innerHTML='<div class="card"><p class="card-body">Danh sách công việc minh họa sẽ hiển thị tại đây.</p></div>';
+      document.getElementById('statTasks').textContent='02';document.getElementById('statFeedback').textContent='01';document.getElementById('statNews').textContent='02';
+    }
+    window.addEventListener('DOMContentLoaded',renderDemo);
+
+  </script>
+</body>
+</html>
