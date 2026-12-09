@@ -17,7 +17,7 @@ function getTrustedClientIp(req: Request): string | null {
   const forwarded = req.headers.get("x-forwarded-for") || "";
   const candidate = forwarded.split(",").map((part) => part.trim()).filter(Boolean).at(-1)
     || req.headers.get("x-real-ip")?.trim() || "";
-  if (!candidate || candidate.length > 64 || /[\\s,]/.test(candidate)) return null;
+  if (!candidate || candidate.length > 64 || /[\s,]/.test(candidate)) return null;
   return candidate;
 }
 
