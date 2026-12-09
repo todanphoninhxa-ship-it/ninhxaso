@@ -924,6 +924,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       if (tab === 'news' || tab === 'feedback') switchTab(tab);
     }
     function switchRole(r) {
+      renderPushControls();
       const isA = r==='admin' && isAdmin();
       document.getElementById('citizenArea').style.display = isA?'none':'block';
       document.getElementById('adminArea').style.display = isA?'block':'none';
