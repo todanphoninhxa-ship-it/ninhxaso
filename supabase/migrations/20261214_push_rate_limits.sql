@@ -11,6 +11,8 @@ create table if not exists public.push_rate_limits (
   primary key (ip_hash, action)
 );
 
+create index if not exists push_rate_limits_updated_at_idx on public.push_rate_limits(updated_at);
+
 alter table public.push_rate_limits enable row level security;
 revoke all on public.push_rate_limits from anon, authenticated;
 grant all on public.push_rate_limits to service_role;
@@ -32,6 +34,9 @@ begin
      or p_window_seconds < 1 or p_window_seconds > 86400 then
     raise exception 'Invalid rate limit parameters';
   end if;
+
+  -- Keep only a short rolling history of keyed IP hashes.
+  delete from public.push_rate_limits where updated_at < now() - interval '7 days';
 
   insert into public.push_rate_limits(ip_hash, action, window_started_at, request_count)
   values (p_ip_hash, p_action, now(), 1)
