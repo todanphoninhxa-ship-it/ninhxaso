@@ -9,9 +9,9 @@ Nhánh: `feature/audit-push-notifications-2026-12-10`
 - Tài khoản quản trị được xác định bằng UID đã được chủ dự án cung cấp.
 - Người dân gửi phản ánh ẩn danh qua bảng `feedbacks`; hiện chỉ gửi `type`, `author`, `content`.
 - Bảng `feedbacks` có `admin_reply`, nhưng chưa có định danh thiết bị/người gửi.
-- `sw.js` hiện chỉ là service worker cache shell; chưa có listener `push` hoặc `notificationclick`.
-- `index.html` chưa đăng ký service worker, chưa gọi Notification API hoặc PushManager.
-- Chưa có backend gửi Web Push và chưa có lưu subscription.
+- `sw.js` trên nhánh thử nghiệm đã có listener `push` và `notificationclick`; `index.html` đăng ký Service Worker khi khởi động.
+- Các Edge Function và migration lưu subscription/outbox đã được soạn trên nhánh thử nghiệm, chưa triển khai.
+- Giao diện chưa có nút bật/tắt thông báo; client chưa tạo PushSubscription hoặc gọi các Edge Function.
 
 ## 2. Quyết định kiến trúc an toàn
 
@@ -153,3 +153,13 @@ Web Push là cơ chế best-effort. Hàng đợi retry tối đa 12 lần với 
 ## 14. Trạng thái chính xác
 
 Mã SQL/Edge Function mới chỉ được commit trên nhánh feature. Chưa có xác nhận compile, chưa deploy, chưa chạy migration, chưa tạo VAPID secrets, chưa cấu hình Cron và chưa sửa luồng client gửi phản ánh. Không được merge/deploy production dựa trên tài liệu này khi chưa qua checklist ở mục 12.
+
+## 11. Phạm vi mã nguồn hiện có trên nhánh thử nghiệm
+
+- Migration theo thứ tự: `20261210_web_push_tables.sql`, `20261211_feedback_push_atomic_rpc.sql`, `20261212_announcement_push_events.sql`, `20261213_web_push_worker_rpc.sql`.
+- Edge Functions: `push-register-citizen`, `push-register-admin`, `feedback-create`, `push-unregister-citizen`, `push-unregister-admin`, `push-dispatch`.
+- Có cấu hình `supabase/config.toml` tắt JWT verification riêng cho `push-dispatch`; function này tự kiểm tra secret nội bộ mạnh. Các endpoint còn lại giữ xác thực JWT mặc định của Supabase.
+- Tạo thông báo mới trong app thử nghiệm đã được chỉnh để ghi `is_published: true`, làm điều kiện phát sự kiện thông báo.
+- Đã bổ sung tài liệu `docs/WEB_PUSH_DEPLOYMENT_CHECKLIST.md`.
+
+Những phần chưa xong: tích hợp nút bật/tắt trong client, gọi `feedback-create` thay cho insert trực tiếp, giới hạn tốc độ endpoint công khai, kiểm tra tương thích runtime của `web-push`, và kiểm thử staging/iOS. Không được coi đây là bản sẵn sàng production.
