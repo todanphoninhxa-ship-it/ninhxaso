@@ -109,7 +109,7 @@ requireText(recovery, /push_outbox_recovery_log/i, "manual recovery is audited")
 requireText(recovery, /nx_requeue_dead_push_outbox/i, "dead-letter recovery RPC exists");
 requireText(deliveryLedger, /recipients_snapshotted_at/i, "recipient snapshot is immutable across retries");
 requireText(deliveryLedger, /on conflict \(event_id, subscription_id\) do nothing/i, "recipient snapshot insert is idempotent");
-requireText(deliveryLedger, /p_lease_token uuid[\\s\\S]*?p_delivery_id bigint/i, "delivery ledger updates require an event lease");
+requireText(deliveryLedger, /p_lease_token uuid[\s\S]*?p_delivery_id bigint/i, "delivery ledger updates require an event lease");
 requireText(dispatcher, /nx_snapshot_push_recipients/i, "dispatcher persists the recipient snapshot");
 requireText(dispatcher, /push_outbox_deliveries/i, "dispatcher consults the per-recipient delivery ledger");
 requireText(dispatcher, /status: "delivered"/i, "successful recipient delivery is recorded");
