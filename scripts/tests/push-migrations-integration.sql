@@ -129,3 +129,46 @@ end
 $assertions$;
 
 select 'push migration integration tests passed' as result;
+
+-- Verify the final anonymous feedback policies actually protect the table.
+create or replace function public.test_anon_feedback_is_private()
+returns void language plpgsql
+as $test$
+begin
+  if exists (select 1 from public.feedbacks) then
+    raise exception 'Anonymous role can read private feedback rows';
+  end if;
+  begin
+    insert into public.feedbacks(type, content)
+    values ('Góp ý', 'Nội dung gửi thử từ anon');
+    raise exception 'Anonymous feedback INSERT unexpectedly succeeded';
+  exception when insufficient_privilege then
+    null;
+  end;
+end
+$test$;
+
+create or replace function public.test_admin_feedback_can_read()
+returns void language plpgsql
+as $test$
+begin
+  if not exists (select 1 from public.feedbacks) then
+    raise exception 'Authorized admin cannot read feedback rows';
+  end if;
+end
+$test$;
+
+grant execute on function public.test_anon_feedback_is_private() to anon;
+grant execute on function public.test_admin_feedback_can_read() to authenticated;
+
+set role anon;
+set request.jwt.claim.role = 'anon';
+select public.test_anon_feedback_is_private();
+reset role;
+
+set role authenticated;
+set request.jwt.claim.role = 'authenticated';
+set request.jwt.claim.sub = '96770e00-51d0-494e-91f9-12d2f2dd58fa';
+select public.test_admin_feedback_can_read();
+reset role;
+
