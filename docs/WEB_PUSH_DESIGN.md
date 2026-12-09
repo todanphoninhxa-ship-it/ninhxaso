@@ -26,6 +26,7 @@
 6. `20261215000000_secure_rls_admin_uid.sql`
 7. `20261216000000_feedback_resolution_push.sql`
 8. `20261217000000_feedback_edge_only.sql` — chỉ áp dụng sau khi `feedback-create` đã chạy tốt ở staging.
+9. `20261218000000_outbox_lease_recovery.sql` — thay hợp đồng claim/complete bằng lease token, gia hạn khóa và phục hồi dead-letter có nhật ký.
 
 ### Edge Functions
 
@@ -56,7 +57,9 @@ Giao diện nhánh thử nghiệm mới hiển thị trạng thái chuẩn bị/
 
 Dispatcher lấy danh sách subscription theo từng trang 500 bản ghi, dùng cursor theo `id` tăng dần; lỗi truy vấn làm sự kiện thất bại để retry, không được âm thầm coi danh sách nhận là đầy đủ. CI gần nhất đã type-check thành công với thay đổi này.
 
-Cơ chế outbox hiện là at-least-once, không phải exactly-once. Nếu một số thiết bị nhận thành công nhưng thiết bị khác lỗi tạm thời, toàn bộ sự kiện được retry; thiết bị đã nhận có thể nhận lại. Notification tag ổn định giúp thay thế thông báo hiển thị nhưng không bảo đảm nhà cung cấp chỉ giao một lần. Đây là giới hạn đã biết, cần cân nhắc ledger giao nhận theo từng subscription trước khi yêu cầu mức bảo đảm cao hơn.
+Cơ chế outbox là at-least-once, không phải exactly-once. Migration `20261218000000_outbox_lease_recovery.sql` bổ sung lease token ngẫu nhiên cho từng lượt claim; chỉ worker giữ đúng token mới được gia hạn hoặc hoàn tất sự kiện. Lease có thời hạn 15 phút và dispatcher gia hạn định kỳ khi xử lý danh sách thiết bị dài. Khi worker chết ở lần thử cuối, lần claim tiếp theo sẽ đánh dấu dead-letter sau khi lease hết hạn. Phục hồi dead-letter chỉ qua RPC service-role, bắt buộc nêu lý do và ghi vào `push_outbox_recovery_log` trước khi đặt lại bộ đếm thử.
+
+Cơ chế outbox là at-least-once, không phải exactly-once. Nếu một số thiết bị nhận thành công nhưng thiết bị khác lỗi tạm thời, toàn bộ sự kiện được retry; thiết bị đã nhận có thể nhận lại. Notification tag ổn định giúp thay thế thông báo hiển thị nhưng không bảo đảm nhà cung cấp chỉ giao một lần. Đây là giới hạn đã biết, cần cân nhắc ledger giao nhận theo từng subscription trước khi yêu cầu mức bảo đảm cao hơn.
 
 Thiết bị trả 404/410 được vô hiệu hóa. Nếu vô hiệu hóa thất bại, sự kiện tiếp tục retry. Sự kiện có tối đa 12 lần thử; sự kiện quá ngưỡng ngừng tự động claim và cần quy trình xem xét thủ công.
 
@@ -79,7 +82,7 @@ Trước khi chạy migration, phải dùng truy vấn chỉ đọc tại:
 5. Xác minh anon không thể SELECT feedback hoặc bất kỳ bảng push nào; người dùng khác không thể thao tác dữ liệu quản trị.
 6. Test feedback-create thành công/thất bại, rate limit, IP header, liên kết đúng thiết bị và rollback nguyên tử.
 7. Test announcement publish/unpublish/republish; feedback reply/resolved và chuyển trạng thái lặp.
-8. Test worker chạy đồng thời, retry, crash sau claim, hết lease, 404/410, lỗi DB khi complete, không có recipient và số lượng recipient trên 500.
+8. Test worker chạy đồng thời: worker cũ không được complete sau khi lease bị thay; worker đang chạy được gia hạn; crash ở lần thử 12 phải thành dead-letter sau khi lease hết hạn; requeue phải yêu cầu lý do và tạo recovery log. Test retry, 404/410, lỗi DB khi complete, không có recipient và số lượng recipient trên 500.
 9. Test iPhone đã cài Home Screen app: xin quyền sau thao tác người dùng, nhận foreground/background, chạm mở đúng màn hình, unsubscribe.
 10. Chỉ sau khi feedback-create đã kiểm thử end-to-end mới áp dụng migration 8 để gỡ INSERT công khai trực tiếp.
 11. Kiểm tra log không chứa token, endpoint, private key, nội dung phản ánh hoặc IP thô.
@@ -93,7 +96,7 @@ Chưa có key pair hoặc secret nào được tạo/cấu hình trong Supabase.
 ## 8. Trạng thái được xác minh
 
 - Mã nguồn nằm trên feature branch, không phải production.
-- JavaScript, static SQL text checks và type-check 6 Edge Functions đã qua CI ở commit `e55f50875608ce9a2304c6800ff93c218c60e99a`.
+- JavaScript, static SQL text checks và type-check 6 Edge Functions đã qua CI ở các commit trước; migration lease/recovery mới và dispatcher cập nhật phải qua CI lại trước khi xem là đạt.
 - Kiểm tra tĩnh không phải SQL parser, không thực thi migration và không chứng minh RLS runtime.
 - Chưa có Supabase staging access/runtime test, chưa chạy migration, chưa deploy function, chưa tạo secrets, chưa cấu hình scheduler, chưa kiểm thử iPhone.
 - Chưa merge hoặc deploy production.
