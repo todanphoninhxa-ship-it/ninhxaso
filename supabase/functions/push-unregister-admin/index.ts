@@ -32,8 +32,18 @@ Deno.serve(async (req: Request) => {
   const { data, error } = await authClient.auth.getUser();
   if (error || data.user?.id !== ADMIN_UID) return json({ error: "Admin access required" }, 403);
 
+  const contentLength = Number(req.headers.get("content-length") || 0);
+  if (contentLength > 4096) return json({ error: "Request body too large" }, 413);
+
   let body: { subscriptionId?: string };
-  try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+  try {
+    const raw = await req.text();
+    if (raw.length > 4096) return json({ error: "Request body too large" }, 413);
+    body = JSON.parse(raw);
+  } catch { return json({ error: "Invalid JSON" }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ error: "Invalid request body" }, 400);
+  }
   const id = typeof body.subscriptionId === "string" ? body.subscriptionId : "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
     return json({ error: "Invalid subscription ID" }, 400);
