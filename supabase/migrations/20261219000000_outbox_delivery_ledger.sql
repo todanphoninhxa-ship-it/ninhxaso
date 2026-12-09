@@ -26,6 +26,8 @@ create table if not exists public.push_outbox_deliveries (
 
 create index if not exists push_outbox_deliveries_pending_idx
   on public.push_outbox_deliveries(event_id, status);
+create index if not exists push_outbox_deliveries_subscription_idx
+  on public.push_outbox_deliveries(subscription_id);
 
 alter table public.push_outbox_deliveries enable row level security;
 revoke all on public.push_outbox_deliveries from anon, authenticated;
