@@ -1,6 +1,5 @@
--- NINH XÁ SỐ V1 — Web Push subscriptions and feedback-device links
--- DRAFT ONLY: deploy to a staging Supabase project and test RLS before production.
--- All writes/reads are intended to go through Edge Functions using service_role.
+-- NINH XA SO V1 - Web Push private schema
+-- DRAFT ONLY: staging review required; do not run on production.
 begin;
 
 create table if not exists public.push_subscriptions (
@@ -17,41 +16,9 @@ create table if not exists public.push_subscriptions (
   last_seen_at timestamptz not null default now(),
   constraint push_subscription_audience_owner_chk check (
     (audience = 'admin' and admin_user_id = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid and device_token_hash is null)
-    or
-    (audience = 'citizen' and admin_user_id is null and device_token_hash is not null)
+    or (audience = 'citizen' and admin_user_id is null and device_token_hash is not null)
   )
 );
-
-drop trigger if exists trg_nx_validate_feedback_push_link on public.feedback_push_links;
-create trigger trg_nx_validate_feedback_push_link
-before insert or update on public.feedback_push_links
-for each row execute function public.nx_validate_feedback_push_link();
-
-create index if not exists push_subscriptions_audience_active_idx
-  on public.push_subscriptions (audience, is_active);
-create index if not exists push_subscriptions_admin_user_idx
-  on public.push_subscriptions (admin_user_id)
-  where admin_user_id is not null;
-
-create or replace function public.nx_validate_feedback_push_link()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $
-begin
-  if not exists (
-    select 1
-    from public.push_subscriptions ps
-    where ps.id = new.subscription_id
-      and ps.audience = 'citizen'
-      and ps.is_active = true
-  ) then
-    raise exception 'Feedback push link must reference an active citizen subscription';
-  end if;
-  return new;
-end;
-$;
 
 create table if not exists public.feedback_push_links (
   feedback_id uuid primary key references public.feedbacks(id) on delete cascade,
@@ -59,19 +26,6 @@ create table if not exists public.feedback_push_links (
   created_at timestamptz not null default now()
 );
 
-alter table public.push_subscriptions enable row level security;
-alter table public.feedback_push_links enable row level security;
-
--- No anon/authenticated policies are intentionally created.
--- Edge Functions use the service_role key, which bypasses RLS. Never expose it client-side.
-revoke all on public.push_subscriptions from anon, authenticated;
-revoke all on public.feedback_push_links from anon, authenticated;
-revoke all on function public.nx_validate_feedback_push_link() from public, anon, authenticated;
-grant all on public.push_subscriptions to service_role;
-grant all on public.feedback_push_links to service_role;
-
-
--- Private outbox: database records events; a trusted Edge Function sends pushes.
 create table if not exists public.push_outbox (
   id bigint generated always as identity primary key,
   event_type text not null check (event_type in ('feedback_created', 'feedback_replied')),
@@ -81,54 +35,70 @@ create table if not exists public.push_outbox (
   attempts integer not null default 0 check (attempts >= 0),
   last_error text null
 );
-create index if not exists push_outbox_pending_idx
-  on public.push_outbox (created_at)
-  where processed_at is null;
 
-alter table public.push_outbox enable row level security;
-revoke all on public.push_outbox from anon, authenticated;
-grant all on public.push_outbox to service_role;
+create index if not exists push_subscriptions_audience_active_idx on public.push_subscriptions(audience, is_active);
+create index if not exists push_subscriptions_admin_user_idx on public.push_subscriptions(admin_user_id) where admin_user_id is not null;
+create index if not exists push_outbox_pending_idx on public.push_outbox(created_at) where processed_at is null;
 
-create or replace function public.nx_enqueue_feedback_created()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $
+create or replace function public.nx_validate_feedback_push_link()
+returns trigger language plpgsql security definer set search_path = ''
+as $function$
 begin
-  insert into public.push_outbox (event_type, feedback_id)
-  values ('feedback_created', new.id);
-  return new;
-end;
-$;
-
-create or replace function public.nx_enqueue_feedback_replied()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $
-begin
-  if coalesce(new.admin_reply, '') <> coalesce(old.admin_reply, '')
-     and length(trim(coalesce(new.admin_reply, ''))) > 0 then
-    insert into public.push_outbox (event_type, feedback_id)
-    values ('feedback_replied', new.id);
+  if not exists (
+    select 1 from public.push_subscriptions ps
+    where ps.id = new.subscription_id and ps.audience = 'citizen' and ps.is_active = true
+  ) then
+    raise exception 'Feedback link must reference an active citizen subscription';
   end if;
   return new;
 end;
-$;
+$function$;
+
+create or replace function public.nx_enqueue_feedback_created()
+returns trigger language plpgsql security definer set search_path = ''
+as $function$
+begin
+  insert into public.push_outbox(event_type, feedback_id) values ('feedback_created', new.id);
+  return new;
+end;
+$function$;
+
+create or replace function public.nx_enqueue_feedback_replied()
+returns trigger language plpgsql security definer set search_path = ''
+as $function$
+begin
+  if coalesce(new.admin_reply, '') <> coalesce(old.admin_reply, '')
+     and length(trim(coalesce(new.admin_reply, ''))) > 0 then
+    insert into public.push_outbox(event_type, feedback_id) values ('feedback_replied', new.id);
+  end if;
+  return new;
+end;
+$function$;
+
+-- Create tables before attaching triggers to them.
+drop trigger if exists trg_nx_validate_feedback_push_link on public.feedback_push_links;
+create trigger trg_nx_validate_feedback_push_link before insert or update on public.feedback_push_links
+for each row execute function public.nx_validate_feedback_push_link();
 
 drop trigger if exists trg_nx_feedback_created_push on public.feedbacks;
-create trigger trg_nx_feedback_created_push
-after insert on public.feedbacks
+create trigger trg_nx_feedback_created_push after insert on public.feedbacks
 for each row execute function public.nx_enqueue_feedback_created();
 
 drop trigger if exists trg_nx_feedback_replied_push on public.feedbacks;
-create trigger trg_nx_feedback_replied_push
-after update of admin_reply on public.feedbacks
+create trigger trg_nx_feedback_replied_push after update of admin_reply on public.feedbacks
 for each row execute function public.nx_enqueue_feedback_replied();
 
+alter table public.push_subscriptions enable row level security;
+alter table public.feedback_push_links enable row level security;
+alter table public.push_outbox enable row level security;
+revoke all on public.push_subscriptions from anon, authenticated;
+revoke all on public.feedback_push_links from anon, authenticated;
+revoke all on public.push_outbox from anon, authenticated;
+revoke all on function public.nx_validate_feedback_push_link() from public, anon, authenticated;
 revoke all on function public.nx_enqueue_feedback_created() from public, anon, authenticated;
 revoke all on function public.nx_enqueue_feedback_replied() from public, anon, authenticated;
+grant all on public.push_subscriptions to service_role;
+grant all on public.feedback_push_links to service_role;
+grant all on public.push_outbox to service_role;
 
 commit;
