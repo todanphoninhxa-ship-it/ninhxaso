@@ -793,6 +793,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
   <script>
     const SUPABASE_URL = 'https://pvjailftlbtmwbtkxovg.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_XVBtbjw1ChnDAeyWK4WRbw_02JxecoF';
+    const ADMIN_UID = '96770e00-51d0-494e-91f9-12d2f2dd58fa';
     let sb = null;
     let state = { news: [], feedbacks: [], tasks: [], info: { financeSummary: '', eventsInfo: '', contactsInfo: '', pcccInfo: '' }, user: null };
 
@@ -967,6 +968,11 @@ async function saveNewAdminPassword() {
     async function handleAdminLogin() {
       const { data, error } = await sb.auth.signInWithPassword({ email: document.getElementById('adminEmail').value.trim(), password: document.getElementById('adminPass').value });
       if(error) return alert('Lỗi: '+error.message);
+      if (!data.user || data.user.id !== ADMIN_UID) {
+        await sb.auth.signOut();
+        state.user = null;
+        return alert('Tài khoản này chưa được cấp quyền quản trị NINH XÁ SỐ.');
+      }
       state.user = data.user; closeModal(); switchRole('admin');
     }
     async function handleAdminLogout() { await sb.auth.signOut(); state.user=null; state.tasks=[]; closeModal(); switchRole('citizen'); renderAll(); }
@@ -1047,7 +1053,12 @@ async function saveNewAdminPassword() {
       const { data } = await sb.auth.getSession();
 
       if (data && data.session) {
-        state.user = data.session.user;
+        if (data.session.user && data.session.user.id === ADMIN_UID) {
+          state.user = data.session.user;
+        } else {
+          await sb.auth.signOut();
+          state.user = null;
+        }
       }
     }
   } catch(e) {
