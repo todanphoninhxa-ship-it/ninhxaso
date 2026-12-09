@@ -6,165 +6,72 @@
   <title>Ninh Xá Số - Tổ dân phố Ninh Xá</title>
   <meta name="theme-color" content="#0f172a" />
   <link rel="manifest" href="./manifest.json" />
+  <script src="https://jsdelivr.net"></script>
   <style>
     :root {
-      --primary: #0f172a;
-      --accent: #2563eb;
-      --accent-light: #eff6ff;
-      --success: #16a34a;
-      --warning: #d97706;
-      --danger: #dc2626;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
+      --primary: #0f172a; --accent: #2563eb; --accent-light: #eff6ff;
+      --success: #16a34a; --warning: #d97706; --danger: #dc2626;
+      --bg: #f1f5f9; --card: #ffffff; --text: #1e293b; --muted: #64748b; --border: #e2e8f0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
-    
-    /* Header */
-    header {
-      background: var(--primary);
-      color: #fff;
-      padding: 14px 16px;
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-    }
+    header { background: var(--primary); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .logo-badge {
-      width: 36px; height: 36px; border-radius: 10px;
-      background: var(--accent); color: #fff; font-weight: 800;
-      display: flex; align-items: center; justify-content: center; font-size: 15px;
-    }
+    .logo-badge { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 15px; }
     .brand-text h1 { font-size: 16px; font-weight: 700; line-height: 1.2; }
     .brand-text span { font-size: 11px; color: #94a3b8; }
-    .mode-switch {
-      display: flex; background: rgba(255,255,255,0.12); border-radius: 20px; padding: 3px;
-    }
-    .mode-btn {
-      border: none; background: transparent; color: #cbd5e1; padding: 5px 10px;
-      border-radius: 16px; font-size: 12px; font-weight: 600; cursor: pointer;
-    }
+    .mode-switch { display: flex; background: rgba(255,255,255,0.12); border-radius: 20px; padding: 3px; }
+    .mode-btn { border: none; background: transparent; color: #cbd5e1; padding: 5px 10px; border-radius: 16px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .mode-btn.active { background: #fff; color: var(--primary); }
-
-    /* Container & Sections */
+    .sync-bar { background: #dcfce7; color: #166534; font-size: 11.5px; font-weight: 600; text-align: center; padding: 5px 10px; border-bottom: 1px solid #bbf7d0; }
+    .sync-bar.offline { background: #fef3c7; color: #92400e; border-color: #fde68a; }
     .container { max-width: 720px; margin: 0 auto; padding: 14px; }
     .tab-page { display: none; }
-    .tab-page.active { display: block; animation: fadeIn 0.2s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-    .banner {
-      background: linear-gradient(135deg, #1e3a8a, #2563eb);
-      color: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;
-    }
+    .tab-page.active { display: block; }
+    .banner { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
     .banner h2 { font-size: 15px; margin-bottom: 4px; }
     .banner p { font-size: 12px; opacity: 0.9; }
-
-    /* Grid Menu */
-    .grid-menu {
-      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px;
-    }
-    .menu-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; display: flex; align-items: flex-start; gap: 10px;
-      cursor: pointer; transition: transform 0.1s, box-shadow 0.1s; text-align: left;
-    }
-    .menu-card:active { transform: scale(0.98); }
+    .grid-menu { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .menu-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; text-align: left; }
     .menu-icon { font-size: 22px; line-height: 1; }
     .menu-info h3 { font-size: 13.5px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
     .menu-info p { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
-
-    /* Cards & Lists */
-    .section-header {
-      display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px;
-    }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; }
     .section-header h3 { font-size: 15px; font-weight: 700; color: var(--primary); }
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px; margin-bottom: 10px;
-    }
-    .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 99px;
-      font-size: 11px; font-weight: 600; background: var(--accent-light); color: var(--accent);
-    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: var(--accent-light); color: var(--accent); }
     .badge.success { background: #dcfce7; color: var(--success); }
     .badge.warning { background: #fef3c7; color: var(--warning); }
-    .badge.danger { background: #fee2e2; color: var(--danger); }
     .card-title { font-size: 14.5px; font-weight: 700; margin: 6px 0 4px; }
     .card-meta { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
     .card-body { font-size: 13px; line-height: 1.45; color: #334155; white-space: pre-line; }
-
-    /* Admin Stats */
     .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
-    .stat-box {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; display: flex; justify-content: space-between; align-items: center;
-    }
+    .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; }
     .stat-box span { font-size: 12.5px; color: var(--muted); font-weight: 600; }
     .stat-box strong { font-size: 20px; color: var(--accent); }
-
-    /* Forms & Buttons */
     .form-group { margin-bottom: 10px; }
     .form-group label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
-    .form-control {
-      width: 100%; padding: 9px 11px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 13.5px; background: #fff;
-    }
+    .form-control { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; background: #fff; }
     textarea.form-control { min-height: 80px; resize: vertical; }
-    .btn {
-      border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px;
-      font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-    }
+    .btn { border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-sm { padding: 5px 10px; font-size: 12px; }
     .btn-block { width: 100%; justify-content: center; }
-
-    /* Bottom Nav */
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
-      border-top: 1px solid var(--border); display: flex; z-index: 50; height: 62px;
-    }
-    .nav-item {
-      flex: 1; border: none; background: transparent; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 3px; color: var(--muted);
-      font-size: 11px; font-weight: 600; cursor: pointer;
-    }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: flex; z-index: 50; height: 62px; }
+    .nav-item { flex: 1; border: none; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; }
     .nav-item.active { color: var(--accent); }
     .nav-item span.icon { font-size: 18px; }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
-    }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
     .modal-backdrop.open { display: flex; }
-    .modal {
-      background: #fff; border-radius: 14px; width: 100%; max-width: 460px;
-      max-height: 88vh; overflow-y: auto; padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-    }
-    .modal-header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
-    }
-    .modal-header h3 { font-size: 15.5px; }
+    .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto; padding: 16px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
     .close-btn { border: none; background: none; font-size: 18px; cursor: pointer; color: var(--muted); }
-    .notice-box {
-      background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
-      padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; margin-bottom: 10px;
-    }
+    .notice-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; margin-bottom: 10px; }
   </style>
 </head>
 <body>
-
-  <!-- HEADER -->
   <header>
     <div class="brand">
       <div class="logo-badge">NX</div>
@@ -178,60 +85,34 @@
       <button id="btnModeAdmin" class="mode-btn" onclick="requestAdminAccess()">Quản lý</button>
     </div>
   </header>
+  <div id="syncBar" class="sync-bar">⏳ Đang kết nối máy chủ dữ liệu TDP Ninh Xá...</div>
 
   <main class="container">
-    <!-- ==================== PHÂN HỆ NGƯỜI DÂN ==================== -->
     <div id="citizenArea">
-      <!-- TAB 1: TRANG CHỦ -->
       <section id="tab-home" class="tab-page active">
         <div class="banner">
           <h2>NINH XÁ SỐ – Kết nối cộng đồng</h2>
           <p>Cổng thông tin điều hành, công khai minh bạch và tiếp nhận ý kiến nhân dân TDP Ninh Xá.</p>
         </div>
-
         <div class="grid-menu">
-          <button class="menu-card" onclick="switchTab('news')">
-            <div class="menu-icon">📢</div>
-            <div class="menu-info"><h3>Thông báo</h3><p>Tin tức & Lịch họp</p></div>
-          </button>
-          <button class="menu-card" onclick="openFeedbackModal()">
-            <div class="menu-icon">💬</div>
-            <div class="menu-info"><h3>Gửi phản ánh</h3><p>Báo cáo sự cố, hạ tầng</p></div>
-          </button>
-          <button class="menu-card" onclick="openDetailModal('finance')">
-            <div class="menu-icon">💰</div>
-            <div class="menu-info"><h3>Công khai thu chi</h3><p>Phí VS & Quỹ vận động</p></div>
-          </button>
-          <button class="menu-card" onclick="openDetailModal('events')">
-            <div class="menu-icon">📅</div>
-            <div class="menu-info"><h3>Lịch hoạt động</h3><p>Sự kiện & Đình Ninh Xá</p></div>
-          </button>
-          <button class="menu-card" onclick="openFeedbackModal('Góp ý cộng đồng')">
-            <div class="menu-icon">💡</div>
-            <div class="menu-info"><h3>Góp ý cộng đồng</h3><p>Hiến kế xây dựng TDP</p></div>
-          </button>
-          <button class="menu-card" onclick="openDetailModal('contacts')">
-            <div class="menu-icon">📞</div>
-            <div class="menu-info"><h3>Liên hệ BĐH</h3><p>SĐT Tổ trưởng, An ninh</p></div>
-          </button>
+          <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon">📢</div><div class="menu-info"><h3>Thông báo</h3><p>Tin tức & Lịch họp</p></div></button>
+          <button class="menu-card" onclick="openFeedbackModal()"><div class="menu-icon">💬</div><div class="menu-info"><h3>Gửi phản ánh</h3><p>Báo cáo sự cố, hạ tầng</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('finance')"><div class="menu-icon">💰</div><div class="menu-info"><h3>Công khai thu chi</h3><p>Phí VS & Quỹ vận động</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('events')"><div class="menu-icon">📅</div><div class="menu-info"><h3>Lịch hoạt động</h3><p>Sự kiện & Đình Ninh Xá</p></div></button>
+          <button class="menu-card" onclick="openFeedbackModal('Góp ý cộng đồng')"><div class="menu-icon">💡</div><div class="menu-info"><h3>Góp ý cộng đồng</h3><p>Hiến kế xây dựng TDP</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('contacts')"><div class="menu-icon">📞</div><div class="menu-info"><h3>Liên hệ BĐH</h3><p>SĐT Tổ trưởng, An ninh</p></div></button>
         </div>
-
         <div class="section-header">
           <h3>Thông báo mới nhất</h3>
           <button class="btn btn-outline btn-sm" onclick="switchTab('news')">Xem tất cả</button>
         </div>
         <div id="homeNewsList"></div>
       </section>
-
-      <!-- TAB 2: TIN TỨC & THÔNG BÁO -->
       <section id="tab-news" class="tab-page">
-        <div class="section-header">
-          <h3>Bảng tin Tổ dân phố</h3>
-        </div>
+        <div class="section-header"><h3>Bảng tin Tổ dân phố</h3></div>
         <div id="allNewsList"></div>
       </section>
 
-      <!-- TAB 3: PHẢN ÁNH & KIẾN NGHỊ -->
       <section id="tab-feedback" class="tab-page">
         <div class="section-header">
           <h3>Phản ánh & Kiến nghị</h3>
@@ -240,31 +121,16 @@
         <div id="feedbackList"></div>
       </section>
 
-      <!-- TAB 4: CÁ NHÂN (KHÔNG LƯU CCCD / HỒ SƠ DÂN CƯ) -->
       <section id="tab-profile" class="tab-page">
-        <div class="section-header">
-          <h3>Thông tin hiển thị cơ bản</h3>
-        </div>
+        <div class="section-header"><h3>Thông tin hiển thị cơ bản</h3></div>
         <div class="card">
-          <div class="notice-box">
-            <strong>Lưu ý bảo vệ dữ liệu cá nhân:</strong> Ứng dụng Ninh Xá Số V1 chỉ phục vụ thông tin cộng đồng. Hệ thống không yêu cầu và không lưu trữ Số CCCD hay hồ sơ hộ gia đình.
-          </div>
-          <div class="form-group">
-            <label>Tên hiển thị tự nguyện (khi gửi góp ý)</label>
-            <input type="text" id="citizenName" class="form-control" placeholder="Ví dụ: Công dân Xóm 11" />
-          </div>
-          <div class="form-group">
-            <label>Khu vực / Xóm sinh sống</label>
+          <div class="notice-box"><strong>Bảo vệ dữ liệu cá nhân:</strong> Ứng dụng Ninh Xá Số V1 không yêu cầu và không lưu trữ Số CCCD hay hồ sơ hộ gia đình.</div>
+          <div class="form-group"><label>Tên hiển thị tự nguyện</label><input type="text" id="citizenName" class="form-control" placeholder="Ví dụ: Công dân Xóm 11" /></div>
+          <div class="form-group"><label>Khu vực / Xóm sinh sống</label>
             <select id="citizenXom" class="form-control">
               <option value="">-- Chọn khu vực --</option>
-              <option>Xóm 11</option>
-              <option>Xóm 12</option>
-              <option>Xóm 13</option>
-              <option>Xóm 14</option>
-              <option>Xóm 15</option>
-              <option>Xóm 16</option>
-              <option>Xóm 17</option>
-              <option>Xóm Tân Lập</option>
+              <option>Xóm 11</option><option>Xóm 12</option><option>Xóm 13</option><option>Xóm 14</option>
+              <option>Xóm 15</option><option>Xóm 16</option><option>Xóm 17</option><option>Xóm Tân Lập</option>
             </select>
           </div>
           <button class="btn btn-primary btn-block" onclick="saveCitizenPref()">Lưu tùy chọn hiển thị</button>
@@ -272,58 +138,28 @@
       </section>
     </div>
 
-    <!-- ==================== PHÂN HỆ QUẢN LÝ (BAN ĐIỀU HÀNH) ==================== -->
     <div id="adminArea" style="display:none;">
       <div class="banner" style="background: linear-gradient(135deg, #0f172a, #334155);">
         <h2>Chế độ Điều hành Tổ dân phố</h2>
-        <p>Quản lý công việc, thông báo, phản ánh và sao lưu dữ liệu an toàn.</p>
+        <p id="adminEmailLabel">Đã xác thực máy chủ Supabase</p>
       </div>
-
       <div class="stats-grid">
         <div class="stat-box"><span>📋 Nhiệm vụ</span><strong id="statTasks">0</strong></div>
         <div class="stat-box"><span>💬 Phản ánh chờ</span><strong id="statFeedback">0</strong></div>
         <div class="stat-box"><span>📄 Thông báo</span><strong id="statNews">0</strong></div>
-        <div class="stat-box"><span>🛡️ Trạng thái</span><strong style="font-size:13px;color:#16a34a;">V1.1 An toàn</strong></div>
+        <div class="stat-box"><span>🛡️ Kết nối</span><strong style="font-size:13px;color:#16a34a;">Trực tuyến</strong></div>
       </div>
-
-      <div class="section-header">
-        <h3>Nghiệp vụ Tổ dân phố</h3>
-      </div>
+      <div class="section-header"><h3>Nghiệp vụ Tổ dân phố</h3></div>
       <div class="grid-menu">
-        <button class="menu-card" onclick="openAdminModal('news')">
-          <div class="menu-icon">📢</div>
-          <div class="menu-info"><h3>Đăng Thông báo</h3><p>Cập nhật bảng tin TDP</p></div>
-        </button>
-        <button class="menu-card" onclick="openAdminModal('tasks')">
-          <div class="menu-icon">📋</div>
-          <div class="menu-info"><h3>Điều hành việc</h3><p>Giao việc & theo dõi tiến độ</p></div>
-        </button>
-        <button class="menu-card" onclick="openAdminModal('finance')">
-          <div class="menu-icon">💵</div>
-          <div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Cập nhật số tổng hợp theo xóm</p></div>
-        </button>
-        <button class="menu-card" onclick="openAdminModal('pccc')">
-          <div class="menu-icon">🧯</div>
-          <div class="menu-info"><h3>PCCC & An toàn</h3><p>Nội dung tuyên truyền an toàn</p></div>
-        </button>
-        <button class="menu-card" onclick="openAdminModal('comms')">
-          <div class="menu-icon">📣</div>
-          <div class="menu-info"><h3>Soạn tin Loa / Zalo</h3><p>Tạo mẫu & Copy gửi nhanh</p></div>
-        </button>
-        <button class="menu-card" onclick="openAdminModal('ai')">
-          <div class="menu-icon">🤖</div>
-          <div class="menu-info"><h3>Trợ lý Ninh Xá AI</h3><p>Mẫu nhắc việc & chuẩn văn bản</p></div>
-        </button>
-        <button class="menu-card" onclick="openAdminModal('v2notice')">
-          <div class="menu-icon">👨‍👩‍👧‍👦</div>
-          <div class="menu-info"><h3>Dữ liệu Dân cư</h3><p>Phân hệ V2 độc lập</p></div>
-        </button>
-        <button class="menu-card" onclick="openAdminModal('backup')">
-          <div class="menu-icon">⚙️</div>
-          <div class="menu-info"><h3>Cài đặt & Sao lưu</h3><p>Xuất/Nhập JSON & Đổi PIN</p></div>
-        </button>
+        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon">📢</div><div class="menu-info"><h3>Đăng Thông báo</h3><p>Cập nhật bảng tin TDP</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('tasks')"><div class="menu-icon">📋</div><div class="menu-info"><h3>Điều hành việc</h3><p>Giao việc & theo dõi</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon">💵</div><div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Số tổng hợp theo xóm</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('pccc')"><div class="menu-icon">🧯</div><div class="menu-info"><h3>PCCC & An toàn</h3><p>Tuyên truyền an toàn</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('comms')"><div class="menu-icon">📣</div><div class="menu-info"><h3>Soạn tin Loa / Zalo</h3><p>Tạo mẫu & Copy nhanh</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon">📅</div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật thông tin chung</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon">👨‍👩‍👧‍👦</div><div class="menu-info"><h3>Dữ liệu Dân cư</h3><p>Phân hệ V2 độc lập</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon">⚙️</div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Xuất JSON / Thoát Admin</p></div></button>
       </div>
-
       <div class="section-header">
         <h3>Công việc đang theo dõi</h3>
         <button class="btn btn-primary btn-sm" onclick="openAdminModal('tasks')">+ Thêm việc</button>
@@ -332,7 +168,6 @@
     </div>
   </main>
 
-  <!-- BOTTOM NAVIGATION -->
   <nav class="bottom-nav" id="bottomNav">
     <button class="nav-item active" data-tab="home" onclick="switchTab('home')"><span class="icon">🏠</span>Trang chủ</button>
     <button class="nav-item" data-tab="news" onclick="switchTab('news')"><span class="icon">📰</span>Tin tức</button>
@@ -340,239 +175,78 @@
     <button class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="icon">👤</span>Cá nhân</button>
   </nav>
 
-  <!-- MODAL -->
   <div id="appModal" class="modal-backdrop">
     <div class="modal">
-      <div class="modal-header">
-        <h3 id="modalTitle">Chi tiết</h3>
-        <button class="close-btn" onclick="closeModal()">✕</button>
-      </div>
+      <div class="modal-header"><h3 id="modalTitle">Chi tiết</h3><button class="close-btn" onclick="closeModal()">✕</button></div>
       <div id="modalBody"></div>
     </div>
   </div>
-
   <script>
-    /* ==========================================================================
-       1. MÔ-ĐUN BẢO MẬT & LƯU TRỮ AN TOÀN (KHẮC PHỤC PIN CỨNG, XSS & GHI ĐÈ)
-       ========================================================================== */
-    const NX_SECURITY = (() => {
-      const STORAGE_KEY = 'ninhxaso_v1_data';
-      const BACKUP_KEY = 'ninhxaso_v1_autobackup';
-      const AUTH_HASH_KEY = 'ninhxaso_v1_admin_hash';
-      const LOCK_KEY = 'ninhxaso_v1_lock_until';
+    const SUPABASE_URL = 'https://supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_XVBtbjw1ChnDAeyWK4WRbw_02JxecoF';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-      function escapeHTML(str) {
-        if (typeof str !== 'string') return '';
-        return str
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#039;');
-      }
-
-      async function hashPin(pin, salt = 'NINH_XA_TDP_2026') {
-        const encoder = new TextEncoder();
-        const data = encoder.encode(pin + '_' + salt);
-        if (window.crypto && window.crypto.subtle) {
-          const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-          return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-        }
-        // Fallback an toàn nếu mở tệp cục bộ file:/// không có HTTPS
-        let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-        const str = pin + '_' + salt;
-        for (let i = 0; i < str.length; i++) {
-          const ch = str.charCodeAt(i);
-          h1 = Math.imul(h1 ^ ch, 2654435761);
-          h2 = Math.imul(h2 ^ ch, 1597334677);
-        }
-        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-        return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
-      }
-
-      async function setupAdminPin(newPin) {
-        if (!/^\d{6}$/.test(newPin)) throw new Error('Mã PIN phải gồm đúng 6 chữ số.');
-        if (newPin === '123456') throw new Error('Không được dùng mã PIN dễ đoán 123456.');
-        const hashed = await hashPin(newPin);
-        localStorage.setItem(AUTH_HASH_KEY, hashed);
-        return true;
-      }
-
-      async function verifyAdminPin(inputPin) {
-        const lockUntil = Number(localStorage.getItem(LOCK_KEY) || 0);
-        if (Date.now() < lockUntil) {
-          const remain = Math.ceil((lockUntil - Date.now()) / 1000);
-          return { ok: false, message: `Tạm khóa do nhập sai nhiều lần. Thử lại sau ${remain} giây.` };
-        }
-        const savedHash = localStorage.getItem(AUTH_HASH_KEY);
-        if (!savedHash) return { ok: false, requireSetup: true };
-
-        const inputHash = await hashPin(inputPin);
-        if (inputHash === savedHash) {
-          sessionStorage.removeItem('nx_fail_count');
-          return { ok: true };
-        } else {
-          const fails = Number(sessionStorage.getItem('nx_fail_count') || 0) + 1;
-          sessionStorage.setItem('nx_fail_count', fails);
-          if (fails >= 5) {
-            localStorage.setItem(LOCK_KEY, Date.now() + 5 * 60 * 1000);
-            sessionStorage.removeItem('nx_fail_count');
-            return { ok: false, message: 'Nhập sai 5 lần. Hệ thống tạm khóa 5 phút.' };
-          }
-          return { ok: false, message: `Mã PIN không đúng (Còn ${5 - fails} lần thử).` };
-        }
-      }
-
-      function safeImportJSON(jsonString) {
-        let parsed;
-        try {
-          parsed = JSON.parse(jsonString);
-        } catch (e) {
-          throw new Error('Tệp JSON không đúng cú pháp.');
-        }
-        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-          throw new Error('Cấu trúc dữ liệu gốc không hợp lệ.');
-        }
-        if (parsed.HO_GIA_DINH || parsed.NHAN_KHAU || parsed.soCCCD) {
-          throw new Error('CẢNH BÁO: Tệp chứa dữ liệu dân cư thuộc V2. Tuyệt đối không nhập vào V1.');
-        }
-        if (!Array.isArray(parsed.news) || !Array.isArray(parsed.tasks)) {
-          throw new Error('Thiếu cấu trúc bảng thông báo hoặc công việc của V1.');
-        }
-
-        const currentData = localStorage.getItem(STORAGE_KEY);
-        if (currentData) {
-          localStorage.setItem(BACKUP_KEY, JSON.stringify({
-            timestamp: new Date().toLocaleString('vi-VN'),
-            data: JSON.parse(currentData)
-          }));
-        }
-
-        parsed.audit_logs = Array.isArray(parsed.audit_logs) ? parsed.audit_logs : [];
-        parsed.audit_logs.unshift({ time: new Date().toLocaleString('vi-VN'), action: 'IMPORT_JSON' });
-        parsed.audit_logs = parsed.audit_logs.slice(0, 100);
-
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-        return parsed;
-      }
-
-      function rollbackLastImport() {
-        const raw = localStorage.getItem(BACKUP_KEY);
-        if (!raw) throw new Error('Không có bản sao lưu tự động nào trước đó.');
-        const obj = JSON.parse(raw);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(obj.data));
-        return obj.timestamp;
-      }
-
-      return { STORAGE_KEY, escapeHTML, setupAdminPin, verifyAdminPin, safeImportJSON, rollbackLastImport };
-    })();
-
-    /* ==========================================================================
-       2. DỮ LIỆU KHỞI TẠO MẶC ĐỊNH (CHỈ CHỨA DỮ LIỆU CỘNG ĐỒNG V1)
-       ========================================================================== */
-    const DEFAULT_DATA = {
-      news: [
-        {
-          id: 'TB-01',
-          category: 'Thông báo',
-          title: 'Thông báo lịch họp Tổ dân phố Ninh Xá',
-          date: 'Cập nhật bởi Ban điều hành',
-          content: 'Nội dung, thời gian và địa điểm cuộc họp sẽ được Ban điều hành cập nhật chính thức tới từng khu vực xóm 11–17 và Tân Lập.'
-        },
-        {
-          id: 'TB-02',
-          category: 'Vệ sinh môi trường',
-          title: 'Ra quân tổng vệ sinh đường làng, ngõ xóm',
-          date: 'Thông tin cộng đồng',
-          content: 'Đề nghị các hộ gia đình chủ động dọn dẹp vệ sinh trước cửa nhà, khơi thông cống rãnh bảo đảm cảnh quan xanh - sạch - đẹp.'
-        }
-      ],
-      feedbacks: [
-        {
-          id: 'PA-01',
-          author: 'Công dân Xóm 12',
-          type: 'Phản ánh hạ tầng',
-          content: 'Đề nghị kiểm tra bóng đèn chiếu sáng đầu ngõ xóm 12 bị chập chờn vào buổi tối.',
-          status: 'Đang tiếp nhận',
-          date: 'Hôm nay'
-        }
-      ],
-      tasks: [
-        {
-          id: 'CV-01',
-          title: 'Rà soát hệ thống loa truyền thanh các xóm',
-          assignee: 'Ban điều hành TDP',
-          deadline: '[CẦN BỔ SUNG]',
-          status: 'Đang thực hiện'
-        }
-      ],
-      financeSummary: 'Công khai thu chi các quỹ vận động và phí vệ sinh môi trường được tổng hợp theo từng xóm (11, 12, 13, 14, 15, 16, 17, Tân Lập) và niêm yết công khai sau mỗi đợt thu.',
-      eventsInfo: '• Lịch sinh hoạt định kỳ Tổ dân phố.\n• Hoạt động văn hóa, lễ hội truyền thống tại Đình Ninh Xá (cập nhật theo thông báo của Ban khánh tiết và BĐH).',
-      contactsInfo: '• Ban điều hành TDP Ninh Xá: [CẦN BỔ SUNG SĐT]\n• Tổ bảo vệ ANTT cơ sở: [CẦN BỔ SUNG SĐT]\n• Công an phường Bắc An Phụ: [CẦN BỔ SUNG SĐT]\n• Báo cháy khẩn cấp: 114 | Cấp cứu: 115',
-      pcccInfo: '• Mỗi hộ gia đình trang bị tối thiểu 01 bình chữa cháy xách tay.\n• Không sạc xe điện qua đêm gần vật liệu dễ cháy.\n• Bảo đảm lối thoát nạn thứ 2 thông thoáng.',
-      audit_logs: []
+    let state = {
+      news: [], feedbacks: [], tasks: [],
+      info: { financeSummary: '', eventsInfo: '', contactsInfo: '', pcccInfo: '' },
+      user: null
     };
 
-    let appData = loadData();
-    let isAdminUnlocked = false;
-
-    function loadData() {
-      try {
-        const saved = localStorage.getItem(NX_SECURITY.STORAGE_KEY);
-        if (saved) return Object.assign({}, DEFAULT_DATA, JSON.parse(saved));
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    function esc(str) {
+      if (typeof str !== 'string') return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    function saveData(actionNote = 'Cập nhật dữ liệu') {
-      appData.audit_logs = Array.isArray(appData.audit_logs) ? appData.audit_logs : [];
-      appData.audit_logs.unshift({ time: new Date().toLocaleString('vi-VN'), action: actionNote });
-      appData.audit_logs = appData.audit_logs.slice(0, 100);
-      localStorage.setItem(NX_SECURITY.STORAGE_KEY, JSON.stringify(appData));
+    async function syncAllData() {
+      const bar = document.getElementById('syncBar');
+      try {
+        const [nRes, fRes, iRes] = await Promise.all([
+          sb.from('announcements').select('*').order('created_at', { ascending: false }),
+          sb.from('feedbacks').select('*').order('created_at', { ascending: false }),
+          sb.from('public_info').select('*')
+        ]);
+        if (nRes.data) state.news = nRes.data;
+        if (fRes.data) state.feedbacks = fRes.data;
+        if (iRes.data) iRes.data.forEach(row => { state.info[row.key] = row.content; });
+
+        if (state.user) {
+          const tRes = await sb.from('tasks').select('*').order('created_at', { ascending: false });
+          if (tRes.data) state.tasks = tRes.data;
+        }
+        bar.className = 'sync-bar';
+        bar.textContent = '🟢 Đã đồng bộ dữ liệu trực tuyến TDP Ninh Xá';
+      } catch (e) {
+        bar.className = 'sync-bar offline';
+        bar.textContent = '🟡 Đang xem dữ liệu lưu tạm trên máy (Kiểm tra mạng)';
+      }
       renderAll();
     }
 
-    /* ==========================================================================
-       3. HIỂN THỊ GIAO DIỆN AN TOÀN (DÙNG ESCAPEHTML CHỐNG XSS)
-       ========================================================================== */
     function renderAll() {
-      const esc = NX_SECURITY.escapeHTML;
-
-      const newsHTML = appData.news.map(item => `
+      const renderNewsItem = (item) => `
         <div class="card">
           <span class="badge">${esc(item.category)}</span>
           <div class="card-title">${esc(item.title)}</div>
-          <div class="card-meta">${esc(item.date)}</div>
+          <div class="card-meta">${new Date(item.created_at).toLocaleDateString('vi-VN')}</div>
           <div class="card-body">${esc(item.content)}</div>
-        </div>
-      `).join('');
-      document.getElementById('homeNewsList').innerHTML = appData.news.slice(0, 2).map(item => `
-        <div class="card">
-          <span class="badge">${esc(item.category)}</span>
-          <div class="card-title">${esc(item.title)}</div>
-          <div class="card-body">${esc(item.content)}</div>
-        </div>
-      `).join('');
-      document.getElementById('allNewsList').innerHTML = newsHTML || '<p class="card-meta">Chưa có thông báo nào.</p>';
+        </div>`;
 
-      document.getElementById('feedbackList').innerHTML = appData.feedbacks.map((fb, idx) => `
+      document.getElementById('homeNewsList').innerHTML = state.news.slice(0, 2).map(renderNewsItem).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
+      document.getElementById('allNewsList').innerHTML = state.news.map(renderNewsItem).join('') || '<p class="card-meta">Chưa có thông báo.</p>';
+
+      document.getElementById('feedbackList').innerHTML = state.feedbacks.map(fb => `
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;justify-content:space-between;">
             <span class="badge warning">${esc(fb.type)}</span>
             <span class="badge ${fb.status === 'Đã xử lý' ? 'success' : ''}">${esc(fb.status)}</span>
           </div>
           <div class="card-title">${esc(fb.author)}</div>
-          <div class="card-meta">${esc(fb.date)}</div>
+          <div class="card-meta">${new Date(fb.created_at).toLocaleDateString('vi-VN')}</div>
           <div class="card-body">${esc(fb.content)}</div>
-          ${isAdminUnlocked && fb.status !== 'Đã xử lý' ? `
-            <div style="margin-top:8px;">
-              <button class="btn btn-primary btn-sm" onclick="markFeedbackDone(${idx})">Đánh dấu đã xử lý</button>
-            </div>` : ''}
-        </div>
-      `).join('');
+          ${state.user && fb.status !== 'Đã xử lý' ? `<div style="margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="markFeedbackDone('${fb.id}')">Đánh dấu đã xử lý</button></div>` : ''}
+        </div>`).join('') || '<p class="card-meta">Chưa có phản ánh nào.</p>';
 
-      document.getElementById('adminTaskList').innerHTML = appData.tasks.map((t, idx) => `
+      document.getElementById('adminTaskList').innerHTML = state.tasks.map(t => `
         <div class="card">
           <div style="display:flex;justify-content:space-between;">
             <span class="badge">${esc(t.status)}</span>
@@ -581,23 +255,17 @@
           <div class="card-title">${esc(t.title)}</div>
           <div class="card-meta">Phụ trách: ${esc(t.assignee)}</div>
           <div style="margin-top:8px;display:flex;gap:6px;">
-            <button class="btn btn-outline btn-sm" onclick="toggleTaskStatus(${idx})">Đổi trạng thái</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteTask(${idx})">Xóa</button>
+            <button class="btn btn-outline btn-sm" onclick="cycleTaskStatus('${t.id}','${esc(t.status)}')">Đổi trạng thái</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">Xóa</button>
           </div>
-        </div>
-      `).join('');
+        </div>`).join('');
 
-      document.getElementById('statTasks').textContent = String(appData.tasks.length).padStart(2, '0');
-      document.getElementById('statFeedback').textContent = String(appData.feedbacks.filter(f => f.status !== 'Đã xử lý').length).padStart(2, '0');
-      document.getElementById('statNews').textContent = String(appData.news.length).padStart(2, '0');
-
+      document.getElementById('statTasks').textContent = String(state.tasks.length).padStart(2, '0');
+      document.getElementById('statFeedback').textContent = String(state.feedbacks.filter(f => f.status !== 'Đã xử lý').length).padStart(2, '0');
+      document.getElementById('statNews').textContent = String(state.news.length).padStart(2, '0');
       document.getElementById('citizenName').value = localStorage.getItem('nx_citizen_name') || '';
       document.getElementById('citizenXom').value = localStorage.getItem('nx_citizen_xom') || '';
     }
-
-    /* ==========================================================================
-       4. ĐIỀU HƯỚNG & PHÂN QUYỀN QUẢN TRỊ
-       ========================================================================== */
     function switchTab(tabName) {
       document.querySelectorAll('.tab-page').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
@@ -613,344 +281,210 @@
         document.getElementById('bottomNav').style.display = 'flex';
         document.getElementById('btnModeCitizen').classList.add('active');
         document.getElementById('btnModeAdmin').classList.remove('active');
-      } else if (role === 'admin' && isAdminUnlocked) {
+      } else if (role === 'admin' && state.user) {
         document.getElementById('citizenArea').style.display = 'none';
         document.getElementById('adminArea').style.display = 'block';
         document.getElementById('bottomNav').style.display = 'none';
         document.getElementById('btnModeCitizen').classList.remove('active');
         document.getElementById('btnModeAdmin').classList.add('active');
-        renderAll();
+        document.getElementById('adminEmailLabel').textContent = 'Tài khoản: ' + state.user.email;
+        syncAllData();
       }
     }
 
     async function requestAdminAccess() {
-      if (isAdminUnlocked) {
-        switchRole('admin');
-        return;
-      }
-      const check = await NX_SECURITY.verifyAdminPin('');
-      if (check.requireSetup) {
-        openModal('Thiết lập mã PIN Quản trị lần đầu', `
-          <div class="notice-box">Vì lý do bảo mật, hệ thống đã loại bỏ mã PIN mặc định. Vui lòng tạo mã PIN riêng gồm <strong>6 chữ số</strong> (khác 123456) để quản lý ứng dụng.</div>
-          <div class="form-group">
-            <label>Nhập mã PIN mới (6 chữ số)</label>
-            <input type="password" id="newPinInput" maxlength="6" inputmode="numeric" class="form-control" placeholder="••••••" />
-          </div>
-          <div class="form-group">
-            <label>Xác nhận lại mã PIN</label>
-            <input type="password" id="confirmPinInput" maxlength="6" inputmode="numeric" class="form-control" placeholder="••••••" />
-          </div>
-          <button class="btn btn-primary btn-block" onclick="handleSetupPin()">Lưu PIN & Mở khóa</button>
-        `);
-      } else {
-        openModal('Mở khóa Ban điều hành', `
-          <div class="form-group">
-            <label>Nhập mã PIN quản lý (6 chữ số)</label>
-            <input type="password" id="loginPinInput" maxlength="6" inputmode="numeric" class="form-control" placeholder="••••••" />
-          </div>
-          <div style="display:flex;gap:8px;justify-content:flex-end;">
-            <button class="btn btn-outline" onclick="closeModal()">Hủy</button>
-            <button class="btn btn-primary" onclick="handleVerifyPin()">Xác nhận</button>
-          </div>
-        `);
-      }
+      if (state.user) { switchRole('admin'); return; }
+      openModal('Đăng nhập Ban điều hành', `
+        <div class="form-group"><label>Email quản trị</label><input type="email" id="adminEmail" class="form-control" placeholder="todanphoninhxa@gmail.com" /></div>
+        <div class="form-group"><label>Mật khẩu</label><input type="password" id="adminPass" class="form-control" placeholder="••••••••" /></div>
+        <button class="btn btn-primary btn-block" onclick="handleAdminLogin()">Đăng nhập hệ thống</button>
+      `);
     }
 
-    async function handleSetupPin() {
-      const p1 = document.getElementById('newPinInput').value.trim();
-      const p2 = document.getElementById('confirmPinInput').value.trim();
-      if (p1 !== p2) return alert('Hai lần nhập mã PIN không khớp.');
-      try {
-        await NX_SECURITY.setupAdminPin(p1);
-        isAdminUnlocked = true;
-        closeModal();
-        switchRole('admin');
-      } catch (err) {
-        alert(err.message);
-      }
+    async function handleAdminLogin() {
+      const email = document.getElementById('adminEmail').value.trim();
+      const password = document.getElementById('adminPass').value;
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return alert('Đăng nhập thất bại: ' + error.message);
+      state.user = data.user;
+      closeModal();
+      switchRole('admin');
     }
 
-    async function handleVerifyPin() {
-      const pin = document.getElementById('loginPinInput').value.trim();
-      const res = await NX_SECURITY.verifyAdminPin(pin);
-      if (res.ok) {
-        isAdminUnlocked = true;
-        closeModal();
-        switchRole('admin');
-      } else {
-        alert(res.message);
-      }
+    async function handleAdminLogout() {
+      await sb.auth.signOut();
+      state.user = null;
+      state.tasks = [];
+      closeModal();
+      switchRole('citizen');
+      renderAll();
     }
 
-    /* ==========================================================================
-       5. CÁC CHỨC NĂNG NGƯỜI DÙNG & QUẢN TRỊ
-       ========================================================================== */
+    async function logAudit(action, detail = '') {
+      if (!state.user) return;
+      await sb.from('audit_logs').insert([{ actor_email: state.user.email, action, detail }]);
+    }
+
     function saveCitizenPref() {
       localStorage.setItem('nx_citizen_name', document.getElementById('citizenName').value.trim());
       localStorage.setItem('nx_citizen_xom', document.getElementById('citizenXom').value);
-      alert('Đã lưu tùy chọn hiển thị trên thiết bị này.');
+      alert('Đã lưu tùy chọn hiển thị trên thiết bị.');
     }
 
     function openFeedbackModal(defaultType = 'Phản ánh sự cố') {
       const savedName = localStorage.getItem('nx_citizen_name') || '';
       const savedXom = localStorage.getItem('nx_citizen_xom') || '';
       openModal('Gửi Phản ánh / Góp ý', `
-        <div class="form-group">
-          <label>Phân loại</label>
+        <div class="form-group"><label>Phân loại</label>
           <select id="fbType" class="form-control">
             <option ${defaultType === 'Phản ánh sự cố' ? 'selected' : ''}>Phản ánh sự cố</option>
             <option ${defaultType === 'Góp ý cộng đồng' ? 'selected' : ''}>Góp ý cộng đồng</option>
-            <option>Vệ sinh môi trường</option>
-            <option>An ninh trật tự</option>
+            <option>Vệ sinh môi trường</option><option>An ninh trật tự</option>
           </select>
         </div>
-        <div class="form-group">
-          <label>Người gửi (Không bắt buộc ghi họ tên đầy đủ)</label>
-          <input type="text" id="fbAuthor" class="form-control" value="${NX_SECURITY.escapeHTML(savedName || (savedXom ? 'Cư dân ' + savedXom : 'Người dân Ninh Xá'))}" />
-        </div>
-        <div class="form-group">
-          <label>Nội dung chi tiết *</label>
-          <textarea id="fbContent" class="form-control" placeholder="Mô tả rõ sự việc, vị trí (ví dụ: đầu ngõ xóm 12)..."></textarea>
-        </div>
+        <div class="form-group"><label>Người gửi</label><input id="fbAuthor" class="form-control" value="${esc(savedName || (savedXom ? 'Cư dân ' + savedXom : 'Người dân Ninh Xá'))}" /></div>
+        <div class="form-group"><label>Nội dung chi tiết (tối thiểu 5 ký tự) *</label><textarea id="fbContent" class="form-control"></textarea></div>
         <button class="btn btn-primary btn-block" onclick="submitFeedback()">Gửi tới Ban điều hành</button>
       `);
     }
 
-    function submitFeedback() {
+    async function submitFeedback() {
       const content = document.getElementById('fbContent').value.trim();
-      if (!content) return alert('Vui lòng nhập nội dung phản ánh.');
-      appData.feedbacks.unshift({
-        id: 'PA-' + Date.now(),
+      if (content.length < 5) return alert('Nội dung phản ánh cần tối thiểu 5 ký tự.');
+      const { error } = await sb.from('feedbacks').insert([{
         type: document.getElementById('fbType').value,
-        author: document.getElementById('fbAuthor').value.trim() || 'Người dân',
-        content,
-        status: 'Chờ xử lý',
-        date: new Date().toLocaleDateString('vi-VN')
-      });
-      saveData('Người dân gửi phản ánh mới');
+        author: document.getElementById('fbAuthor').value.trim() || 'Người dân Ninh Xá',
+        content
+      }]);
+      if (error) return alert('Lỗi gửi phản ánh: ' + error.message);
       closeModal();
       switchTab('feedback');
-      alert('Đã ghi nhận ý kiến của bạn.');
+      await syncAllData();
+      alert('Đã gửi phản ánh thành công tới Ban điều hành!');
     }
 
-    function markFeedbackDone(idx) {
-      appData.feedbacks[idx].status = 'Đã xử lý';
-      saveData('Xử lý phản ánh #' + idx);
+    async function markFeedbackDone(id) {
+      const { error } = await sb.from('feedbacks').update({ status: 'Đã xử lý' }).eq('id', id);
+      if (error) return alert(error.message);
+      await logAudit('XU_LY_PHAN_ANH', id);
+      syncAllData();
     }
 
     function openDetailModal(type) {
-      const esc = NX_SECURITY.escapeHTML;
-      const map = {
-        finance: { title: 'Công khai Tài chính & Quỹ', body: `<div class="card-body">${esc(appData.financeSummary)}</div>` },
-        events: { title: 'Lịch Hoạt động & Sự kiện', body: `<div class="card-body">${esc(appData.eventsInfo)}</div>` },
-        contacts: { title: 'Danh bạ Ban điều hành & Khẩn cấp', body: `<div class="card-body">${esc(appData.contactsInfo)}</div>` }
-      };
-      openModal(map[type].title, map[type].body);
+      const titles = { finance: 'Công khai Tài chính & Quỹ', events: 'Lịch Hoạt động & Sự kiện', contacts: 'Danh bạ Ban điều hành & Khẩn cấp' };
+      const keys = { finance: 'financeSummary', events: 'eventsInfo', contacts: 'contactsInfo' };
+      openModal(titles[type], `<div class="card-body">${esc(state.info[keys[type]] || 'Đang cập nhật...')}</div>`);
     }
 
-    function openAdminModal(moduleName) {
-      const esc = NX_SECURITY.escapeHTML;
-      if (moduleName === 'news') {
+    function openAdminModal(mod) {
+      if (mod === 'news') {
         openModal('Đăng Thông báo mới', `
-          <div class="form-group"><label>Chuyên mục</label>
-            <select id="newsCat" class="form-control"><option>Thông báo</option><option>Lịch họp</option><option>Vệ sinh môi trường</option><option>An ninh trật tự</option></select>
-          </div>
+          <div class="form-group"><label>Chuyên mục</label><select id="newsCat" class="form-control"><option>Thông báo</option><option>Lịch họp</option><option>Vệ sinh môi trường</option><option>An ninh trật tự</option></select></div>
           <div class="form-group"><label>Tiêu đề *</label><input id="newsTitle" class="form-control" /></div>
           <div class="form-group"><label>Nội dung *</label><textarea id="newsBody" class="form-control"></textarea></div>
-          <button class="btn btn-primary btn-block" onclick="addNews()">Đăng lên bảng tin</button>
+          <button class="btn btn-primary btn-block" onclick="addNews()">Đăng công khai ngay</button>
         `);
-      } else if (moduleName === 'tasks') {
+      } else if (mod === 'tasks') {
         openModal('Thêm Nhiệm vụ điều hành', `
           <div class="form-group"><label>Tên công việc *</label><input id="taskTitle" class="form-control" /></div>
-          <div class="form-group"><label>Người / Bộ phận phụ trách</label><input id="taskAssignee" class="form-control" value="Ban điều hành TDP" /></div>
-          <div class="form-group"><label>Thời hạn hoàn thành</label><input id="taskDeadline" class="form-control" placeholder="DD/MM/YYYY" /></div>
+          <div class="form-group"><label>Phụ trách</label><input id="taskAssignee" class="form-control" value="Ban điều hành TDP" /></div>
+          <div class="form-group"><label>Thời hạn</label><input id="taskDeadline" class="form-control" placeholder="DD/MM/YYYY" /></div>
           <button class="btn btn-primary btn-block" onclick="addTask()">Lưu công việc</button>
         `);
-      } else if (moduleName === 'finance') {
-        openModal('Cập nhật Công khai Thu Chi (Tổng hợp)', `
-          <div class="notice-box">Chỉ nhập số liệu tổng hợp công khai theo xóm/đợt. Không nhập danh sách họ tên hay số CCCD cá nhân tại đây.</div>
-          <textarea id="financeInput" class="form-control" style="min-height:130px;">${esc(appData.financeSummary)}</textarea>
-          <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="updateTextField('financeSummary','financeInput')">Lưu công khai</button>
+      } else if (mod === 'finance' || mod === 'pccc' || mod === 'events') {
+        const map = { finance: ['Cập nhật Công khai Thu Chi', 'financeSummary'], pccc: ['Cập nhật PCCC & An toàn', 'pcccInfo'], events: ['Cập nhật Lịch hoạt động', 'eventsInfo'] };
+        openModal(map[mod][0], `
+          <textarea id="infoEditInput" class="form-control" style="min-height:140px;">${esc(state.info[map[mod][1]] || '')}</textarea>
+          <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="savePublicInfo('${map[mod][1]}')">Lưu cập nhật</button>
         `);
-      } else if (moduleName === 'pccc') {
-        openModal('Cập nhật Nội dung PCCC & An toàn', `
-          <textarea id="pcccInput" class="form-control" style="min-height:130px;">${esc(appData.pcccInfo)}</textarea>
-          <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="updateTextField('pcccInfo','pcccInput')">Lưu nội dung</button>
+      } else if (mod === 'comms') {
+        openModal('Soạn tin Loa / Zalo', `
+          <div class="form-group"><label>Chủ đề</label><input id="commsTopic" class="form-control" /></div>
+          <div class="form-group"><label>Thời gian, địa điểm</label><input id="commsTime" class="form-control" /></div>
+          <button class="btn btn-outline btn-block" onclick="genComms()">Tạo mẫu</button>
+          <textarea id="commsOut" class="form-control" style="margin-top:8px;min-height:130px;"></textarea>
+          <button class="btn btn-primary btn-block" style="margin-top:8px;" onclick="navigator.clipboard.writeText(document.getElementById('commsOut').value);alert('Đã sao chép!');">Sao chép tin</button>
         `);
-      } else if (moduleName === 'comms') {
-        openModal('Soạn tin Loa truyền thanh / Zalo', `
-          <div class="form-group"><label>Chủ đề thông báo</label><input id="commsTopic" class="form-control" placeholder="Ví dụ: Tổng vệ sinh sáng Chủ nhật" /></div>
-          <div class="form-group"><label>Thời gian & Địa điểm</label><input id="commsTime" class="form-control" placeholder="Để trống nếu chưa chốt" /></div>
-          <button class="btn btn-outline btn-block" onclick="generateCommsDraft()">Tạo mẫu chuẩn TDP</button>
-          <textarea id="commsOutput" class="form-control" style="margin-top:10px;min-height:140px;"></textarea>
-          <button class="btn btn-primary btn-block" style="margin-top:8px;" onclick="copyComms()">Sao chép tin để dán Zalo</button>
-        `);
-      } else if (moduleName === 'ai') {
-        openModal('Trợ lý NINH XÁ AI – Nguyên tắc vận hành', `
-          <div class="card-body">
-            • <strong>6 chế độ hỗ trợ:</strong> Hành chính văn bản, Dữ liệu, Excel, Pháp luật, Truyền thông, Điều hành.<br/>
-            • <strong>Nguyên tắc:</strong> Không tự tạo số liệu giả; trường thiếu thông tin đánh dấu <code>[CẦN BỔ SUNG]</code>; mọi văn bản phải được Trưởng TDP/Quản trị duyệt trước khi phát hành.
-          </div>
-        `);
-      } else if (moduleName === 'v2notice') {
-        openModal('Phân hệ Dữ liệu Dân cư (V2 Độc lập)', `
-          <div class="notice-box">
-            Theo quyết định phân tách dự án: <strong>Ninh Xá Số V1</strong> tuyệt đối không chứa hồ sơ hộ gia đình, nhân khẩu hay dữ liệu NVQS để bảo đảm an toàn thông tin. Mọi nghiệp vụ dân cư được quản lý tại <strong>Ứng dụng V2 riêng biệt</strong>.
-          </div>
-        `);
-      } else if (moduleName === 'backup') {
-        openModal('Cài đặt, Sao lưu & Khôi phục dữ liệu', `
-          <div class="card-body" style="margin-bottom:10px;">Nên xuất tệp sao lưu <code>.json</code> lưu vào thư mục <strong>Documents\\NINH_XA_AI_BACKUP</strong> sau mỗi lần cập nhật.</div>
-          <button class="btn btn-primary btn-block" style="margin-bottom:8px;" onclick="exportJSON()">⬇️ Xuất tệp sao lưu JSON</button>
-          <label class="btn btn-outline btn-block" style="margin-bottom:8px;cursor:pointer;">
-            ⬆️ Nhập / Khôi phục từ tệp JSON
-            <input type="file" accept=".json" style="display:none;" onchange="importJSONFile(event)" />
-          </label>
-          <button class="btn btn-outline btn-block" style="margin-bottom:14px;" onclick="handleRollback()">↩️ Hoàn tác lần nhập gần nhất</button>
-          <hr style="border:none;border-top:1px solid var(--border);margin-bottom:12px;"/>
-          <button class="btn btn-danger btn-sm" onclick="resetPin()">Đặt lại mã PIN quản trị</button>
+      } else if (mod === 'v2notice') {
+        openModal('Phân hệ Dữ liệu Dân cư (V2 Độc lập)', `<div class="notice-box">Ninh Xá Số V1 tuyệt đối không lưu hồ sơ hộ gia đình hay số CCCD. Mọi nghiệp vụ dân cư được quản lý tại Ứng dụng V2 riêng biệt.</div>`);
+      } else if (mod === 'backup') {
+        openModal('Sao lưu & Tài khoản Quản trị', `
+          <button class="btn btn-primary btn-block" style="margin-bottom:10px;" onclick="exportBackupJSON()">⬇️ Xuất tệp sao lưu JSON</button>
+          <button class="btn btn-danger btn-block" onclick="handleAdminLogout()">Đăng xuất khỏi chế độ Quản lý</button>
         `);
       }
     }
 
-    function addNews() {
+    async function addNews() {
       const title = document.getElementById('newsTitle').value.trim();
       const content = document.getElementById('newsBody').value.trim();
-      if (!title || !content) return alert('Vui lòng nhập đầy đủ tiêu đề và nội dung.');
-      appData.news.unshift({
-        id: 'TB-' + Date.now(),
-        category: document.getElementById('newsCat').value,
-        title,
-        content,
-        date: 'Đăng ngày ' + new Date().toLocaleDateString('vi-VN')
-      });
-      saveData('Đăng thông báo: ' + title);
-      closeModal();
+      if (!title || !content) return alert('Nhập đủ tiêu đề và nội dung.');
+      const { error } = await sb.from('announcements').insert([{ category: document.getElementById('newsCat').value, title, content }]);
+      if (error) return alert(error.message);
+      await logAudit('DANG_THONG_BAO', title);
+      closeModal(); syncAllData();
     }
 
-    function addTask() {
+    async function addTask() {
       const title = document.getElementById('taskTitle').value.trim();
-      if (!title) return alert('Vui lòng nhập tên công việc.');
-      appData.tasks.unshift({
-        id: 'CV-' + Date.now(),
-        title,
-        assignee: document.getElementById('taskAssignee').value.trim() || 'Ban điều hành',
-        deadline: document.getElementById('taskDeadline').value.trim() || '[CẦN BỔ SUNG]',
-        status: 'Chưa bắt đầu'
-      });
-      saveData('Thêm việc: ' + title);
-      closeModal();
+      if (!title) return alert('Nhập tên công việc.');
+      const { error } = await sb.from('tasks').insert([{
+        title, assignee: document.getElementById('taskAssignee').value.trim(),
+        deadline: document.getElementById('taskDeadline').value.trim() || '[CẦN BỔ SUNG]'
+      }]);
+      if (error) return alert(error.message);
+      await logAudit('THEM_CONG_VIEC', title);
+      closeModal(); syncAllData();
     }
 
-    function toggleTaskStatus(idx) {
+    async function cycleTaskStatus(id, current) {
       const order = ['Chưa bắt đầu', 'Đang thực hiện', 'Chờ xác nhận', 'Hoàn thành'];
-      const cur = order.indexOf(appData.tasks[idx].status);
-      appData.tasks[idx].status = order[(cur + 1) % order.length];
-      saveData('Đổi trạng thái việc #' + idx);
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      await sb.from('tasks').update({ status: next }).eq('id', id);
+      await logAudit('DOI_TRANG_THAI_VIEC', id + ' -> ' + next);
+      syncAllData();
     }
 
-    function deleteTask(idx) {
-      if (!confirm('Xác nhận xóa công việc này?')) return;
-      appData.tasks.splice(idx, 1);
-      saveData('Xóa công việc #' + idx);
+    async function deleteTask(id) {
+      if (!confirm('Xóa công việc này?')) return;
+      await sb.from('tasks').delete().eq('id', id);
+      await logAudit('XOA_CONG_VIEC', id);
+      syncAllData();
     }
 
-    function updateTextField(fieldKey, inputId) {
-      appData[fieldKey] = document.getElementById(inputId).value.trim();
-      saveData('Cập nhật mục ' + fieldKey);
-      closeModal();
-      alert('Đã lưu thay đổi.');
+    async function savePublicInfo(key) {
+      const content = document.getElementById('infoEditInput').value.trim();
+      const { error } = await sb.from('public_info').upsert({ key, content, updated_at: new Date().toISOString() });
+      if (error) return alert(error.message);
+      await logAudit('CAP_NHAT_THONG_TIN', key);
+      closeModal(); syncAllData();
     }
 
-    function generateCommsDraft() {
-      const topic = document.getElementById('commsTopic').value.trim() || '[CẦN BỔ SUNG CHỦ ĐỀ]';
-      const time = document.getElementById('commsTime').value.trim() || '[CẦN BỔ SUNG THỜI GIAN, ĐỊA ĐIỂM]';
-      document.getElementById('commsOutput').value =
-`📢 THÔNG BÁO CỦA TỔ DÂN PHỐ NINH XÁ
-Kính gửi toàn thể nhân dân các xóm 11, 12, 13, 14, 15, 16, 17 và Tân Lập!
-Ban điều hành Tổ dân phố Ninh Xá trân trọng thông báo về việc: ${topic}.
-- Thời gian, địa điểm: ${time}.
-Đề nghị các hộ gia đình quan tâm, phối hợp thực hiện để góp phần xây dựng Tổ dân phố văn minh, an toàn.
-Trân trọng thông báo!`;
+    function genComms() {
+      const t = document.getElementById('commsTopic').value.trim() || '[CẦN BỔ SUNG]';
+      const tm = document.getElementById('commsTime').value.trim() || '[CẦN BỔ SUNG]';
+      document.getElementById('commsOut').value = `📢 THÔNG BÁO CỦA TỔ DÂN PHỐ NINH XÁ\nKính gửi nhân dân các xóm 11–17 và Tân Lập:\nBan điều hành thông báo về việc: ${t}.\n- Thời gian, địa điểm: ${tm}.\nĐề nghị các hộ gia đình quan tâm phối hợp thực hiện. Trân trọng!`;
     }
 
-    function copyComms() {
-      const el = document.getElementById('commsOutput');
-      el.select();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(el.value);
-      } else {
-        document.execCommand('copy');
-      }
-      alert('Đã sao chép nội dung vào bộ nhớ tạm.');
-    }
-
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
-      const today = new Date().toISOString().slice(0, 10);
       a.href = URL.createObjectURL(blob);
-      a.download = `NINH_XA_SO_V1_BACKUP_${today}.json`;
+      a.download = `NINH_XA_SO_V1_CLOUD_BACKUP_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
     }
 
-    function importJSONFile(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          appData = NX_SECURITY.safeImportJSON(e.target.result);
-          renderAll();
-          closeModal();
-          alert('Khôi phục dữ liệu thành công! Hệ thống đã tự động sao lưu bản cũ trước khi ghi đè.');
-        } catch (err) {
-          alert('Lỗi nhập dữ liệu: ' + err.message);
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function handleRollback() {
-      try {
-        const ts = NX_SECURITY.rollbackLastImport();
-        appData = loadData();
-        renderAll();
-        closeModal();
-        alert('Đã khôi phục dữ liệu về thời điểm: ' + ts);
-      } catch (err) {
-        alert(err.message);
-      }
-    }
-
-    function resetPin() {
-      if (!confirm('Bạn muốn xóa mã PIN hiện tại để thiết lập mã PIN mới?')) return;
-      localStorage.removeItem('ninhxaso_v1_admin_hash');
-      isAdminUnlocked = false;
-      closeModal();
-      switchRole('citizen');
-      alert('Đã đặt lại mã PIN. Bấm nút "Quản lý" để tạo mã PIN mới.');
-    }
-
-    function openModal(title, htmlContent) {
+    function openModal(title, html) {
       document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalBody').innerHTML = htmlContent;
+      document.getElementById('modalBody').innerHTML = html;
       document.getElementById('appModal').classList.add('open');
     }
+    function closeModal() { document.getElementById('appModal').classList.remove('open'); }
 
-    function closeModal() {
-      document.getElementById('appModal').classList.remove('open');
-    }
-
-    // Đăng ký Service Worker PWA
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-    // Khởi chạy giao diện
-    renderAll();
+    sb.auth.getSession().then(({ data }) => {
+      if (data.session) state.user = data.session.user;
+      syncAllData();
+    });
   </script>
 </body>
 </html>
