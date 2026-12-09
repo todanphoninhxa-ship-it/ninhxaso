@@ -70,4 +70,65 @@ revoke all on function public.nx_validate_feedback_push_link() from public, anon
 grant all on public.push_subscriptions to service_role;
 grant all on public.feedback_push_links to service_role;
 
+
+-- Private outbox: database records events; a trusted Edge Function sends pushes.
+create table if not exists public.push_outbox (
+  id bigint generated always as identity primary key,
+  event_type text not null check (event_type in ('feedback_created', 'feedback_replied')),
+  feedback_id uuid not null references public.feedbacks(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  processed_at timestamptz null,
+  attempts integer not null default 0 check (attempts >= 0),
+  last_error text null
+);
+create index if not exists push_outbox_pending_idx
+  on public.push_outbox (created_at)
+  where processed_at is null;
+
+alter table public.push_outbox enable row level security;
+revoke all on public.push_outbox from anon, authenticated;
+grant all on public.push_outbox to service_role;
+
+create or replace function public.nx_enqueue_feedback_created()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  insert into public.push_outbox (event_type, feedback_id)
+  values ('feedback_created', new.id);
+  return new;
+end;
+$;
+
+create or replace function public.nx_enqueue_feedback_replied()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if coalesce(new.admin_reply, '') <> coalesce(old.admin_reply, '')
+     and length(trim(coalesce(new.admin_reply, ''))) > 0 then
+    insert into public.push_outbox (event_type, feedback_id)
+    values ('feedback_replied', new.id);
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists trg_nx_feedback_created_push on public.feedbacks;
+create trigger trg_nx_feedback_created_push
+after insert on public.feedbacks
+for each row execute function public.nx_enqueue_feedback_created();
+
+drop trigger if exists trg_nx_feedback_replied_push on public.feedbacks;
+create trigger trg_nx_feedback_replied_push
+after update of admin_reply on public.feedbacks
+for each row execute function public.nx_enqueue_feedback_replied();
+
+revoke all on function public.nx_enqueue_feedback_created() from public, anon, authenticated;
+revoke all on function public.nx_enqueue_feedback_replied() from public, anon, authenticated;
+
 commit;
