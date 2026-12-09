@@ -12,6 +12,7 @@ const migrations = [
   "20261215000000_secure_rls_admin_uid.sql",
   "20261216000000_feedback_resolution_push.sql",
   "20261217000000_feedback_edge_only.sql",
+  "20261218000000_outbox_lease_recovery.sql",
 ];
 
 // Check every migration in the folder for a numeric, unique version.
@@ -44,6 +45,7 @@ const rate = read("20261214000000_push_rate_limits.sql");
 const rls = read("20261215000000_secure_rls_admin_uid.sql");
 const resolution = read("20261216000000_feedback_resolution_push.sql");
 const edgeOnly = read("20261217000000_feedback_edge_only.sql");
+const recovery = read("20261218000000_outbox_lease_recovery.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
 
 function requireText(source, pattern, label) {
@@ -59,6 +61,7 @@ const privateTables = [
   ["feedback_push_links", base],
   ["push_outbox", base],
   ["push_rate_limits", rate],
+  ["push_outbox_recovery_log", recovery],
 ];
 for (const [table, sql] of privateTables) {
   requireText(sql, new RegExp(`alter table public\\.${table} enable row level security`, "i"), `${table}: RLS enabled`);
@@ -67,8 +70,8 @@ for (const [table, sql] of privateTables) {
 }
 
 // Validate each privileged RPC independently.
-const rpcSources = [feedbackRpc, worker, rate];
-for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit"]) {
+const rpcSources = [feedbackRpc, worker, rate, recovery];
+for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_renew_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit", "nx_requeue_dead_push_outbox"]) {
   const marker = `create or replace function public.${fn}`.toLowerCase();
   let functionBody = null;
   for (const sql of rpcSources) {
@@ -83,7 +86,7 @@ for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "
   requireText(functionBody, /security definer[\s\S]*?set search_path = ''/i, `${fn}: hardened definer search path`);
   requireText(functionBody, /auth\.role\(\)[\s\S]{0,100}service_role required/i, `${fn}: service role guard`);
 }
-for (const [name, sql] of [["feedback RPC", feedbackRpc], ["worker RPC", worker], ["rate RPC", rate]]) {
+for (const [name, sql] of [["feedback RPC", feedbackRpc], ["worker RPC", worker], ["rate RPC", rate], ["recovery RPC", recovery]]) {
   requireText(sql, /revoke all on function[\s\S]*?from public, anon, authenticated/i, `${name}: revoke function execution`);
   requireText(sql, /grant execute on function[\s\S]*?to service_role/i, `${name}: grant service role execution`);
 }
@@ -94,6 +97,12 @@ requireText(feedbackRpc, /length\(trim\(p_content\)\) < 5[\s\S]*?length\(p_conte
 requireText(announcement, /announcement_published/i, "announcement event");
 requireText(worker, /for update skip locked/i, "concurrent worker claim locking");
 requireText(worker, /attempts < 12/i, "worker retry ceiling");
+requireText(recovery, /lease_token = gen_random_uuid\(\)/i, "each outbox claim receives a unique lease token");
+requireText(recovery, /p_lease_token = lease_token/i, "completion is bound to the claim lease");
+requireText(recovery, /nx_renew_push_outbox/i, "long-running worker can renew its lease");
+requireText(recovery, /attempts >= 12[\\s\\S]*?dead_lettered_at = now\(\)/i, "expired final attempt becomes dead-lettered");
+requireText(recovery, /push_outbox_recovery_log/i, "manual recovery is audited");
+requireText(recovery, /nx_requeue_dead_push_outbox/i, "dead-letter recovery RPC exists");
 requireText(rate, /p_ip_hash !~ '\^\[0-9a-f\]\{64\}\$'/i, "hashed IP validation");
 requireText(rls, /drop policy if exists "Dan xem phan anh"/i, "remove public feedback read policy");
 requireText(rls, /auth\.uid\(\) = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid/gi, "fixed admin UID RLS");
