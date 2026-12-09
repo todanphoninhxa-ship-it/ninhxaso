@@ -55,7 +55,8 @@ Deno.serve(async (req: Request) => {
   const { data: existing, error: lookupError } = await db
     .from("push_subscriptions").select("id, audience, admin_user_id, p256dh, auth_key").eq("endpoint", sub.endpoint).maybeSingle();
   if (lookupError) return json({ error: "Could not check existing subscription" }, 500);
-  if (existing && (existing.audience !== "admin" || existing.admin_user_id !== ADMIN_UID ||\n      existing.p256dh !== sub.keys.p256dh || existing.auth_key !== sub.keys.auth)) {
+  if (existing && (existing.audience !== "admin" || existing.admin_user_id !== ADMIN_UID ||
+      existing.p256dh !== sub.keys.p256dh || existing.auth_key !== sub.keys.auth)) {
     return json({ error: "This browser subscription is already assigned to another role" }, 409);
   }
 
