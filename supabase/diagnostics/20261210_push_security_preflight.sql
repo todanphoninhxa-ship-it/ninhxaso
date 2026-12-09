@@ -9,7 +9,7 @@ from pg_catalog.pg_policies
 where schemaname = 'public'
   and tablename in (
     'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
-    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log'
+    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries'
   )
 order by tablename, policyname;
 
@@ -24,7 +24,7 @@ join pg_catalog.pg_namespace n on n.oid = c.relnamespace
 where n.nspname = 'public'
   and c.relname in (
     'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
-    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log'
+    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries'
   )
 order by c.relname;
 
@@ -36,7 +36,7 @@ where table_schema = 'public'
   and table_name in (
     'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
     'push_subscriptions', 'feedback_push_links', 'push_outbox',
-    'push_rate_limits', 'push_outbox_recovery_log'
+    'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries'
   )
 order by table_name, grantee, privilege_type;
 
@@ -60,6 +60,7 @@ where n.nspname = 'public'
     'nx_complete_push_outbox',
     'nx_renew_push_outbox',
     'nx_requeue_dead_push_outbox',
+    'nx_snapshot_push_recipients',
     'nx_check_push_rate_limit'
   )
 order by p.proname;
@@ -83,7 +84,7 @@ from supabase_migrations.schema_migrations
 where version in (
   '20261210000000', '20261211000000', '20261212000000',
   '20261213000000', '20261214000000', '20261215000000',
-  '20261216000000', '20261217000000', '20261218000000'
+  '20261216000000', '20261217000000', '20261218000000', '20261219000000'
 )
 order by version;
 
