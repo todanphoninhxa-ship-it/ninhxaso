@@ -183,3 +183,8 @@ Nội dung dưới đây là trạng thái mới nhất và thay thế các mô 
 - Dispatcher gắn đường dẫn tab Tin tức hoặc Phản ánh vào payload; app xử lý query `?tab=` sau khi đồng bộ dữ liệu. Service Worker cache đã tăng lên v1.4.
 - `verify_jwt = false` được cấu hình cho sáu Edge Function. Các handler admin phải tự kiểm tra Bearer JWT và UID cố định; dispatcher tự kiểm tra shared secret; endpoint citizen/feedback tự kiểm tra Origin, payload và rate limit. Không được bỏ các kiểm tra này.
 - Đây vẫn là thay đổi mã nguồn dự thảo trên feature branch. Chưa chạy SQL, chưa deploy functions, chưa cấu hình secrets, chưa xác minh header IP của Supabase gateway, chưa compile/type-check hoặc runtime test. Không đưa lên production.
+
+
+## 17. Phát thông báo khi phản ánh được giải quyết
+
+Ngoài sự kiện trả lời bằng văn bản, migration `20261216_feedback_resolution_push.sql` bổ sung sự kiện `feedback_resolved` khi trạng thái phản ánh chuyển sang `Đã xử lý`. Dispatcher gửi thông báo chung tới đúng thiết bị đã liên kết, không đưa nội dung phản ánh vào push payload. Khi người dân chạm thông báo, app mở tab Phản ánh.
