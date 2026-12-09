@@ -236,6 +236,10 @@ begin
 end;
 $function$;
 
+revoke all on function public.nx_complete_push_outbox(bigint, uuid, boolean, text)
+  from public, anon, authenticated;
+grant execute on function public.nx_complete_push_outbox(bigint, uuid, boolean, text)
+  to service_role;
 revoke all on function public.nx_snapshot_push_recipients(bigint, uuid, uuid[])
   from public, anon, authenticated;
 revoke all on function public.nx_record_push_delivery(bigint, uuid, bigint, text, text, boolean)
