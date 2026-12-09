@@ -53,7 +53,11 @@ Deno.serve(async (req: Request) => {
   if (contentLength > 16384) return json({ error: "Request body too large" }, 413);
 
   let body: { applicationServerKey?: string; subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } } };
-  try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+  try {
+    const raw = await req.text();
+    if (raw.length > 16384) return json({ error: "Request body too large" }, 413);
+    body = JSON.parse(raw);
+  } catch { return json({ error: "Invalid JSON" }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid request body" }, 400);
   const suppliedApplicationKey = typeof body.applicationServerKey === "string"
     ? body.applicationServerKey.replace(/=+$/g, "") : "";
