@@ -1135,7 +1135,7 @@ async function saveNewAdminPassword() {
       return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
     }
     function pushClientReady() {
-      return PUSH_CLIENT_ENABLED && !!PUSH_VAPID_PUBLIC_KEY &&
+      return PUSH_CLIENT_ENABLED && !!PUSH_VAPID_PUBLIC_KEY && !!sb &&
         'serviceWorker' in navigator && 'PushManager' in window &&
         'Notification' in window && window.isSecureContext;
     }
@@ -1321,6 +1321,7 @@ async function saveNewAdminPassword() {
   }
 
   await syncAllData();
+  renderPushControls();
   applyNotificationDeepLink();
 });
   </script>
