@@ -159,6 +159,20 @@ $test$;
 grant execute on function public.test_anon_feedback_is_private() to anon;
 grant execute on function public.test_admin_feedback_can_read() to authenticated;
 
+create or replace function public.test_other_authenticated_cannot_read_feedback()
+returns void language plpgsql
+as $test$
+begin
+  if exists (select 1 from public.feedbacks) then
+    raise exception 'Non-admin authenticated role can read private feedback rows';
+  end if;
+end
+$test$;
+
+grant execute on function public.test_other_authenticated_cannot_read_feedback() to authenticated;
+
+
+
 set role anon;
 set request.jwt.claim.role = 'anon';
 select public.test_anon_feedback_is_private();
@@ -169,6 +183,11 @@ set request.jwt.claim.role = 'authenticated';
 set request.jwt.claim.sub = '96770e00-51d0-494e-91f9-12d2f2dd58fa';
 select public.test_admin_feedback_can_read();
 reset role;
+
+set request.jwt.claim.sub = '11111111-2222-4333-8444-555555555555';
+select public.test_other_authenticated_cannot_read_feedback();
+reset role;
+
 
 
 
