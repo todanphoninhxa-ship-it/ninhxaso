@@ -134,10 +134,15 @@ Deno.serve(async (req: Request) => {
         } catch (err) {
           const status = Number((err as { statusCode?: number })?.statusCode || 0);
           if (status === 404 || status === 410) {
-            await supabase.from("push_subscriptions")
+            // Provider confirms this endpoint is permanently gone. Disable it and
+            // do not retry the whole event solely because of this stale recipient.
+            const { error: disableError } = await supabase.from("push_subscriptions")
               .update({ is_active: false, updated_at: new Date().toISOString() }).eq("id", sub.id);
+            if (disableError) errors.push("Could not deactivate expired endpoint");
+          } else {
+            // Transient provider/network failures remain retryable with backoff.
+            errors.push(`HTTP ${status || "error"}`);
           }
-          errors.push(`HTTP ${status || "error"}`);
         }
       }
       // Retry the whole event when any endpoint failed. Successful endpoints may
