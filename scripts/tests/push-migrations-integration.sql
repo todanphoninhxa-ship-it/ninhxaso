@@ -128,8 +128,6 @@ begin
 end
 $assertions$;
 
-select 'push migration integration tests passed' as result;
-
 -- Verify the final anonymous feedback policies actually protect the table.
 create or replace function public.test_anon_feedback_is_private()
 returns void language plpgsql
@@ -172,3 +170,5 @@ set request.jwt.claim.sub = '96770e00-51d0-494e-91f9-12d2f2dd58fa';
 select public.test_admin_feedback_can_read();
 reset role;
 
+
+select 'push migration integration tests passed' as result;
