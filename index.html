@@ -1163,27 +1163,37 @@ async function saveNewAdminPassword() {
       }
       const registration = await navigator.serviceWorker.ready;
       let subscription = await registration.pushManager.getSubscription();
+      let created = false;
       if (!subscription) {
         subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: pushBase64UrlToBytes(PUSH_VAPID_PUBLIC_KEY)
         });
+        created = true;
       }
       const applicationServerKey = subscription.options.applicationServerKey;
-      if (!applicationServerKey) throw new Error('Không đọc được khóa ứng dụng của đăng ký thông báo.');
-      return { subscription, applicationServerKey: pushBytesToBase64Url(applicationServerKey) };
+      if (!applicationServerKey) {
+        if (created) await subscription.unsubscribe().catch(() => false);
+        throw new Error('Không đọc được khóa ứng dụng của đăng ký thông báo.');
+      }
+      return { subscription, created, applicationServerKey: pushBytesToBase64Url(applicationServerKey) };
     }
     async function enableCitizenPush() {
+      let newlyCreatedSubscription = null;
       try {
-        const { subscription, applicationServerKey } = await requestPushPermissionFromUserAction();
+        const result = await requestPushPermissionFromUserAction();
+        const { subscription, applicationServerKey } = result;
+        if (result.created) newlyCreatedSubscription = subscription;
         const { data, error } = await sb.functions.invoke('push-register-citizen', {
           body: { subscription: subscription.toJSON(), applicationServerKey }
         });
         if (error || !data?.deviceToken) throw new Error(data?.error || error?.message || 'Không đăng ký được thiết bị.');
         localStorage.setItem('nx_push_device_token', data.deviceToken);
+        newlyCreatedSubscription = null;
         renderPushControls();
         alert('Đã bật đăng ký thông báo trên thiết bị này.');
       } catch (error) {
+        if (newlyCreatedSubscription) await newlyCreatedSubscription.unsubscribe().catch(() => false);
         alert(error.message || 'Chưa bật được thông báo.');
       }
     }
@@ -1205,16 +1215,21 @@ async function saveNewAdminPassword() {
     }
     async function enableAdminPush() {
       if (!requireAdmin()) return;
+      let newlyCreatedSubscription = null;
       try {
-        const { subscription, applicationServerKey } = await requestPushPermissionFromUserAction();
+        const result = await requestPushPermissionFromUserAction();
+        const { subscription, applicationServerKey } = result;
+        if (result.created) newlyCreatedSubscription = subscription;
         const { data, error } = await sb.functions.invoke('push-register-admin', {
           body: { subscription: subscription.toJSON(), applicationServerKey }
         });
         if (error || !data?.subscriptionId) throw new Error(data?.error || error?.message || 'Không đăng ký được thiết bị quản trị.');
         localStorage.setItem('nx_admin_push_subscription_id', data.subscriptionId);
+        newlyCreatedSubscription = null;
         renderPushControls();
         alert('Đã đăng ký thiết bị quản trị nhận thông báo.');
       } catch (error) {
+        if (newlyCreatedSubscription) await newlyCreatedSubscription.unsubscribe().catch(() => false);
         alert(error.message || 'Chưa bật được thông báo quản trị.');
       }
     }
