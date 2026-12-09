@@ -140,7 +140,13 @@ Deno.serve(async (req: Request) => {
           errors.push(`HTTP ${status || "error"}`);
         }
       }
-      if (delivered === 0) throw new Error(errors.join(", ") || "No push delivered");
+      // Retry the whole event when any endpoint failed. Successful endpoints may
+      // receive a duplicate on retry; the stable notification tag replaces the
+      // previous notification instead of silently abandoning failed devices.
+      if (errors.length > 0) {
+        throw new Error(`Delivered ${delivered}/${recipients.length}; retry needed: ${errors.join(", ")}`);
+      }
+      if (delivered === 0) throw new Error("No push delivered");
 
       const { error: completeError } = await supabase.rpc("nx_complete_push_outbox", {
         p_id: job.id, p_success: true, p_error: null,
