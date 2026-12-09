@@ -101,13 +101,15 @@ Các secrets cần thiết: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVI
 
 Chưa có key pair hoặc secret nào được tạo/cấu hình trong Supabase. Chưa có Cron/Queue gọi dispatcher. Chưa xác minh runtime compatibility của `web-push` trong Supabase Edge Runtime. Không tạo secrets trong repository hoặc gửi chúng qua chat.
 
-## 8. Trạng thái được xác minh
+## 8. Trạng thái được xác minh — cập nhật 10/12/2026
 
-- Mã nguồn nằm trên feature branch, không phải production.
-- JavaScript, static SQL checks và Deno type-check cho 6 Edge Functions đã qua GitHub Actions ở commit `dfe3d32e4419f6fcf2f7f9e858143fc82bb40083`.
-- CI chỉ xác nhận cú pháp JavaScript/TypeScript và các kiểm tra văn bản SQL; không thực thi PostgreSQL, không xác minh RLS runtime và không gửi Web Push thật.
-- Kiểm tra tĩnh không phải SQL parser, không thực thi migration và không chứng minh RLS runtime.
-- Chưa có Supabase staging access/runtime test, chưa chạy migration, chưa deploy function, chưa tạo secrets, chưa cấu hình scheduler, chưa kiểm thử iPhone.
+- Mã nguồn vẫn nằm trên feature branch `feature/audit-push-notifications-2026-12-10`; production branch `main` chưa thay đổi.
+- GitHub Actions run `48432626519` tại commit `b01b11d62d9486c774878f9946b9ac94c65b3a0d` đã **success**: kiểm tra JavaScript inline, static security checks, chạy 10 migration trên PostgreSQL fixture, toàn bộ integration SQL tests và Deno type-check 6 Edge Functions.
+- PostgreSQL fixture tests hiện bao gồm: 1.001+ recipients và cursor pagination; retry delivery; dead-letter và requeue có audit; non-admin authenticated RLS; lease expiry/reclaim và stale-worker fencing; final-attempt lease expiry; hai kết nối PostgreSQL cạnh tranh; recipient isolation cho feedback-created, feedback-replied và announcement-published; schema từ chối admin UID không được phê duyệt.
+- Bài kiểm thử PostgreSQL fixture mô phỏng schema và vai trò Supabase; đây không phải kiểm thử trên dự án Supabase thật, không xác minh policy/runtime đang tồn tại trên production và không gửi Web Push đến nhà cung cấp.
+- Đã làm rõ: giá trị `PushSubscriptionOptions.applicationServerKey` do client gửi chỉ là assertion để phát hiện cấu hình sai, không phải bằng chứng mật mã về VAPID binding. Phản hồi của push service trong staging mới là xác minh thực tế.
+- Đã bổ sung điều kiện bắt buộc xác minh semantics của `X-Forwarded-For`/`X-Real-IP` tại Supabase gateway. Chưa coi IP rate-limit là đã an toàn cho production trước khi kiểm chứng được nguồn IP đáng tin cậy.
+- Chưa có Supabase staging runtime test, chưa chạy migration lên Supabase, chưa deploy Edge Functions, chưa tạo/cấu hình secrets, chưa cấu hình scheduler, chưa nối nút bật/tắt Push vào client và chưa kiểm thử iPhone.
 - Chưa merge hoặc deploy production.
 
-**Kết luận:** đây là bản chuẩn bị kỹ thuật để tiếp tục audit/staging, không phải hệ thống Push đã hoạt động hoặc được nghiệm thu.
+**Kết luận:** bộ mã và kiểm thử tự động trên nhánh phát triển đã tiến bộ và đạt CI PostgreSQL fixture; vẫn chưa đủ điều kiện nghiệm thu hoặc vận hành Push thật.
