@@ -237,14 +237,35 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
   .card-chevron{font-size:24px}
 }
 
-  </style>
+  
+/* Vòng 4 – căn chỉnh sát bản mẫu hai màn hình đã duyệt */
+.hero-image{height:220px;min-height:220px;padding:0;display:block;background:#9ed6ff;overflow:hidden}
+.temple-art{display:block;width:100%;height:100%;object-fit:cover}
+.hero-slogan{margin-left:9px;margin-right:9px;padding-top:15px;padding-bottom:22px;clip-path:polygon(0 0,100% 0,98% 61%,94% 77%,85% 91%,69% 97%,50% 100%,31% 97%,15% 91%,6% 77%,2% 61%)}
+.hero-slogan:before,.hero-slogan:after{clip-path:inherit}
+.welcome-card{position:relative;z-index:1;margin:0 10px;padding:12px 14px;min-height:74px;gap:10px;border-radius:18px;background:#fff}
+.welcome-symbol{width:48px;height:48px;flex-basis:48px;border-radius:13px}
+.welcome-copy{flex:1;min-width:0}
+.welcome-copy h2{font-size:14px;line-height:1.28;color:#0B3D8B;margin-bottom:3px}
+.welcome-copy p{font-size:11px;line-height:1.35;color:#315987}
+.welcome-leaf{font-size:42px;line-height:1;color:#45A84B;transform:rotate(-15deg);padding-right:2px}
+.bottom-nav{display:flex!important;justify-content:space-around;align-items:center;overflow:visible}
+.nav-item{flex:1;min-width:0}
+.nav-qr-item{position:relative;transform:translateY(-10px);overflow:visible}
+.qr-fab{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#F8D978,#C89436);border:3px solid #FFF2C6;box-shadow:0 3px 10px rgba(0,0,0,.22)}
+.qr-fab svg{width:29px;height:29px}
+.admin-footer-ribbon{margin-top:10px}
+#adminArea .section-header,#adminArea #adminTaskList{display:none!important}
+@media(max-width:380px){.hero-image{height:190px;min-height:190px}.welcome-card{padding:10px 11px;gap:8px}.welcome-leaf{font-size:34px}.qr-fab{width:54px;height:54px}}
+
+</style>
 </head>
 <body>
   <header>
     <div class="brand">
       <div class="logo-badge" aria-label="Biểu trưng Ninh Xá"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#F8D56B" stroke-width="2.8"/><path d="M15 19v25h5V28l13 16h5V19h-5v16L20 19h-5Zm27 0v25h5V34l11 10h2v-6l-8-6 8-7v-6l-13 11V19h-5Z" fill="#F8D56B"/><path d="M17 49c5-4 10-4 15 0s10 4 15 0 7-3 10-1M18 54c5-3 9-3 14 0s10 3 15 0 7-2 9-1" fill="none" stroke="#F8D56B" stroke-width="2.2" stroke-linecap="round"/></svg></div>
       <div class="brand-text">
-        <h1>Ninh Xá Số</h1>
+        <h1>NINH XÁ SỐ</h1>
         <span id="brandSubtitle">Ứng dụng Tổ dân phố Ninh Xá</span>
       </div>
     </div>
@@ -264,8 +285,43 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
             <p>DÂN CHỦ TRONG ĐIỀU HÀNH<br>SỐ HÓA TRONG QUẢN LÝ<br>MINH BẠCH TRONG THU CHI<br>NHÂN DÂN ĐƯỢC THỤ HƯỞNG</p>
             <span>TỔ DÂN PHỐ NINH XÁ</span>
           </div>
-          <div class="hero-image" role="img" aria-label="Ảnh Đình Ninh Xá đã được duyệt sẽ được tích hợp ở bước tiếp theo">
-            <span class="hero-image-label" aria-hidden="true"></span>
+          <div class="hero-image" role="img" aria-label="Minh họa kiến trúc Đình Ninh Xá">
+            <svg class="temple-art" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="templeSky" x2="0" y2="1"><stop stop-color="#69B8F3"/><stop offset=".58" stop-color="#D9F0FF"/><stop offset="1" stop-color="#F1F8FF"/></linearGradient>
+                <linearGradient id="templeRoof" x2="0" y2="1"><stop stop-color="#E9A04E"/><stop offset=".55" stop-color="#B94B23"/><stop offset="1" stop-color="#7E2E1A"/></linearGradient>
+                <linearGradient id="templeWall" x2="0" y2="1"><stop stop-color="#FFF2D2"/><stop offset="1" stop-color="#DDBB83"/></linearGradient>
+                <linearGradient id="templeWood" x2="0" y2="1"><stop stop-color="#7C321A"/><stop offset="1" stop-color="#3D1C16"/></linearGradient>
+                <linearGradient id="templeGround" x2="0" y2="1"><stop stop-color="#D9D7C8"/><stop offset="1" stop-color="#9A9B91"/></linearGradient>
+              </defs>
+              <rect width="1200" height="620" fill="url(#templeSky)"/>
+              <g fill="#fff" opacity=".55"><ellipse cx="180" cy="125" rx="112" ry="26"/><ellipse cx="240" cy="116" rx="72" ry="24"/><ellipse cx="950" cy="106" rx="130" ry="26"/><ellipse cx="1030" cy="98" rx="70" ry="22"/></g>
+              <g fill="#287C42" opacity=".9"><path d="M0 0h190c-40 45-28 84-70 116-36 28-73 18-120 53Z"/><path d="M1200 0H1010c32 45 22 84 67 116 36 28 76 18 123 53Z"/></g>
+              <g stroke="#176B37" stroke-width="7" fill="none" opacity=".72"><path d="M34 0q45 90 92 140m-62-92q-16 32-39 37m68 4q28-27 48-29M1160 0q-44 90-90 140m61-92q16 32 39 37m-68 4q-28-27-48-29"/></g>
+              <g transform="translate(90 205)"><path d="M0 0v205" stroke="#8E3B21" stroke-width="12"/><path d="M0 0 74 30 0 60Z" fill="#D62F25"/><path d="m17 24 7 13 14 2-10 9 2 14-13-7-12 7 2-14-10-9 14-2Z" fill="#FFE56A"/></g>
+              <path d="M0 500h1200v120H0Z" fill="url(#templeGround)"/>
+              <path d="M0 520 1200 520M0 558 1200 558M0 594 1200 594" stroke="#fff" stroke-opacity=".38" stroke-width="4"/>
+              <g transform="translate(135 130)">
+                <path d="M50 270 105 192 180 150 295 124 540 124 655 150 730 192 785 270 760 296 75 296Z" fill="#73331E" opacity=".3"/>
+                <path d="M25 172 150 95 255 65 580 65 685 95 810 172 790 198 45 198Z" fill="url(#templeRoof)" stroke="#71301C" stroke-width="7"/>
+                <path d="M25 172Q80 154 125 112Q155 75 225 64Q410 38 600 64Q670 75 710 112Q755 154 810 172" fill="none" stroke="#F6C77A" stroke-width="13"/>
+                <path d="M120 95q-52-40-72-5q34 3 45 34q-34-3-62 28q53 7 89-28M714 95q52-40 72-5q-34 3-45 34q34-3 62 28q-53 7-89-28" fill="#B64727" stroke="#F4C979" stroke-width="6"/>
+                <path d="M400 40q-30-35-55-3q22 0 25 22q-25-3-37 17q35 10 67-16q32 26 67 16q-12-20-37-17q3-22 25-22q-25-32-55 3Z" fill="#C58A38" stroke="#74411F" stroke-width="5"/>
+                <path d="M115 192h610v190H115Z" fill="url(#templeWall)" stroke="#8A4A27" stroke-width="7"/>
+                <path d="M90 190h660v26H90Z" fill="#8E3C20"/>
+                <g fill="url(#templeWood)" stroke="#55261A" stroke-width="8">
+                  <rect x="230" y="220" width="112" height="162" rx="4"/><rect x="347" y="220" width="108" height="162" rx="4"/><rect x="462" y="220" width="108" height="162" rx="4"/><rect x="577" y="220" width="112" height="162" rx="4"/>
+                  <rect x="140" y="245" width="72" height="137" rx="3"/><rect x="708" y="245" width="72" height="137" rx="3"/>
+                </g>
+                <g stroke="#D6A86B" stroke-width="5" opacity=".9"><path d="M286 220v162m-54-102h108m7-60v162m54-102h108m7-60v162m54-102h108m7-60v162m54-102h108"/><path d="M155 247v135m36-135v135m535-135v135m36-135v135"/></g>
+                <g fill="#C94A20"><path d="M175 180q-18 23 0 42 18-19 0-42Z"/><path d="M625 180q-18 23 0 42 18-19 0-42Z"/><path d="M400 174q-20 25 0 46 20-21 0-46Z"/></g>
+                <rect x="332" y="128" width="136" height="46" rx="5" fill="#C58A38" stroke="#9F6B25" stroke-width="5"/>
+                <text x="400" y="158" text-anchor="middle" font-size="25" font-weight="900" fill="#713A18">ĐÌNH NINH XÁ</text>
+                <g fill="#6B9B43"><circle cx="45" cy="370" r="48"/><circle cx="815" cy="370" r="48"/><circle cx="35" cy="410" r="44"/><circle cx="820" cy="410" r="44"/></g>
+                <g fill="#8B4D26"><rect x="35" y="405" width="18" height="40"/><rect x="805" y="405" width="18" height="40"/></g>
+                <path d="M70 390h730" stroke="#8A6040" stroke-width="14" stroke-linecap="round"/>
+              </g>
+            </svg>
           </div>
           <div class="welcome-card">
             <div class="welcome-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2.7 9.2 4.1-3.5 3.1 1.1 2.1-1.1 3.7 1.1 5.5 2.7-1.7 3.4-3.1-1.1-3.2 3.1a2 2 0 0 1-2.8 0l-3.6-3.3-2.1 1.4-2-3.8Z" fill="currentColor"/><path d="m7 5.7 2.4-2 3.1 1.1m-5.1 7.6 3.1 2.8a2 2 0 0 0 2.8 0l3.2-3.1m-9.2-1.9 2.1-1.5 2.3 1.9 2.1-1.8 3.6 1.6" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -339,13 +395,13 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       </div>
       <div class="admin-feature-bar"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="14" width="7" height="7" rx="1" fill="currentColor"/></svg></span>CÁC CHỨC NĂNG ĐIỀU HÀNH</div>
       <div class="grid-menu admin-menu-grid">
-        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l9 5V5l-9 5H4Z"/><path d="m7 14 2 6h3l-2-5M19 9a4 4 0 0 1 0 6"/></svg></div><div class="menu-info"><h3>Đăng Thông báo</h3><p>Thông tin kịp thời</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l9 5V5l-9 5H4Z"/><path d="m7 14 2 6h3l-2-5M19 9a4 4 0 0 1 0 6"/></svg></div><div class="menu-info"><h3>Đăng thông báo</h3><p>Thông tin kịp thời</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
         <button class="menu-card" onclick="openAdminModal('tasks')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 9h8m-8 4h8m-8 4h5"/></svg></div><div class="menu-info"><h3>Điều hành việc</h3><p>Quản lý công việc</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
         <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h.01M18 15h.01"/></svg></div><div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Quản lý tài chính</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
         <button class="menu-card" onclick="openAdminModal('pccc')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h6v2H9zM10 7v2m4-2v2M8 9h8v12H8zM12 12v4m-2-2h4M9 3h5l2 2"/></svg></div><div class="menu-info"><h3>PCCC & An toàn</h3><p>An toàn cộng đồng</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
-        <button class="menu-card" onclick="openAdminModal('comms')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l10 5V5L7 10H3Zm4 4 2 6h3l-2-5M20 9l2-2m-2 10 2 2"/></svg></div><div class="menu-info"><h3>Soạn tin Loa / Zalo</h3><p>Truyền thông nhanh</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('comms')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l10 5V5L7 10H3Zm4 4 2 6h3l-2-5M20 9l2-2m-2 10 2 2"/></svg></div><div class="menu-info"><h3>Soạn tin Loa/Zalo</h3><p>Truyền thông nhanh</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
         <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h3m2 0h3m-8 3h3"/></svg></div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật lịch trình</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
-        <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-2a6 6 0 0 1 12 0v2H3Zm12-5a5 5 0 0 1 6 5"/></svg></div><div class="menu-info"><h3>Dữ liệu Dân cư</h3><p>Quản lý dân cư</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-2a6 6 0 0 1 12 0v2H3Zm12-5a5 5 0 0 1 6 5"/></svg></div><div class="menu-info"><h3>Dữ liệu Dân cư V2</h3><p>Quản lý dân cư</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
         <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1v2Z"/></svg></div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Bảo mật dữ liệu</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
       </div>
       <div class="section-header">
@@ -360,6 +416,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
   <nav class="bottom-nav" id="bottomNav">
     <button class="nav-item active" data-tab="home" onclick="switchTab('home')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg></span>Trang chủ</button>
     <button class="nav-item" data-tab="news" onclick="switchTab('news')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span>Tin tức</button>
+    <button class="nav-item nav-qr-item" type="button" onclick="openQrDemo()" aria-label="Mã QR"><span class="qr-fab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM19 19h2v2h-2zM14 19h3v2h-3z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 5h3v3H5zM16 5h3v3h-3zM5 16h3v3H5z" fill="currentColor"/></svg></span></button>
     <button class="nav-item" data-tab="feedback" onclick="switchTab('feedback')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-4-.9L4 20l1.2-3.4A7 7 0 0 1 4 12c0-4.1 3.6-7 8-7s8 2.4 8 6.5Z"/><path d="M8 11h8M8 14h5"/></svg></span>Phản ánh</button>
     <button class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Cá nhân</button>
   </nav>
@@ -383,11 +440,13 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       const page=document.getElementById('tab-'+t); if(page) page.classList.add('active');
       const nav=document.querySelector('.nav-item[data-tab="'+t+'"]'); if(nav) nav.classList.add('active');
     }
+    let demoRole='citizen';
     function switchRole(r){
       const admin=r==='admin';
+      demoRole=admin?'admin':'citizen';
       document.getElementById('citizenArea').style.display=admin?'none':'block';
       document.getElementById('adminArea').style.display=admin?'block':'none';
-      document.getElementById('bottomNav').style.display=admin?'none':'flex';
+      document.getElementById('bottomNav').style.display='flex';
       document.getElementById('btnModeCitizen').classList.toggle('active',!admin);
       document.getElementById('btnModeAdmin').classList.toggle('active',admin);
       document.getElementById('brandSubtitle').textContent=admin?'Khu vực quản lý':'Ứng dụng Tổ dân phố Ninh Xá';
@@ -396,10 +455,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         action.setAttribute('aria-label',admin?'Chuyển sang giao diện Người dân':'Chuyển sang giao diện Quản lý');
         action.innerHTML=admin?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14 4l2.4-.1 1.1 2.1 2.1 1.1-.1 2.4 1.2 2-1.2 2 .1 2.4-2.1 1.1-1.1 2.1L14 19.2l-2 1.2-2-1.2-2.4.1-1.1-2.1-2.1-1.1.1-2.4-1.2-2 1.2-2-.1-2.4 2.1-1.1 1.1-2.1L10 4l2-1.2Z"/><circle cx="12" cy="12" r="3.2" fill="#0755B5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><span class="header-count">3</span>';
       }
-      if(admin) document.getElementById('adminEmailLabel').textContent='CHẾ ĐỘ XEM THỬ';
+      if(admin) document.getElementById('adminEmailLabel').textContent='Khu vực quản trị';
     }
     function requestAdminAccess(){switchRole('admin');}
-    function toggleDemoRole(){const admin=document.getElementById('adminArea').style.display!=='none';switchRole(admin?'citizen':'admin');}
+    function toggleDemoRole(){switchRole(demoRole==='admin'?'citizen':'admin');}
+    function openQrDemo(){openModal('Mã QR – bản xem thử','<div class="notice-box">Nút QR được bố trí theo mẫu đã duyệt. Chức năng quét mã chưa kết nối trong bản xem thử.</div><p class="card-body">Đây chỉ là mô phỏng giao diện, không mở camera và không xử lý dữ liệu.</p>');}
     function openModal(title,body){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=body;document.getElementById('appModal').classList.add('open');}
     function closeModal(){document.getElementById('appModal').classList.remove('open');}
     function openDetailModal(type){
