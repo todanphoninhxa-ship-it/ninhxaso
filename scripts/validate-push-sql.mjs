@@ -151,6 +151,7 @@ forbidText(base + feedbackRpc + announcement + worker + rate + resolution + reco
 
 requireText(diagnostics, /pg_catalog\.pg_policies/i, "read-only preflight lists every RLS policy");
 requireText(diagnostics, /information_schema\.role_table_grants/i, "read-only preflight checks explicit table grants");
+requireText(diagnostics, /has_table_privilege\('anon',\s*to_regclass/i, "pre-migration privilege preflight tolerates tables not yet created");
 requireText(diagnostics, /pg_catalog\.pg_proc/i, "read-only preflight checks security-definer functions");
 requireText(diagnostics, /information_schema\.triggers/i, "read-only preflight checks trigger definitions");
 const diagnosticSql = diagnostics.split("\n").map((line) => line.replace(/--.*/, "")).join("\n");
