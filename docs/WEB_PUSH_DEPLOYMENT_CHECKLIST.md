@@ -15,11 +15,11 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 5. `20261214000000_push_rate_limits.sql`
 6. `20261215000000_secure_rls_admin_uid.sql` (review policy names and test anon/admin/other-authenticated access)
 7. `20261216000000_feedback_resolution_push.sql` (adds the resolved-feedback event).
-8. Deploy and test Edge Functions with secrets in staging.
-9. `20261217000000_feedback_edge_only.sql` only after `feedback-create` is working; it removes direct anonymous INSERT from `feedbacks`.
+8. Deploy and test the registration/unregistration functions and `feedback-create` with staging secrets; do not deploy or invoke `push-dispatch` yet.
+9. `20261217000000_feedback_edge_only.sql` only after `feedback-create` passes end-to-end; it removes direct anonymous INSERT from `feedbacks`.
 10. `20261218000000_outbox_lease_recovery.sql` upgrades worker claims to lease-token ownership and adds audited dead-letter recovery.
 11. `20261219000000_outbox_delivery_ledger.sql` adds immutable recipient snapshots and per-device delivery status.
-12. Deploy the updated `push-dispatch` only after migrations 10 and 11 succeed; do not invoke the dispatcher until both new RPC contracts and tables are present.
+12. Deploy the updated `push-dispatch` only after migrations 10 and 11 succeed; invoke it only with the staging secret after confirming both RPC contracts and tables are present.
 
 These migrations create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff. Migration 10 replaces the claim/complete RPC signatures; migration 11 adds the delivery ledger. The updated dispatcher expects both new contracts and must not be deployed ahead of them.
 
@@ -95,12 +95,13 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 ## Known limitations
 
 - No Edge Function has been deployed.
+- The new lease/recovery and per-recipient ledger code has passed static checks and Deno type-check in CI, but neither SQL nor the worker has been runtime-tested.
 - No SQL migration has been executed.
 - No VAPID keys or dispatch secret have been generated or configured.
 - The feature-branch client now sends feedback through `feedback-create`; it does not yet register push subscriptions or store a device token.
 - Rate limiting is implemented in draft code but depends on applying the rate-limit migration and setting `NX_RATE_LIMIT_SALT`; it has not been runtime-tested.
 - Push delivery is best-effort; OS settings, network state and push-provider behavior can prevent delivery.
-- If any recipient endpoint fails during a multi-device event, the dispatcher retries the event with backoff. Devices that received the first attempt may receive it again; a stable notification tag is used so the visible notification is replaced rather than creating a separate item.
+- The immutable recipient snapshot and per-device ledger retry only pending recipients after partial delivery. A duplicate remains possible if the provider accepted a push but the worker crashed before the database recorded that recipient as delivered; delivery is at-least-once, not exactly-once.
 
 
 ## Cập nhật rà soát tiếp theo
