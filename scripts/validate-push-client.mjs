@@ -12,6 +12,8 @@ function forbidText(pattern, label) {
 requireText(/const PUSH_CLIENT_ENABLED = false;/, "client push feature flag remains disabled");
 requireText(/const PUSH_VAPID_PUBLIC_KEY = '';|const PUSH_VAPID_PUBLIC_KEY = "";/, "no staging VAPID public key is embedded yet");
 requireText(/function pushClientReady\(\)[\s\S]*?PUSH_CLIENT_ENABLED && !!PUSH_VAPID_PUBLIC_KEY/, "push controls require explicit enablement and a configured VAPID key");
+requireText(/PUSH_CLIENT_ENABLED && !!PUSH_VAPID_PUBLIC_KEY && !!sb/, "push controls also require an initialized Supabase client");
+requireText(/await syncAllData\(\);\\s*renderPushControls\(\);/, "push controls refresh after initial Supabase synchronization");
 requireText(/if \(citizenEnable\) citizenEnable\.disabled = !ready;/, "citizen opt-in is disabled while client is not ready");
 requireText(/if \(adminEnable\) adminEnable\.disabled = !ready \|\| !isAdmin\(\);/, "admin opt-in requires both readiness and admin identity");
 requireText(/id="citizenPushEnableBtn"[^>]*disabled/, "citizen opt-in starts disabled");
