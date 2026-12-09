@@ -32,13 +32,32 @@ order by c.relname;
 select grantee, table_name, privilege_type
 from information_schema.role_table_grants
 where table_schema = 'public'
-  and grantee in ('anon', 'authenticated', 'service_role')
+  and grantee in ('PUBLIC', 'anon', 'authenticated', 'service_role')
   and table_name in (
     'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
     'push_subscriptions', 'feedback_push_links', 'push_outbox',
     'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries'
   )
 order by table_name, grantee, privilege_type;
+
+
+-- Effective table privileges include grants inherited through PUBLIC.
+select
+  table_name,
+  has_table_privilege('anon', 'public.' || quote_ident(table_name), 'SELECT') as anon_select,
+  has_table_privilege('anon', 'public.' || quote_ident(table_name), 'INSERT') as anon_insert,
+  has_table_privilege('authenticated', 'public.' || quote_ident(table_name), 'SELECT') as authenticated_select,
+  has_table_privilege('authenticated', 'public.' || quote_ident(table_name), 'INSERT') as authenticated_insert,
+  has_table_privilege('authenticated', 'public.' || quote_ident(table_name), 'UPDATE') as authenticated_update,
+  has_table_privilege('service_role', 'public.' || quote_ident(table_name), 'SELECT') as service_role_select,
+  has_table_privilege('service_role', 'public.' || quote_ident(table_name), 'INSERT') as service_role_insert,
+  has_table_privilege('service_role', 'public.' || quote_ident(table_name), 'UPDATE') as service_role_update
+from (values
+  ('announcements'), ('audit_logs'), ('feedbacks'), ('public_info'), ('tasks'),
+  ('push_subscriptions'), ('feedback_push_links'), ('push_outbox'),
+  ('push_rate_limits'), ('push_outbox_recovery_log'), ('push_outbox_deliveries')
+) as target_tables(table_name)
+order by table_name;
 
 -- 4) Security-definer functions: owner, search_path and execute ACL.
 select
