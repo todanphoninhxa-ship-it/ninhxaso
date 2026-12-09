@@ -245,4 +245,120 @@ begin
 end
 $lease_ledger_test$;
 
+
+-- Stress-test recipient fan-out beyond common PostgREST row limits.
+-- Exercise stable 500-row cursor pages and retry accounting without sending real pushes.
+do $large_fanout_test$
+declare
+  v_feedback_id uuid;
+  v_job_id bigint;
+  v_lease_token uuid;
+  v_subscription_ids uuid[];
+  v_page_ids bigint[];
+  v_delivery_id bigint;
+  v_last_id bigint := 0;
+  v_page_count integer;
+  v_total integer;
+  v_pending integer;
+  v_attempts integer;
+  v_first_delivery_id bigint;
+begin
+  insert into public.push_subscriptions(endpoint, p256dh, auth_key, audience, admin_user_id)
+  select
+    'https://fcm.googleapis.com/fcm/send/stress-' || gs::text,
+    '01234567890123456789012345678901234567890',
+    'abcdefghijklmnop',
+    'admin',
+    '96770e00-51d0-494e-91f9-12d2f2dd58fa'
+  from generate_series(1, 1001) as gs;
+
+  v_feedback_id := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Người dân thử nghiệm', 'Kiểm thử phân trang trên một nghìn thiết bị nhận', null
+  );
+
+  create temporary table stress_claimed_jobs as
+  select * from public.nx_claim_push_outbox(50);
+
+  select id, lease_token into v_job_id, v_lease_token
+  from stress_claimed_jobs
+  where feedback_id = v_feedback_id and event_type = 'feedback_created';
+
+  if v_job_id is null or v_lease_token is null then
+    raise exception 'Large fan-out event was not claimed';
+  end if;
+
+  select array_agg(id order by id) into v_subscription_ids
+  from public.push_subscriptions
+  where audience = 'admin' and is_active;
+
+  v_total := coalesce(cardinality(v_subscription_ids), 0);
+  if v_total <= 1000 then
+    raise exception 'Stress test did not create more than 1000 recipients (found %)', v_total;
+  end if;
+
+  perform public.nx_snapshot_push_recipients(v_job_id, v_lease_token, v_subscription_ids);
+
+  if (select count(*) from public.push_outbox_deliveries where event_id = v_job_id) <> v_total then
+    raise exception 'Recipient snapshot count does not match the active admin device count';
+  end if;
+
+  while true loop
+    select array_agg(page.id order by page.id) into v_page_ids
+    from (
+      select id
+      from public.push_outbox_deliveries
+      where event_id = v_job_id
+        and status = 'pending'
+        and id > v_last_id
+      order by id
+      limit 500
+    ) page;
+
+    v_page_count := coalesce(cardinality(v_page_ids), 0);
+    if v_page_count = 0 then
+      exit;
+    end if;
+
+    foreach v_delivery_id in array v_page_ids loop
+      if v_first_delivery_id is null then
+        v_first_delivery_id := v_delivery_id;
+        -- Simulate a transient attempt, then a successful retry for this device.
+        perform public.nx_record_push_delivery(
+          v_job_id, v_lease_token, v_delivery_id, 'pending', 'HTTP 503', true
+        );
+        perform public.nx_record_push_delivery(
+          v_job_id, v_lease_token, v_delivery_id, 'delivered', null, true
+        );
+      else
+        perform public.nx_record_push_delivery(
+          v_job_id, v_lease_token, v_delivery_id, 'skipped', 'Stress test: no provider call', false
+        );
+      end if;
+    end loop;
+
+    v_last_id := v_page_ids[v_page_count];
+    if v_page_count < 500 then
+      exit;
+    end if;
+  end loop;
+
+  select count(*) into v_pending
+  from public.push_outbox_deliveries
+  where event_id = v_job_id and status = 'pending';
+
+  select attempts into v_attempts
+  from public.push_outbox_deliveries
+  where id = v_first_delivery_id;
+
+  if v_pending <> 0 then
+    raise exception 'Large fan-out pagination left % pending recipients', v_pending;
+  end if;
+  if v_attempts <> 2 then
+    raise exception 'Transient retry should count exactly two attempts (found %)', v_attempts;
+  end if;
+
+  perform public.nx_complete_push_outbox(v_job_id, v_lease_token, true, null);
+end
+$large_fanout_test$;
+
 select 'push migration integration tests passed' as result;
