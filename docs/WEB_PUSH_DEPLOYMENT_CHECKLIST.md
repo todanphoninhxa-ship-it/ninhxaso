@@ -43,6 +43,8 @@ The recovery migration also handles a worker crash on attempt 12: after the fina
 
 Manual recovery is restricted to the service-role RPC `nx_requeue_dead_push_outbox`. It requires a reason of 10–500 characters, records the prior attempt count and reason in `push_outbox_recovery_log`, then resets the event for another attempt in the same transaction. Do not requeue without first investigating the recorded failure.
 
+After applying migrations 18 and 19, use the read-only operational report at `supabase/diagnostics/20261219_outbox_runtime_audit.sql` to inspect dead-letter events, recipient outcomes, expired leases and recovery history. Its two consistency checks should return zero rows.
+
 Staging tests must verify:
 - Two workers cannot complete the same event with different lease tokens.
 - The original worker is rejected after another worker reclaims an expired lease, including attempts to update delivery-ledger rows.
