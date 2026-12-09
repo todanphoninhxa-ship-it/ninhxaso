@@ -341,18 +341,35 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 .logo-badge{width:54px;height:54px;flex:0 0 54px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 .logo-badge svg{width:100%;height:100%;display:block;overflow:visible}
 
+
+/* Chỉnh lần này: bỏ khung riêng slogan, tăng tương phản chữ; đồng bộ icon */
+#citizenArea .slogan-lines{gap:9px 8px;padding:0 0 14px}
+#citizenArea .slogan-lines span{
+ min-height:54px;padding:7px 4px;border:0;border-radius:0;
+ background:transparent;box-shadow:none;color:#FFE39A;
+ font-size:11px;font-weight:900;letter-spacing:.45px;text-shadow:0 1px 2px rgba(0,0,0,.22)
+}
+#citizenArea .slogan-lines b{margin-top:3px;color:#FFFFFF;font-size:10px;font-weight:750;letter-spacing:.12px;text-shadow:0 1px 2px rgba(0,0,0,.22)}
+#citizenArea .slogan-lines:after{left:20%;right:20%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent)}
+.logo-badge{width:54px;height:54px;flex:0 0 54px;padding:0;border:0;border-radius:16px;background:transparent;box-shadow:0 4px 12px rgba(0,0,0,.16)}
+.logo-badge svg{width:100%;height:100%;display:block}
+.welcome-symbol{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#F3D17A,#DCA844);color:#123D77}
+.welcome-symbol svg{width:27px;height:27px;display:block}
+.menu-icon{display:grid;place-items:center}
+.menu-icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;display:block}
+
 </style>
 </head>
 <body>
   <header>
     <div class="brand">
       <div class="logo-badge" aria-label="Biểu trưng NX Ninh Xá"><svg viewBox="0 0 64 64" role="img" aria-hidden="true">
-        <defs><linearGradient id="nxFrame" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFE9A1"/><stop offset=".52" stop-color="#D7A642"/><stop offset="1" stop-color="#FFF0BD"/></linearGradient><linearGradient id="nxN" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFF3C8"/><stop offset="1" stop-color="#E6B94F"/></linearGradient></defs>
-        <path d="M32 3.8 55.5 17v30L32 60.2 8.5 47V17L32 3.8Z" fill="#073B80" stroke="url(#nxFrame)" stroke-width="2.1" stroke-linejoin="round"/>
-        <path d="M17 43V21L31 43V21" fill="none" stroke="url(#nxN)" stroke-width="4.4" stroke-linecap="square" stroke-linejoin="miter"/>
-        <path d="M36 21 50 43M50 21 36 43" fill="none" stroke="#74D3F4" stroke-width="4.4" stroke-linecap="square"/>
-        <path d="M12.5 16.5 32 5.5 51.5 16.5" fill="none" stroke="#FFFFFF" stroke-opacity=".22" stroke-width="1"/>
-      </svg></div>
+  <defs><linearGradient id="nxModernBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0B65B7"/><stop offset="1" stop-color="#07336F"/></linearGradient></defs>
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#nxModernBg)"/>
+  <path d="M14 46V18L29 46V18" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 19 50 45M50 19 36 45" fill="none" stroke="#F2C96D" stroke-width="4.6" stroke-linecap="round"/>
+  <circle cx="50" cy="14" r="3" fill="#F2C96D"/>
+</svg></div>
       <div class="brand-text">
         <h1>NINH XÁ SỐ</h1>
         <span id="brandSubtitle">Ứng dụng Tổ dân phố Ninh Xá</span>
@@ -384,17 +401,21 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
             <span>TỔ DÂN PHỐ NINH XÁ</span>
           </div>
           <div class="welcome-card">
-            <div class="welcome-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2.7 9.2 4.1-3.5 3.1 1.1 2.1-1.1 3.7 1.1 5.5 2.7-1.7 3.4-3.1-1.1-3.2 3.1a2 2 0 0 1-2.8 0l-3.6-3.3-2.1 1.4-2-3.8Z" fill="currentColor"/><path d="m7 5.7 2.4-2 3.1 1.1m-5.1 7.6 3.1 2.8a2 2 0 0 0 2.8 0l3.2-3.1m-9.2-1.9 2.1-1.5 2.3 1.9 2.1-1.8 3.6 1.6" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="welcome-symbol" aria-hidden="true"><svg viewBox="0 0 32 32" role="img" aria-hidden="true">
+  <path d="M4 12.5 9 8l5 1.2 2-1.2 7 2.2 5 3.4-3 4.1-4.1-2.1-5.1 4.6a2.3 2.3 0 0 1-3.1-.1L7 15.5l-1.5 1.2L4 12.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m12 12 4 3.1a2 2 0 0 0 2.7-.2l1.2-1.1m-10.3 4 3.2 2.8a2 2 0 0 0 2.5.1l1.3-1.1m-4.2 3.2 1.3 1.1a2 2 0 0 0 2.5 0l1.2-1.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m3 11 3-2.8M29 12l-3-2.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+</svg></div>
             <div><h2>Xin kính chào bà con nhân dân!</h2><p>Kết nối thông tin – Chung tay xây dựng Tổ dân phố văn minh.</p></div>
           </div>
         </section>
         <div class="grid-menu">
-          <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l11 5V5L7 10H3Zm5 4 2 6h3l-2-5Z"/><path d="M20 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div class="menu-info"><h3>Thông báo</h3><p>Cập nhật tin tức</p></div></button>
-          <button class="menu-card" onclick="openFeedbackModal()"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2h11A2.5 2.5 0 0 1 20 4.5v11a2.5 2.5 0 0 1-2.5 2.5H9l-5 4V4.5Z"/><circle cx="9" cy="10" r="1.2" fill="#F07816"/><circle cx="12.5" cy="10" r="1.2" fill="#F07816"/><circle cx="16" cy="10" r="1.2" fill="#F07816"/></svg></div><div class="menu-info"><h3>Gửi phản ánh</h3><p>Phản ánh nhanh</p></div></button>
-          <button class="menu-card" onclick="openDetailModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5v10a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-10Z"/><path d="M3 9h18" stroke="#fff" stroke-width="1.8"/><path d="M16 12h5v4h-5a2 2 0 0 1 0-4Z" fill="#fff"/><circle cx="17" cy="14" r=".8" fill="#2875D5"/></svg></div><div class="menu-info"><h3>Công khai thu chi</h3><p>Minh bạch tài chính</p></div></button>
-          <button class="menu-card" onclick="openDetailModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="17" rx="2"/><path d="M7 3v5m10-5v5M3 10h18" stroke="#fff" stroke-width="1.8"/><path d="M7 13h3v3H7zm7 0h3v3h-3z" fill="#fff"/></svg></div><div class="menu-info"><h3>Lịch hoạt động</h3><p>Theo dõi sự kiện</p></div></button>
-          <button class="menu-card" onclick="openFeedbackModal('Góp ý cộng đồng')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><circle cx="5" cy="9" r="2.4"/><circle cx="19" cy="9" r="2.4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2H6Zm-5-1v-1a4 4 0 0 1 4-4h1m17 6v-2a4 4 0 0 0-4-4h-1" /></svg></div><div class="menu-info"><h3>Góp ý cộng đồng</h3><p>Chung tay xây dựng</p></div></button>
-          <button class="menu-card" onclick="openDetailModal('contacts')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm1.5 3v12h7V5h-7Z"/><circle cx="12" cy="19" r="1" fill="#1674D5"/></svg></div><div class="menu-info"><h3>Liên hệ BĐH</h3><p>Kết nối dễ dàng</p></div></button>
+          <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5 18.5 5v14L5 13.5H3v-3h2Z"/><path d="m7 14 2 6h3l-2-5M20 9a4 4 0 0 1 0 6"/></svg></div><div class="menu-info"><h3>Thông báo</h3><p>Cập nhật tin tức</p></div></button>
+          <button class="menu-card" onclick="openFeedbackModal()"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-6 4v-15.5Z"/><path d="M8 9h8M8 13h5"/></svg></div><div class="menu-info"><h3>Gửi phản ánh</h3><p>Phản ánh nhanh</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 9h18M7 14h3m6-2h2v3h-2a1.5 1.5 0 0 1 0-3Z"/></svg></div><div class="menu-info"><h3>Công khai thu chi</h3><p>Minh bạch tài chính</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h3m3 0h4m-10 3h3"/></svg></div><div class="menu-info"><h3>Lịch hoạt động</h3><p>Theo dõi sự kiện</p></div></button>
+          <button class="menu-card" onclick="openFeedbackModal('Góp ý cộng đồng')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><path d="M6 21v-2a6 6 0 0 1 12 0v2H6Zm-5-1v-1a4 4 0 0 1 4-4m18 6v-1a4 4 0 0 0-4-4"/></svg></div><div class="menu-info"><h3>Góp ý cộng đồng</h3><p>Chung tay xây dựng</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('contacts')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M9 6h6M9 17h6m-6-7h6"/></svg></div><div class="menu-info"><h3>Liên hệ BĐH</h3><p>Kết nối dễ dàng</p></div></button>
         </div>
         <div class="section-header">
           <h3>Thông báo mới nhất</h3>
@@ -454,14 +475,14 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       </div>
       <div class="admin-feature-bar"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="14" width="7" height="7" rx="1" fill="currentColor"/></svg></span>CÁC CHỨC NĂNG ĐIỀU HÀNH</div>
       <div class="grid-menu admin-menu-grid">
-        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l9 5V5l-9 5H4Z"/><path d="m7 14 2 6h3l-2-5M19 9a4 4 0 0 1 0 6"/></svg></div><div class="menu-info"><h3>Đăng thông báo</h3><p>Thông tin kịp thời</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
-        <button class="menu-card" onclick="openAdminModal('tasks')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 9h8m-8 4h8m-8 4h5"/></svg></div><div class="menu-info"><h3>Điều hành việc</h3><p>Quản lý công việc</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
-        <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h.01M18 15h.01"/></svg></div><div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Quản lý tài chính</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
-        <button class="menu-card" onclick="openAdminModal('pccc')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h6v2H9zM10 7v2m4-2v2M8 9h8v12H8zM12 12v4m-2-2h4M9 3h5l2 2"/></svg></div><div class="menu-info"><h3>PCCC & An toàn</h3><p>An toàn cộng đồng</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
-        <button class="menu-card" onclick="openAdminModal('comms')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l10 5V5L7 10H3Zm4 4 2 6h3l-2-5M20 9l2-2m-2 10 2 2"/></svg></div><div class="menu-info"><h3>Soạn tin Loa/Zalo</h3><p>Truyền thông nhanh</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
-        <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h3m2 0h3m-8 3h3"/></svg></div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật lịch trình</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
-        <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-2a6 6 0 0 1 12 0v2H3Zm12-5a5 5 0 0 1 6 5"/></svg></div><div class="menu-info"><h3>Dữ liệu Dân cư V2</h3><p>Quản lý dân cư</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
-        <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1v2Z"/></svg></div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Bảo mật dữ liệu</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5 18.5 5v14L5 13.5H3v-3h2Z"/><path d="M7 14 9 20h3l-2-5M20 9a4 4 0 0 1 0 6"/></svg></div><div class="menu-info"><h3>Đăng thông báo</h3><p>Thông tin kịp thời</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('tasks')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 9h8M8 13h8m-8 4h5"/></svg></div><div class="menu-info"><h3>Điều hành việc</h3><p>Quản lý công việc</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="12" cy="14.5" r="2.2"/></svg></div><div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Quản lý tài chính</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('pccc')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10Z"/><path d="m9 12 2 2 4-4"/></svg></div><div class="menu-info"><h3>PCCC & An toàn</h3><p>An toàn cộng đồng</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('comms')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 18 5v14L4 13.5H2v-3h2Z"/><path d="M6 14 8 20h3l-2-5M20 9l2-2m-2 10 2 2"/></svg></div><div class="menu-info"><h3>Soạn tin Loa/Zalo</h3><p>Truyền thông nhanh</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-11 4h3m-3 3h6"/></svg></div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật lịch trình</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 21v-2a6 6 0 0 1 12 0v2H3Zm12-5a5 5 0 0 1 6 5"/></svg></div><div class="menu-info"><h3>Dữ liệu Dân cư V2</h3><p>Quản lý dân cư</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
+        <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v5m0 8v5M3 12h5m8 0h5M5.6 5.6l3.5 3.5m5.8 5.8 3.5 3.5m0-12.8-3.5 3.5m-5.8 5.8-3.5 3.5"/><circle cx="12" cy="12" r="4"/></svg></div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Bảo mật dữ liệu</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
       </div>
       <div class="section-header">
         <h3>Công việc đang theo dõi</h3>
