@@ -7,10 +7,18 @@ const migrations = [
   "20261212_announcement_push_events.sql",
   "20261213_web_push_worker_rpc.sql",
   "20261214_push_rate_limits.sql",
-  "20261210_secure_rls_admin_uid.sql",
-  "20261216_feedback_resolution_push.sql",
-  "20261215_feedback_edge_only.sql",
+  "20261215000000_secure_rls_admin_uid.sql",
+  "20261216000000_feedback_resolution_push.sql",
+  "20261217000000_feedback_edge_only.sql",
 ];
+
+const versions = migrations.map((file) => file.match(/^([0-9]+)_/)?.[1]);
+if (versions.some((version) => !version) || new Set(versions).size !== versions.length) {
+  throw new Error("SQL migration versions must be present and unique");
+}
+if (versions.some((version, index) => index > 0 && BigInt(version) <= BigInt(versions[index - 1]))) {
+  throw new Error("SQL migrations are not listed in strictly increasing version order");
+}
 
 const root = "supabase/migrations";
 for (const file of migrations) {
@@ -23,9 +31,9 @@ const feedbackRpc = read("20261211_feedback_push_atomic_rpc.sql");
 const announcement = read("20261212_announcement_push_events.sql");
 const worker = read("20261213_web_push_worker_rpc.sql");
 const rate = read("20261214_push_rate_limits.sql");
-const rls = read("20261210_secure_rls_admin_uid.sql");
-const resolution = read("20261216_feedback_resolution_push.sql");
-const edgeOnly = read("20261215_feedback_edge_only.sql");
+const rls = read("20261215000000_secure_rls_admin_uid.sql");
+const resolution = read("20261216000000_feedback_resolution_push.sql");
+const edgeOnly = read("20261217000000_feedback_edge_only.sql");
 
 function requireText(source, pattern, label) {
   if (!pattern.test(source)) throw new Error(`SQL static check failed: ${label}`);
