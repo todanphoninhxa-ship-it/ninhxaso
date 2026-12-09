@@ -7,7 +7,7 @@ alter table public.push_outbox
   add column if not exists next_attempt_at timestamptz not null default now();
 
 create or replace function public.nx_claim_push_outbox(p_limit integer default 20)
-returns table(id bigint, event_type text, feedback_id uuid)
+returns table(id bigint, event_type text, feedback_id uuid, announcement_id uuid)
 language plpgsql
 security definer
 set search_path = ''
@@ -34,9 +34,9 @@ begin
     set locked_at = now(), attempts = o.attempts + 1
     from candidates c
     where o.id = c.id
-    returning o.id, o.event_type, o.feedback_id
+    returning o.id, o.event_type, o.feedback_id, o.announcement_id
   )
-  select c.id, c.event_type, c.feedback_id from claimed c;
+  select c.id, c.event_type, c.feedback_id, c.announcement_id from claimed c;
 end;
 $function$;
 
