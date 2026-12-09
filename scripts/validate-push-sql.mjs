@@ -112,7 +112,7 @@ requireText(deliveryLedger, /on conflict \(event_id, subscription_id\) do nothin
 requireText(deliveryLedger, /p_lease_token uuid[\s\S]*?p_delivery_id bigint/i, "delivery ledger updates require an event lease");
 requireText(dispatcher, /nx_snapshot_push_recipients/i, "dispatcher persists the recipient snapshot");
 requireText(dispatcher, /push_outbox_deliveries/i, "dispatcher consults the per-recipient delivery ledger");
-requireText(dispatcher, /status: "delivered"/i, "successful recipient delivery is recorded");
+requireText(dispatcher, /recordDelivery\(supabase, job, delivery\.id, "delivered"/i, "successful recipient delivery is recorded");
 requireText(dispatcher, /nx_record_push_delivery/i, "recipient state changes use the lease-checked RPC");
 requireText(dispatcher, /p_lease_token:\s*job\.lease_token/i, "dispatcher supplies lease token for renewal and completion");
 requireText(dispatcher, /nx_renew_push_outbox/i, "dispatcher renews long-running job leases");
