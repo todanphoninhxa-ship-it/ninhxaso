@@ -113,6 +113,55 @@
     .admin-intro .admin-email { margin-top:8px; font-size:11px; font-weight:500; color:#fff; }
     @media (min-width:560px) { .hero-image { min-height:230px; } .menu-card { min-height:84px; } }
 
+  
+    /* Rebuild visual hierarchy to match the approved two-screen reference */
+    .container{max-width:520px;padding:12px 12px 24px}
+    header{min-height:68px;padding:10px 13px;background:linear-gradient(120deg,#063B91,#0877D9)}
+    .logo-badge{width:48px;height:48px;border-radius:50%;border:2px solid #F4C85A;background:#0A3F94;color:#FFD86D;font-size:19px}
+    .brand-text h1{font-size:18px;color:#fff;font-weight:850}.brand-text span{color:#E6F2FF;font-size:11px}
+    .mode-switch{padding:3px;border:1px solid rgba(255,255,255,.25)}.mode-btn{font-size:10.5px;padding:6px 8px}.mode-btn.active{background:#F8D36B;color:#083B83}
+    .hero-panel{overflow:visible;background:transparent;border:0;border-radius:0;margin-bottom:14px;box-shadow:none}
+    .hero-slogan{position:relative;z-index:2;margin:0 10px -8px;padding:12px 8px 16px;text-align:center;border:2px solid #F4C85A;border-radius:24px;background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);box-shadow:0 5px 13px rgba(0,49,125,.2)}
+    .hero-slogan p{color:#FFE27A;font-size:clamp(11px,3.1vw,15px);line-height:1.4;font-weight:900;letter-spacing:.1px}
+    .hero-slogan span{display:inline-block;margin-top:7px;padding:5px 17px;border-radius:30px;color:#123568;background:linear-gradient(90deg,#F8D46D,#FFE9A5,#F8D46D);font-size:10px;font-weight:900}
+    .hero-image{min-height:190px;border-radius:0;padding:0;background:linear-gradient(180deg,#80C7F8,#D8EDFF 50%,#C49A55);position:relative;overflow:hidden}
+    .hero-image::before{content:"";position:absolute;left:8%;right:8%;bottom:16%;height:38%;border-top:5px solid rgba(255,255,255,.7);background:linear-gradient(#F4E6C9,#B97842);clip-path:polygon(0 28%,12% 16%,22% 18%,30% 0,70% 0,78% 18%,88% 16%,100% 28%,96% 100%,4% 100%);opacity:.55}
+    .hero-image::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,44,102,.22),transparent 55%)}
+    .hero-image-label{display:none}
+    .welcome-card{display:flex;align-items:center;gap:11px;margin:0 10px;padding:13px;border:1px solid #C9DDF8;border-radius:0 0 18px 18px;background:#fff;box-shadow:0 4px 12px rgba(31,87,158,.12)}
+    .welcome-symbol{flex:0 0 46px;width:46px;height:46px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#1685F5,#0754B8);border-radius:14px;font-size:25px}
+    .welcome-card h2{color:#0B3D8B;font-size:14px;margin-bottom:3px}.welcome-card p{color:#315987;font-size:11px;line-height:1.4}
+    #citizenArea>#tab-home>.grid-menu{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+    #citizenArea .menu-card{min-width:0;min-height:132px;padding:10px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;border:1px solid #D5E4FA;border-radius:19px;background:linear-gradient(#fff,#F7FAFF);box-shadow:0 4px 10px rgba(31,83,150,.1)}
+    #citizenArea .menu-icon{width:53px;height:53px;flex:0 0 53px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#39A6FF,#0873D8);font-size:26px}
+    #citizenArea .menu-card:nth-child(2) .menu-icon{background:linear-gradient(145deg,#FFC04C,#F07816)}
+    #citizenArea .menu-card:nth-child(3) .menu-icon{background:linear-gradient(145deg,#45D98B,#13A85B)}
+    #citizenArea .menu-card:nth-child(4) .menu-icon{background:linear-gradient(145deg,#B97BFA,#7843D8)}
+    #citizenArea .menu-card:nth-child(5) .menu-icon{background:linear-gradient(145deg,#37DDE1,#05A7B8)}
+    #citizenArea .menu-card:nth-child(6) .menu-icon{background:linear-gradient(145deg,#47B7FF,#1674D5)}
+    #citizenArea .menu-info{width:100%}#citizenArea .menu-info h3{color:#0C3474;font-size:11.5px;line-height:1.25;margin-bottom:3px}
+    #citizenArea .menu-info p{color:#315987;font-size:9.5px;line-height:1.25}
+    .admin-hero{position:relative;overflow:hidden;padding:25px 12px 22px;margin:0 -12px 0;text-align:center;color:#fff;background:linear-gradient(145deg,#06347F,#0758B8 72%,#087DDA);border-radius:0 0 29px 29px}
+    .admin-hero-kicker{color:#D9EAFE;font-size:9px;font-weight:800;letter-spacing:1.2px;margin-bottom:8px}
+    .admin-hero h2{font-size:23px;line-height:1.25;font-weight:900;letter-spacing:.3px;color:#fff}.admin-hero p{margin-top:5px;color:#E8F3FF;font-size:12px}
+    .admin-profile-card{display:flex;align-items:center;gap:12px;margin:-1px 0 13px;padding:13px;border:2px solid #F0D17A;border-radius:18px;background:linear-gradient(105deg,#FFF7D9,#fff 70%);box-shadow:0 4px 12px rgba(29,74,138,.1)}
+    .admin-profile-icon{flex:0 0 52px;width:52px;height:52px;display:grid;place-items:center;border-radius:15px;background:#FFE8A6;color:#0755B2;font-size:28px}
+    .admin-profile-copy h3{color:#0B3B83;font-size:14px;font-weight:900}.admin-profile-copy p{color:#294B79;font-size:10.5px;font-style:italic;margin:3px 0 7px}
+    .admin-status{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:4px 10px;color:#fff;background:#16A34A;font-size:10px;font-weight:800}.admin-status-dot{width:7px;height:7px;border-radius:50%;background:#fff}
+    #adminArea .stats-grid{gap:7px;margin:0 0 12px}#adminArea .stat-box{padding:9px 10px;border-radius:12px;background:#fff}
+    .admin-feature-bar{display:flex;align-items:center;gap:9px;padding:11px 13px;margin:12px 0 10px;border-radius:13px;color:#fff;background:linear-gradient(100deg,#063783,#087BDB);font-size:13px;font-weight:900}
+    .admin-feature-bar span{font-size:19px;color:#FFE17A}
+    #adminArea .admin-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:13px}
+    #adminArea .menu-card{min-width:0;min-height:76px;padding:9px 8px;display:flex;flex-direction:row;align-items:center;gap:8px;border:1px solid #D5E3FA;border-radius:15px;background:linear-gradient(#fff,#F7FAFF);box-shadow:0 3px 8px rgba(31,83,150,.09)}
+    #adminArea .menu-icon{width:41px;height:41px;flex:0 0 41px;display:grid;place-items:center;border-radius:12px;background:#EAF3FF;color:#0872D6;font-size:22px}
+    #adminArea .menu-info{flex:1;min-width:0}#adminArea .menu-info h3{color:#0C3474;font-size:10.8px;line-height:1.25}
+    #adminArea .menu-info p{color:#315987;font-size:9px;line-height:1.25}
+    .admin-footer-ribbon{display:flex;flex-direction:column;align-items:center;gap:2px;padding:13px 10px;margin:8px -4px 14px;border-radius:17px;color:#fff;text-align:center;background:linear-gradient(120deg,#06337C,#075CB5);border-top:3px solid #F0CA65}
+    .admin-footer-ribbon strong{color:#FFE28A;font-family:Georgia,serif;font-size:21px;font-style:italic}.admin-footer-ribbon span{font-family:Georgia,serif;font-size:12px;font-style:italic}
+    .bottom-nav{height:66px;background:linear-gradient(110deg,#062E75,#0752A9 55%,#06347E);border-top:2px solid #E5BD58;box-shadow:0 -5px 16px rgba(0,35,91,.18)}
+    .nav-item{color:#EAF3FF;font-size:10px}.nav-item.active{color:#FFE08A}.nav-item span.icon{font-size:20px}
+    @media(max-width:360px){#citizenArea>#tab-home>.grid-menu{gap:6px}#citizenArea .menu-card{min-height:120px;padding:8px 3px}#citizenArea .menu-icon{width:47px;height:47px;flex-basis:47px;font-size:23px}#adminArea .menu-card{padding:7px 5px;gap:5px}#adminArea .menu-icon{width:35px;height:35px;flex-basis:35px;font-size:19px}}
+
   </style>
 </head>
 <body>
@@ -135,18 +184,16 @@
     <div id="citizenArea">
       <section id="tab-home" class="tab-page active">
         <section class="hero-panel" aria-label="Giới thiệu NINH XÁ SỐ">
-          <div class="hero-image" role="img" aria-label="Vị trí ảnh Đình Ninh Xá đã được anh duyệt; sẽ bổ sung đúng tệp ảnh gốc trước khi phát hành">
-            <span class="hero-image-label">ĐÌNH NINH XÁ • NÉT ĐẸP VĂN HÓA QUÊ HƯƠNG</span>
+          <div class="hero-slogan">
+            <p>DÂN CHỦ TRONG ĐIỀU HÀNH<br>SỐ HÓA TRONG QUẢN LÝ<br>MINH BẠCH TRONG THU CHI<br>NHÂN DÂN ĐƯỢC THỤ HƯỞNG</p>
+            <span>TỔ DÂN PHỐ NINH XÁ</span>
           </div>
-          <div class="hero-copy">
-            <h2>NINH XÁ SỐ – Kết nối cộng đồng</h2>
-            <p>Cổng thông tin điều hành, công khai minh bạch và tiếp nhận ý kiến nhân dân Tổ dân phố Ninh Xá.</p>
-            <div class="values-line" aria-label="Thông điệp hoạt động">
-              <span>DÂN CHỦ TRONG ĐIỀU HÀNH</span>
-              <span>SỐ HÓA TRONG QUẢN LÝ</span>
-              <span>MINH BẠCH TRONG THU CHI</span>
-              <span>NHÂN DÂN ĐƯỢC THỤ HƯỞNG</span>
-            </div>
+          <div class="hero-image" role="img" aria-label="Vị trí chờ tích hợp ảnh Đình Ninh Xá chính xác đã được duyệt">
+            <span class="hero-image-label">ĐÌNH NINH XÁ</span>
+          </div>
+          <div class="welcome-card">
+            <div class="welcome-symbol" aria-hidden="true">🤝</div>
+            <div><h2>Xin kính chào bà con nhân dân!</h2><p>Kết nối thông tin – Chung tay xây dựng Tổ dân phố văn minh.</p></div>
           </div>
         </section>
         <div class="grid-menu">
@@ -194,10 +241,18 @@
     </div>
 
     <div id="adminArea" style="display:none;">
-      <div class="admin-intro">
-        <h2>Chế độ Điều hành Tổ dân phố</h2>
-        <p>DÂN CHỦ TRONG ĐIỀU HÀNH • SỐ HÓA TRONG QUẢN LÝ • MINH BẠCH TRONG THU CHI • NHÂN DÂN ĐƯỢC THỤ HƯỞNG</p>
-        <div class="admin-email" id="adminEmailLabel">Đã xác thực máy chủ Supabase</div>
+      <div class="admin-hero">
+        <div class="admin-hero-kicker">NINH XÁ SỐ • QUẢN TRỊ CỘNG ĐỒNG</div>
+        <h2>▥ BẢNG ĐIỀU HÀNH</h2>
+        <p>Công cụ quản lý và điều hành Tổ dân phố</p>
+      </div>
+      <div class="admin-profile-card">
+        <div class="admin-profile-icon">👥</div>
+        <div class="admin-profile-copy">
+          <h3>TỔ DÂN PHỐ NINH XÁ</h3>
+          <p>Dân chủ trong điều hành – Số hóa trong quản lý</p>
+          <div class="admin-status"><span class="admin-status-dot"></span><span id="adminEmailLabel">Khu vực quản trị</span></div>
+        </div>
       </div>
       <div class="stats-grid">
         <div class="stat-box"><span>📋 Nhiệm vụ</span><strong id="statTasks">0</strong></div>
