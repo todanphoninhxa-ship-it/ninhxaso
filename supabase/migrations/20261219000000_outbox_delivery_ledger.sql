@@ -161,6 +161,81 @@ begin
 end;
 $function$;
 
+
+-- Once recipient snapshots exist, success cannot be declared while any device remains pending.
+create or replace function public.nx_complete_push_outbox(
+  p_id bigint,
+  p_lease_token uuid,
+  p_success boolean,
+  p_error text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_snapshot_at timestamptz;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'service_role required';
+  end if;
+  if p_id is null or p_lease_token is null or p_success is null then
+    raise exception 'Outbox id, lease token and result are required';
+  end if;
+
+  select recipients_snapshotted_at into v_snapshot_at
+  from public.push_outbox
+  where id = p_id
+    and lease_token = p_lease_token
+    and processed_at is null
+    and dead_lettered_at is null
+    and locked_at >= now() - interval '15 minutes'
+  for update;
+
+  if not found then
+    raise exception 'Outbox lease is missing, expired, or no longer owned by this worker';
+  end if;
+
+  if p_success is true then
+    if v_snapshot_at is null then
+      raise exception 'Cannot complete before recipient snapshot is recorded';
+    end if;
+    if exists (
+      select 1 from public.push_outbox_deliveries
+      where event_id = p_id and status = 'pending'
+    ) then
+      raise exception 'Cannot complete while recipient deliveries remain pending';
+    end if;
+  end if;
+
+  update public.push_outbox
+  set processed_at = case when p_success then now() else null end,
+      locked_at = null,
+      lease_token = null,
+      next_attempt_at = case
+        when p_success then now()
+        else now() + make_interval(secs =>
+          least(3600, (30 * power(2, greatest(attempts - 1, 0)))::integer)
+        )
+      end,
+      last_error = case
+        when p_success then null
+        else left(coalesce(p_error, 'Delivery failed'), 500)
+      end,
+      dead_lettered_at = case
+        when p_success then null
+        when attempts >= 12 then now()
+        else null
+      end
+  where id = p_id and lease_token = p_lease_token;
+
+  if not found then
+    raise exception 'Outbox completion lost its lease';
+  end if;
+end;
+$function$;
+
 revoke all on function public.nx_snapshot_push_recipients(bigint, uuid, uuid[])
   from public, anon, authenticated;
 revoke all on function public.nx_record_push_delivery(bigint, uuid, bigint, text, text, boolean)
