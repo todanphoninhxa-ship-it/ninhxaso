@@ -184,305 +184,123 @@
   <script>
     const SUPABASE_URL = 'https://supabase.co';
     const SUPABASE_KEY = 'sb_publishable_XVBtbjw1ChnDAeyWK4WRbw_02JxecoF';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let sb = null;
+    let state = { news: [], feedbacks: [], tasks: [], info: { financeSummary: '', eventsInfo: '', contactsInfo: '', pcccInfo: '' }, user: null };
 
-    let state = {
-      news: [], feedbacks: [], tasks: [],
-      info: { financeSummary: '', eventsInfo: '', contactsInfo: '', pcccInfo: '' },
-      user: null
-    };
-
-    function esc(str) {
-      if (typeof str !== 'string') return '';
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
+    function esc(s) { return typeof s === 'string' ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') : ''; }
 
     async function syncAllData() {
       const bar = document.getElementById('syncBar');
       try {
+        if (!window.supabase) throw new Error('Chưa tải được thư viện máy chủ');
+        if (!sb) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
         const [nRes, fRes, iRes] = await Promise.all([
           sb.from('announcements').select('*').order('created_at', { ascending: false }),
           sb.from('feedbacks').select('*').order('created_at', { ascending: false }),
           sb.from('public_info').select('*')
         ]);
-        if (nRes.data) state.news = nRes.data;
-        if (fRes.data) state.feedbacks = fRes.data;
-        if (iRes.data) iRes.data.forEach(row => { state.info[row.key] = row.content; });
-
+        if (nRes.error) throw nRes.error;
+        state.news = nRes.data || [];
+        state.feedbacks = fRes.data || [];
+        (iRes.data || []).forEach(r => { state.info[r.key] = r.content; });
         if (state.user) {
           const tRes = await sb.from('tasks').select('*').order('created_at', { ascending: false });
-          if (tRes.data) state.tasks = tRes.data;
+          state.tasks = tRes.data || [];
         }
         bar.className = 'sync-bar';
         bar.textContent = '🟢 Đã đồng bộ dữ liệu trực tuyến TDP Ninh Xá';
       } catch (e) {
         bar.className = 'sync-bar offline';
-        bar.textContent = '🟡 Đang xem dữ liệu lưu tạm trên máy (Kiểm tra mạng)';
+        bar.textContent = '🔴 Lỗi kết nối: ' + (e.message || 'Kiểm tra mạng');
       }
       renderAll();
     }
 
     function renderAll() {
-      const renderNewsItem = (item) => `
-        <div class="card">
-          <span class="badge">${esc(item.category)}</span>
-          <div class="card-title">${esc(item.title)}</div>
-          <div class="card-meta">${new Date(item.created_at).toLocaleDateString('vi-VN')}</div>
-          <div class="card-body">${esc(item.content)}</div>
-        </div>`;
-
-      document.getElementById('homeNewsList').innerHTML = state.news.slice(0, 2).map(renderNewsItem).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
-      document.getElementById('allNewsList').innerHTML = state.news.map(renderNewsItem).join('') || '<p class="card-meta">Chưa có thông báo.</p>';
-
-      document.getElementById('feedbackList').innerHTML = state.feedbacks.map(fb => `
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;">
-            <span class="badge warning">${esc(fb.type)}</span>
-            <span class="badge ${fb.status === 'Đã xử lý' ? 'success' : ''}">${esc(fb.status)}</span>
-          </div>
-          <div class="card-title">${esc(fb.author)}</div>
-          <div class="card-meta">${new Date(fb.created_at).toLocaleDateString('vi-VN')}</div>
-          <div class="card-body">${esc(fb.content)}</div>
-          ${state.user && fb.status !== 'Đã xử lý' ? `<div style="margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="markFeedbackDone('${fb.id}')">Đánh dấu đã xử lý</button></div>` : ''}
-        </div>`).join('') || '<p class="card-meta">Chưa có phản ánh nào.</p>';
-
-      document.getElementById('adminTaskList').innerHTML = state.tasks.map(t => `
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;">
-            <span class="badge">${esc(t.status)}</span>
-            <span class="card-meta">Hạn: ${esc(t.deadline)}</span>
-          </div>
-          <div class="card-title">${esc(t.title)}</div>
-          <div class="card-meta">Phụ trách: ${esc(t.assignee)}</div>
-          <div style="margin-top:8px;display:flex;gap:6px;">
-            <button class="btn btn-outline btn-sm" onclick="cycleTaskStatus('${t.id}','${esc(t.status)}')">Đổi trạng thái</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">Xóa</button>
-          </div>
-        </div>`).join('');
-
-      document.getElementById('statTasks').textContent = String(state.tasks.length).padStart(2, '0');
-      document.getElementById('statFeedback').textContent = String(state.feedbacks.filter(f => f.status !== 'Đã xử lý').length).padStart(2, '0');
-      document.getElementById('statNews').textContent = String(state.news.length).padStart(2, '0');
+      const card = (i) => `<div class="card"><span class="badge">${esc(i.category)}</span><div class="card-title">${esc(i.title)}</div><div class="card-meta">${new Date(i.created_at).toLocaleDateString('vi-VN')}</div><div class="card-body">${esc(i.content)}</div></div>`;
+      document.getElementById('homeNewsList').innerHTML = state.news.slice(0,2).map(card).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
+      document.getElementById('allNewsList').innerHTML = state.news.map(card).join('') || '<p class="card-meta">Chưa có thông báo.</p>';
+      document.getElementById('feedbackList').innerHTML = state.feedbacks.map(f => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge warning">${esc(f.type)}</span><span class="badge ${f.status==='Đã xử lý'?'success':''}">${esc(f.status)}</span></div><div class="card-title">${esc(f.author)}</div><div class="card-meta">${new Date(f.created_at).toLocaleDateString('vi-VN')}</div><div class="card-body">${esc(f.content)}</div>${state.user && f.status!=='Đã xử lý'?`<button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="markFeedbackDone('${f.id}')">Đánh dấu đã xử lý</button>`:''}</div>`).join('') || '<p class="card-meta">Chưa có phản ánh nào.</p>';
+      document.getElementById('adminTaskList').innerHTML = state.tasks.map(t => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge">${esc(t.status)}</span><span class="card-meta">Hạn: ${esc(t.deadline)}</span></div><div class="card-title">${esc(t.title)}</div><div class="card-meta">Phụ trách: ${esc(t.assignee)}</div><div style="margin-top:8px;display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="cycleTaskStatus('${t.id}','${esc(t.status)}')">Đổi trạng thái</button><button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">Xóa</button></div></div>`).join('');
+      document.getElementById('statTasks').textContent = String(state.tasks.length).padStart(2,'0');
+      document.getElementById('statFeedback').textContent = String(state.feedbacks.filter(f=>f.status!=='Đã xử lý').length).padStart(2,'0');
+      document.getElementById('statNews').textContent = String(state.news.length).padStart(2,'0');
       document.getElementById('citizenName').value = localStorage.getItem('nx_citizen_name') || '';
       document.getElementById('citizenXom').value = localStorage.getItem('nx_citizen_xom') || '';
     }
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-page').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-      document.getElementById('tab-' + tabName).classList.add('active');
-      const navBtn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
-      if (navBtn) navBtn.classList.add('active');
+    function switchTab(t) {
+      document.querySelectorAll('.tab-page,.nav-item').forEach(e=>e.classList.remove('active'));
+      document.getElementById('tab-'+t).classList.add('active');
+      const b = document.querySelector(`.nav-item[data-tab="${t}"]`); if(b) b.classList.add('active');
     }
-
-    function switchRole(role) {
-      if (role === 'citizen') {
-        document.getElementById('citizenArea').style.display = 'block';
-        document.getElementById('adminArea').style.display = 'none';
-        document.getElementById('bottomNav').style.display = 'flex';
-        document.getElementById('btnModeCitizen').classList.add('active');
-        document.getElementById('btnModeAdmin').classList.remove('active');
-      } else if (role === 'admin' && state.user) {
-        document.getElementById('citizenArea').style.display = 'none';
-        document.getElementById('adminArea').style.display = 'block';
-        document.getElementById('bottomNav').style.display = 'none';
-        document.getElementById('btnModeCitizen').classList.remove('active');
-        document.getElementById('btnModeAdmin').classList.add('active');
-        document.getElementById('adminEmailLabel').textContent = 'Tài khoản: ' + state.user.email;
-        syncAllData();
-      }
+    function switchRole(r) {
+      const isA = r==='admin' && state.user;
+      document.getElementById('citizenArea').style.display = isA?'none':'block';
+      document.getElementById('adminArea').style.display = isA?'block':'none';
+      document.getElementById('bottomNav').style.display = isA?'none':'flex';
+      document.getElementById('btnModeCitizen').classList.toggle('active', !isA);
+      document.getElementById('btnModeAdmin').classList.toggle('active', isA);
+      if(isA) { document.getElementById('adminEmailLabel').textContent='Tài khoản: '+state.user.email; syncAllData(); }
     }
-
-    async function requestAdminAccess() {
-      if (state.user) { switchRole('admin'); return; }
-      openModal('Đăng nhập Ban điều hành', `
-        <div class="form-group"><label>Email quản trị</label><input type="email" id="adminEmail" class="form-control" placeholder="todanphoninhxa@gmail.com" /></div>
-        <div class="form-group"><label>Mật khẩu</label><input type="password" id="adminPass" class="form-control" placeholder="••••••••" /></div>
-        <button class="btn btn-primary btn-block" onclick="handleAdminLogin()">Đăng nhập hệ thống</button>
-      `);
+    function requestAdminAccess() {
+      if(state.user) return switchRole('admin');
+      openModal('Đăng nhập Ban điều hành', `<div class="form-group"><label>Email</label><input type="email" id="adminEmail" class="form-control"/></div><div class="form-group"><label>Mật khẩu</label><input type="password" id="adminPass" class="form-control"/></div><button class="btn btn-primary btn-block" onclick="handleAdminLogin()">Đăng nhập</button>`);
     }
-
     async function handleAdminLogin() {
-      const email = document.getElementById('adminEmail').value.trim();
-      const password = document.getElementById('adminPass').value;
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) return alert('Đăng nhập thất bại: ' + error.message);
-      state.user = data.user;
-      closeModal();
-      switchRole('admin');
+      const { data, error } = await sb.auth.signInWithPassword({ email: document.getElementById('adminEmail').value.trim(), password: document.getElementById('adminPass').value });
+      if(error) return alert('Lỗi: '+error.message);
+      state.user = data.user; closeModal(); switchRole('admin');
     }
-
-    async function handleAdminLogout() {
-      await sb.auth.signOut();
-      state.user = null;
-      state.tasks = [];
-      closeModal();
-      switchRole('citizen');
-      renderAll();
+    async function handleAdminLogout() { await sb.auth.signOut(); state.user=null; state.tasks=[]; closeModal(); switchRole('citizen'); renderAll(); }
+    async function logAudit(action, detail='') { if(state.user) await sb.from('audit_logs').insert([{ actor_email: state.user.email, action, detail }]); }
+    function saveCitizenPref() { localStorage.setItem('nx_citizen_name', document.getElementById('citizenName').value.trim()); localStorage.setItem('nx_citizen_xom', document.getElementById('citizenXom').value); alert('Đã lưu!'); }
+    function openFeedbackModal(dt='Phản ánh sự cố') {
+      const n = localStorage.getItem('nx_citizen_name')||'', x = localStorage.getItem('nx_citizen_xom')||'';
+      openModal('Gửi Phản ánh / Góp ý', `<div class="form-group"><label>Loại</label><select id="fbType" class="form-control"><option ${dt==='Phản ánh sự cố'?'selected':''}>Phản ánh sự cố</option><option ${dt==='Góp ý cộng đồng'?'selected':''}>Góp ý cộng đồng</option><option>Vệ sinh môi trường</option><option>An ninh trật tự</option></select></div><div class="form-group"><label>Người gửi</label><input id="fbAuthor" class="form-control" value="${esc(n||(x?'Cư dân '+x:'Người dân Ninh Xá'))}"/></div><div class="form-group"><label>Nội dung *</label><textarea id="fbContent" class="form-control"></textarea></div><button class="btn btn-primary btn-block" onclick="submitFeedback()">Gửi tới Ban điều hành</button>`);
     }
-
-    async function logAudit(action, detail = '') {
-      if (!state.user) return;
-      await sb.from('audit_logs').insert([{ actor_email: state.user.email, action, detail }]);
-    }
-
-    function saveCitizenPref() {
-      localStorage.setItem('nx_citizen_name', document.getElementById('citizenName').value.trim());
-      localStorage.setItem('nx_citizen_xom', document.getElementById('citizenXom').value);
-      alert('Đã lưu tùy chọn hiển thị trên thiết bị.');
-    }
-
-    function openFeedbackModal(defaultType = 'Phản ánh sự cố') {
-      const savedName = localStorage.getItem('nx_citizen_name') || '';
-      const savedXom = localStorage.getItem('nx_citizen_xom') || '';
-      openModal('Gửi Phản ánh / Góp ý', `
-        <div class="form-group"><label>Phân loại</label>
-          <select id="fbType" class="form-control">
-            <option ${defaultType === 'Phản ánh sự cố' ? 'selected' : ''}>Phản ánh sự cố</option>
-            <option ${defaultType === 'Góp ý cộng đồng' ? 'selected' : ''}>Góp ý cộng đồng</option>
-            <option>Vệ sinh môi trường</option><option>An ninh trật tự</option>
-          </select>
-        </div>
-        <div class="form-group"><label>Người gửi</label><input id="fbAuthor" class="form-control" value="${esc(savedName || (savedXom ? 'Cư dân ' + savedXom : 'Người dân Ninh Xá'))}" /></div>
-        <div class="form-group"><label>Nội dung chi tiết (tối thiểu 5 ký tự) *</label><textarea id="fbContent" class="form-control"></textarea></div>
-        <button class="btn btn-primary btn-block" onclick="submitFeedback()">Gửi tới Ban điều hành</button>
-      `);
-    }
-
     async function submitFeedback() {
-      const content = document.getElementById('fbContent').value.trim();
-      if (content.length < 5) return alert('Nội dung phản ánh cần tối thiểu 5 ký tự.');
-      const { error } = await sb.from('feedbacks').insert([{
-        type: document.getElementById('fbType').value,
-        author: document.getElementById('fbAuthor').value.trim() || 'Người dân Ninh Xá',
-        content
-      }]);
-      if (error) return alert('Lỗi gửi phản ánh: ' + error.message);
-      closeModal();
-      switchTab('feedback');
-      await syncAllData();
-      alert('Đã gửi phản ánh thành công tới Ban điều hành!');
+      const c = document.getElementById('fbContent').value.trim(); if(c.length<5) return alert('Tối thiểu 5 ký tự.');
+      const { error } = await sb.from('feedbacks').insert([{ type: document.getElementById('fbType').value, author: document.getElementById('fbAuthor').value.trim()||'Người dân Ninh Xá', content: c }]);
+      if(error) return alert(error.message); closeModal(); switchTab('feedback'); await syncAllData(); alert('Đã gửi thành công!');
     }
-
-    async function markFeedbackDone(id) {
-      const { error } = await sb.from('feedbacks').update({ status: 'Đã xử lý' }).eq('id', id);
-      if (error) return alert(error.message);
-      await logAudit('XU_LY_PHAN_ANH', id);
-      syncAllData();
+    async function markFeedbackDone(id) { await sb.from('feedbacks').update({ status:'Đã xử lý' }).eq('id', id); await logAudit('XU_LY_PHAN_ANH', id); syncAllData(); }
+    function openDetailModal(t) {
+      const m = { finance:['Công khai Tài chính','financeSummary'], events:['Lịch Hoạt động','eventsInfo'], contacts:['Danh bạ BĐH','contactsInfo'] };
+      openModal(m[t][0], `<div class="card-body">${esc(state.info[m[t][1]]||'Đang cập nhật...')}</div>`);
     }
-
-    function openDetailModal(type) {
-      const titles = { finance: 'Công khai Tài chính & Quỹ', events: 'Lịch Hoạt động & Sự kiện', contacts: 'Danh bạ Ban điều hành & Khẩn cấp' };
-      const keys = { finance: 'financeSummary', events: 'eventsInfo', contacts: 'contactsInfo' };
-      openModal(titles[type], `<div class="card-body">${esc(state.info[keys[type]] || 'Đang cập nhật...')}</div>`);
+    function openAdminModal(m) {
+      if(m==='news') openModal('Đăng Thông báo', `<div class="form-group"><label>Mục</label><select id="newsCat" class="form-control"><option>Thông báo</option><option>Lịch họp</option><option>Vệ sinh môi trường</option><option>An ninh trật tự</option></select></div><div class="form-group"><label>Tiêu đề *</label><input id="newsTitle" class="form-control"/></div><div class="form-group"><label>Nội dung *</label><textarea id="newsBody" class="form-control"></textarea></div><button class="btn btn-primary btn-block" onclick="addNews()">Đăng ngay</button>`);
+      else if(m==='tasks') openModal('Thêm Việc', `<div class="form-group"><label>Tên việc *</label><input id="taskTitle" class="form-control"/></div><div class="form-group"><label>Phụ trách</label><input id="taskAssignee" class="form-control" value="Ban điều hành TDP"/></div><div class="form-group"><label>Hạn</label><input id="taskDeadline" class="form-control" placeholder="DD/MM/YYYY"/></div><button class="btn btn-primary btn-block" onclick="addTask()">Lưu</button>`);
+      else if(['finance','pccc','events'].includes(m)) { const k={finance:'financeSummary',pccc:'pcccInfo',events:'eventsInfo'}[m]; openModal('Cập nhật thông tin', `<textarea id="infoEditInput" class="form-control" style="min-height:140px;">${esc(state.info[k]||'')}</textarea><button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="savePublicInfo('${k}')">Lưu</button>`); }
+      else if(m==='comms') openModal('Soạn tin Loa/Zalo', `<div class="form-group"><label>Chủ đề</label><input id="commsTopic" class="form-control"/></div><div class="form-group"><label>Thời gian/Địa điểm</label><input id="commsTime" class="form-control"/></div><button class="btn btn-outline btn-block" onclick="genComms()">Tạo mẫu</button><textarea id="commsOut" class="form-control" style="margin-top:8px;min-height:120px;"></textarea><button class="btn btn-primary btn-block" style="margin-top:8px;" onclick="navigator.clipboard.writeText(document.getElementById('commsOut').value);alert('Đã chép!');">Sao chép</button>`);
+      else if(m==='v2notice') openModal('Dữ liệu Dân cư V2', `<div class="notice-box">V1 không lưu số CCCD hay hồ sơ hộ gia đình. Dữ liệu dân cư quản lý tại V2 độc lập.</div>`);
+      else if(m==='backup') openModal('Sao lưu & Thoát', `<button class="btn btn-primary btn-block" style="margin-bottom:10px;" onclick="exportBackupJSON()">⬇️ Xuất JSON</button><button class="btn btn-danger btn-block" onclick="handleAdminLogout()">Đăng xuất Admin</button>`);
     }
-
-    function openAdminModal(mod) {
-      if (mod === 'news') {
-        openModal('Đăng Thông báo mới', `
-          <div class="form-group"><label>Chuyên mục</label><select id="newsCat" class="form-control"><option>Thông báo</option><option>Lịch họp</option><option>Vệ sinh môi trường</option><option>An ninh trật tự</option></select></div>
-          <div class="form-group"><label>Tiêu đề *</label><input id="newsTitle" class="form-control" /></div>
-          <div class="form-group"><label>Nội dung *</label><textarea id="newsBody" class="form-control"></textarea></div>
-          <button class="btn btn-primary btn-block" onclick="addNews()">Đăng công khai ngay</button>
-        `);
-      } else if (mod === 'tasks') {
-        openModal('Thêm Nhiệm vụ điều hành', `
-          <div class="form-group"><label>Tên công việc *</label><input id="taskTitle" class="form-control" /></div>
-          <div class="form-group"><label>Phụ trách</label><input id="taskAssignee" class="form-control" value="Ban điều hành TDP" /></div>
-          <div class="form-group"><label>Thời hạn</label><input id="taskDeadline" class="form-control" placeholder="DD/MM/YYYY" /></div>
-          <button class="btn btn-primary btn-block" onclick="addTask()">Lưu công việc</button>
-        `);
-      } else if (mod === 'finance' || mod === 'pccc' || mod === 'events') {
-        const map = { finance: ['Cập nhật Công khai Thu Chi', 'financeSummary'], pccc: ['Cập nhật PCCC & An toàn', 'pcccInfo'], events: ['Cập nhật Lịch hoạt động', 'eventsInfo'] };
-        openModal(map[mod][0], `
-          <textarea id="infoEditInput" class="form-control" style="min-height:140px;">${esc(state.info[map[mod][1]] || '')}</textarea>
-          <button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="savePublicInfo('${map[mod][1]}')">Lưu cập nhật</button>
-        `);
-      } else if (mod === 'comms') {
-        openModal('Soạn tin Loa / Zalo', `
-          <div class="form-group"><label>Chủ đề</label><input id="commsTopic" class="form-control" /></div>
-          <div class="form-group"><label>Thời gian, địa điểm</label><input id="commsTime" class="form-control" /></div>
-          <button class="btn btn-outline btn-block" onclick="genComms()">Tạo mẫu</button>
-          <textarea id="commsOut" class="form-control" style="margin-top:8px;min-height:130px;"></textarea>
-          <button class="btn btn-primary btn-block" style="margin-top:8px;" onclick="navigator.clipboard.writeText(document.getElementById('commsOut').value);alert('Đã sao chép!');">Sao chép tin</button>
-        `);
-      } else if (mod === 'v2notice') {
-        openModal('Phân hệ Dữ liệu Dân cư (V2 Độc lập)', `<div class="notice-box">Ninh Xá Số V1 tuyệt đối không lưu hồ sơ hộ gia đình hay số CCCD. Mọi nghiệp vụ dân cư được quản lý tại Ứng dụng V2 riêng biệt.</div>`);
-      } else if (mod === 'backup') {
-        openModal('Sao lưu & Tài khoản Quản trị', `
-          <button class="btn btn-primary btn-block" style="margin-bottom:10px;" onclick="exportBackupJSON()">⬇️ Xuất tệp sao lưu JSON</button>
-          <button class="btn btn-danger btn-block" onclick="handleAdminLogout()">Đăng xuất khỏi chế độ Quản lý</button>
-        `);
-      }
-    }
-
     async function addNews() {
-      const title = document.getElementById('newsTitle').value.trim();
-      const content = document.getElementById('newsBody').value.trim();
-      if (!title || !content) return alert('Nhập đủ tiêu đề và nội dung.');
-      const { error } = await sb.from('announcements').insert([{ category: document.getElementById('newsCat').value, title, content }]);
-      if (error) return alert(error.message);
-      await logAudit('DANG_THONG_BAO', title);
-      closeModal(); syncAllData();
+      const t=document.getElementById('newsTitle').value.trim(), c=document.getElementById('newsBody').value.trim(); if(!t||!c) return alert('Nhập đủ thông tin.');
+      const { error } = await sb.from('announcements').insert([{ category: document.getElementById('newsCat').value, title: t, content: c }]);
+      if(error) return alert(error.message); await logAudit('DANG_THONG_BAO', t); closeModal(); syncAllData();
     }
-
     async function addTask() {
-      const title = document.getElementById('taskTitle').value.trim();
-      if (!title) return alert('Nhập tên công việc.');
-      const { error } = await sb.from('tasks').insert([{
-        title, assignee: document.getElementById('taskAssignee').value.trim(),
-        deadline: document.getElementById('taskDeadline').value.trim() || '[CẦN BỔ SUNG]'
-      }]);
-      if (error) return alert(error.message);
-      await logAudit('THEM_CONG_VIEC', title);
-      closeModal(); syncAllData();
+      const t=document.getElementById('taskTitle').value.trim(); if(!t) return alert('Nhập tên việc.');
+      const { error } = await sb.from('tasks').insert([{ title: t, assignee: document.getElementById('taskAssignee').value.trim(), deadline: document.getElementById('taskDeadline').value.trim()||'[CẦN BỔ SUNG]' }]);
+      if(error) return alert(error.message); await logAudit('THEM_CONG_VIEC', t); closeModal(); syncAllData();
     }
-
-    async function cycleTaskStatus(id, current) {
-      const order = ['Chưa bắt đầu', 'Đang thực hiện', 'Chờ xác nhận', 'Hoàn thành'];
-      const next = order[(order.indexOf(current) + 1) % order.length];
-      await sb.from('tasks').update({ status: next }).eq('id', id);
-      await logAudit('DOI_TRANG_THAI_VIEC', id + ' -> ' + next);
-      syncAllData();
+    async function cycleTaskStatus(id, cur) {
+      const o=['Chưa bắt đầu','Đang thực hiện','Chờ xác nhận','Hoàn thành'], n=o[(o.indexOf(cur)+1)%o.length];
+      await sb.from('tasks').update({ status: n }).eq('id', id); await logAudit('DOI_TRANG_THAI_VIEC', id); syncAllData();
     }
-
-    async function deleteTask(id) {
-      if (!confirm('Xóa công việc này?')) return;
-      await sb.from('tasks').delete().eq('id', id);
-      await logAudit('XOA_CONG_VIEC', id);
-      syncAllData();
+    async function deleteTask(id) { if(confirm('Xóa việc này?')) { await sb.from('tasks').delete().eq('id', id); await logAudit('XOA_CONG_VIEC', id); syncAllData(); } }
+    async function savePublicInfo(k) {
+      const { error } = await sb.from('public_info').upsert({ key: k, content: document.getElementById('infoEditInput').value.trim(), updated_at: new Date().toISOString() });
+      if(error) return alert(error.message); await logAudit('CAP_NHAT_THONG_TIN', k); closeModal(); syncAllData();
     }
-
-    async function savePublicInfo(key) {
-      const content = document.getElementById('infoEditInput').value.trim();
-      const { error } = await sb.from('public_info').upsert({ key, content, updated_at: new Date().toISOString() });
-      if (error) return alert(error.message);
-      await logAudit('CAP_NHAT_THONG_TIN', key);
-      closeModal(); syncAllData();
-    }
-
-    function genComms() {
-      const t = document.getElementById('commsTopic').value.trim() || '[CẦN BỔ SUNG]';
-      const tm = document.getElementById('commsTime').value.trim() || '[CẦN BỔ SUNG]';
-      document.getElementById('commsOut').value = `📢 THÔNG BÁO CỦA TỔ DÂN PHỐ NINH XÁ\nKính gửi nhân dân các xóm 11–17 và Tân Lập:\nBan điều hành thông báo về việc: ${t}.\n- Thời gian, địa điểm: ${tm}.\nĐề nghị các hộ gia đình quan tâm phối hợp thực hiện. Trân trọng!`;
-    }
-
-    function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `NINH_XA_SO_V1_CLOUD_BACKUP_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-    }
-
-    function openModal(title, html) {
-      document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalBody').innerHTML = html;
-      document.getElementById('appModal').classList.add('open');
-    }
+    function genComms() { document.getElementById('commsOut').value = `📢 THÔNG BÁO TDP NINH XÁ\nKính gửi nhân dân các xóm 11–17 và Tân Lập:\nBan điều hành thông báo: ${document.getElementById('commsTopic').value.trim()||'[CẦN BỔ SUNG]'}.\n- Thời gian, địa điểm: ${document.getElementById('commsTime').value.trim()||'[CẦN BỔ SUNG]'}.\nTrân trọng!`; }
+    function exportBackupJSON() { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download=`NINH_XA_SO_V1_${new Date().toISOString().slice(0,10)}.json`; a.click(); }
+    function openModal(t, h) { document.getElementById('modalTitle').textContent=t; document.getElementById('modalBody').innerHTML=h; document.getElementById('appModal').classList.add('open'); }
     function closeModal() { document.getElementById('appModal').classList.remove('open'); }
-
-    sb.auth.getSession().then(({ data }) => {
-      if (data.session) state.user = data.session.user;
+    window.addEventListener('DOMContentLoaded', async () => {
+      try { if(window.supabase) { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); const { data } = await sb.auth.getSession(); if(data && data.session) state.user = data.session.user; } } catch(e){}
       syncAllData();
     });
   </script>
