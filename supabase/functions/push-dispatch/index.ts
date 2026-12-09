@@ -1,20 +1,13 @@
-// NINH XA SO V1 - Protected push outbox dispatcher
+// NINH XA SO V1 - Protected Web Push outbox dispatcher
 // Deploy only after staging migrations and secrets review.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
-const allowedOrigin = "https://todanphoninhxa-ship-it.github.io";
-const corsHeaders = {
-  "Access-Control-Allow-Origin": allowedOrigin,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-nx-push-secret",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-  status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+  status, headers: { "Content-Type": "application/json" },
 });
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const expectedSecret = Deno.env.get("NX_PUSH_DISPATCH_SECRET") || "";
@@ -52,57 +45,77 @@ Deno.serve(async (req: Request) => {
   let processed = 0, failed = 0;
   for (const job of jobs) {
     try {
-      if (job.event_type !== "announcement_published") {
-        const { data: feedback, error: feedbackError } = await supabase
-          .from("feedbacks").select("id").eq("id", job.feedback_id).maybeSingle();
-        if (feedbackError || !feedback) throw new Error("Feedback record unavailable");
-      }
-
       let recipients: Array<{ id: string; endpoint: string; p256dh: string; auth_key: string }> = [];
-      if (job.event_type === "announcement_published") {
-        const { data, error } = await supabase.from("push_subscriptions")
-          .select("id, endpoint, p256dh, auth_key")
-          .eq("audience", "citizen").eq("is_active", true);
-        if (error) throw new Error("Citizen subscription lookup failed");
-        recipients = data || [];
-      } else if (job.event_type === "feedback_created") {
-        const { data, error } = await supabase.from("push_subscriptions")
+      let title = "Ninh Xá Số";
+      let body = "Bạn có thông tin mới từ Tổ dân phố Ninh Xá.";
+      let tag = `ninhxa-${job.id}`;
+
+      if (job.event_type === "feedback_created") {
+        const { data: feedback, error } = await supabase.from("feedbacks")
+          .select("id").eq("id", job.feedback_id).maybeSingle();
+        if (error || !feedback) throw new Error("Feedback record unavailable");
+
+        const { data, error: recipientError } = await supabase.from("push_subscriptions")
           .select("id, endpoint, p256dh, auth_key")
           .eq("audience", "admin").eq("admin_user_id", "96770e00-51d0-494e-91f9-12d2f2dd58fa")
           .eq("is_active", true);
-        if (error) throw new Error("Admin subscription lookup failed");
+        if (recipientError) throw new Error("Admin subscription lookup failed");
         recipients = data || [];
+        body = "Có phản ánh mới gửi tới Ban điều hành.";
+        tag = `feedback-${job.feedback_id}`;
       } else if (job.event_type === "feedback_replied") {
+        const { data: feedback, error } = await supabase.from("feedbacks")
+          .select("id").eq("id", job.feedback_id).maybeSingle();
+        if (error || !feedback) throw new Error("Feedback record unavailable");
+
         const { data: link, error: linkError } = await supabase.from("feedback_push_links")
           .select("subscription_id").eq("feedback_id", job.feedback_id).maybeSingle();
         if (linkError) throw new Error("Feedback device link lookup failed");
         if (link) {
-          const { data, error } = await supabase.from("push_subscriptions")
+          const { data, error: recipientError } = await supabase.from("push_subscriptions")
             .select("id, endpoint, p256dh, auth_key")
             .eq("id", link.subscription_id).eq("audience", "citizen")
             .eq("is_active", true).maybeSingle();
-          if (error) throw new Error("Citizen subscription lookup failed");
+          if (recipientError) throw new Error("Citizen subscription lookup failed");
           if (data) recipients = [data];
         }
+        body = "Ban điều hành đã phản hồi phản ánh của bạn.";
+        tag = `reply-${job.feedback_id}`;
+      } else if (job.event_type === "announcement_published") {
+        const { data: announcement, error } = await supabase.from("announcements")
+          .select("id, title, is_published").eq("id", job.announcement_id).maybeSingle();
+        if (error || !announcement || announcement.is_published !== true) {
+          // If a notice was unpublished before dispatch, do not send it.
+          const { error: completeError } = await supabase.rpc("nx_complete_push_outbox", {
+            p_id: job.id, p_success: true, p_error: null,
+          });
+          if (completeError) throw new Error("Could not close unpublished notice event");
+          processed++;
+          continue;
+        }
+
+        const { data, error: recipientError } = await supabase.from("push_subscriptions")
+          .select("id, endpoint, p256dh, auth_key")
+          .eq("audience", "citizen").eq("is_active", true);
+        if (recipientError) throw new Error("Citizen subscription lookup failed");
+        recipients = data || [];
+        body = `Có thông báo mới: ${String(announcement.title || "Thông báo TDP").slice(0, 120)}`;
+        tag = `announcement-${job.announcement_id}`;
+      } else {
+        throw new Error("Unknown push event type");
       }
 
       if (!recipients.length) {
-        // A feedback may have been submitted before any admin device subscribed.
-        // Mark this job complete instead of retrying forever; delivery is not guaranteed.
+        // No active opted-in recipients; close event without leaking feedback content.
         const { error } = await supabase.rpc("nx_complete_push_outbox", {
           p_id: job.id, p_success: true, p_error: null,
         });
-        if (error) throw new Error("Could not close undeliverable job");
+        if (error) throw new Error("Could not close event without recipients");
         processed++;
         continue;
       }
 
-      const payload = JSON.stringify(job.event_type === "announcement_published"
-        ? { title: "Ninh Xá Số", body: "Tổ dân phố vừa đăng thông báo mới.", url: "./index.html", tag: `announcement-${job.announcement_id}` }
-        : job.event_type === "feedback_created"
-          ? { title: "Ninh Xá Số", body: "Có phản ánh mới gửi tới Ban điều hành.", url: "./index.html", tag: `feedback-${job.feedback_id}` }
-          : { title: "Ninh Xá Số", body: "Ban điều hành đã phản hồi phản ánh của bạn.", url: "./index.html", tag: `reply-${job.feedback_id}` });
-
+      const payload = JSON.stringify({ title, body, url: "./index.html", tag });
       let delivered = 0;
       const errors: string[] = [];
       for (const sub of recipients) {
