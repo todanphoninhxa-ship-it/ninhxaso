@@ -104,9 +104,9 @@ requireText(recovery, /nx_renew_push_outbox/i, "long-running worker can renew it
 requireText(recovery, /attempts >= 12[\s\S]*?dead_lettered_at = now\(\)/i, "expired final attempt becomes dead-lettered");
 requireText(recovery, /push_outbox_recovery_log/i, "manual recovery is audited");
 requireText(recovery, /nx_requeue_dead_push_outbox/i, "dead-letter recovery RPC exists");
-requireText(dispatcher, /p_lease_token:\\s*job\\.lease_token/i, "dispatcher supplies lease token for renewal and completion");
+requireText(dispatcher, /p_lease_token:\s*job\.lease_token/i, "dispatcher supplies lease token for renewal and completion");
 requireText(dispatcher, /nx_renew_push_outbox/i, "dispatcher renews long-running job leases");
-forbidText(dispatcher, /rpc\\("nx_complete_push_outbox",\\s*\\{\\s*p_id:\\s*job\\.id,\\s*p_success/i, "dispatcher cannot complete without lease token");
+forbidText(dispatcher, /rpc\("nx_complete_push_outbox",\s*\{\s*p_id:\s*job\.id,\s*p_success/i, "dispatcher cannot complete without lease token");
 requireText(rate, /p_ip_hash !~ '\^\[0-9a-f\]\{64\}\$'/i, "hashed IP validation");
 requireText(rls, /drop policy if exists "Dan xem phan anh"/i, "remove public feedback read policy");
 requireText(rls, /auth\.uid\(\) = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid/gi, "fixed admin UID RLS");
