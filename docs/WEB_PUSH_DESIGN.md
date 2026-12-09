@@ -118,3 +118,38 @@ Bản migration `20261210_web_push_tables.sql` đã được chỉnh lại:
 Đã rà soát tĩnh thứ tự tạo bảng/hàm/trigger, các lệnh RLS, revoke/grant và việc không đưa VAPID private key vào mã nguồn. Đây không phải kiểm thử thực thi SQL: chưa kết nối database, chưa chạy migration, chưa kiểm tra chính sách RLS thực tế.
 
 **Lưu ý kỹ thuật cần xử lý trước staging:** hàm trigger `nx_validate_feedback_push_link` là `SECURITY DEFINER`, do đó phải kiểm tra owner của function, quyền truy cập schema và hành vi với subscription đã bị vô hiệu hóa; đồng thời cần thiết kế RPC/Edge Function giao dịch để insert feedback và liên kết thiết bị nguyên tử. Outbox cần worker có khóa/claim chống xử lý trùng và chính sách retry/backoff; chưa có worker gửi push trong repository.
+
+
+## 11. Thành phần mã nguồn đã chuẩn bị trên nhánh thử nghiệm
+
+### Migration theo thứ tự
+1. `20261210_web_push_tables.sql`: bảng subscription, liên kết phản ánh, outbox và trigger phản ánh.
+2. `20261211_feedback_push_atomic_rpc.sql`: RPC tạo phản ánh và liên kết thiết bị trong một transaction.
+3. `20261212_announcement_push_events.sql`: outbox cho thông báo được xuất bản; chỉ tạo sự kiện khi chuyển sang công khai.
+4. `20261213_web_push_worker_rpc.sql`: claim/complete outbox, khóa xử lý, retry có backoff và giới hạn 12 lần.
+
+### Edge Functions đã phác thảo
+- `feedback-create`: tiếp nhận phản ánh và mã thiết bị tùy chọn.
+- `push-register-citizen` / `push-unregister-citizen`: đăng ký/hủy trên thiết bị người dân.
+- `push-register-admin` / `push-unregister-admin`: đăng ký/hủy thiết bị quản trị; kiểm tra Supabase JWT và UID quản trị trong handler.
+- `push-dispatch`: đọc outbox, gửi phản ánh mới cho admin, gửi trả lời đúng thiết bị, và gửi thông báo mới tới các thiết bị người dân đã opt-in.
+
+### Gateway
+`supabase/config.toml` đặt `verify_jwt = false` cho các function; các endpoint quản trị tự kiểm tra JWT bằng `auth.getUser()`, dispatcher tự kiểm tra shared secret. Các endpoint công khai hiện **chưa có rate limit / CAPTCHA / chống spam**, vì vậy tuyệt đối chưa bật public traffic trên production.
+
+## 12. Việc còn chặn trước triển khai
+
+1. **Rate limiting:** thêm giới hạn theo IP/device và chống spam cho `feedback-create`, `push-register-citizen`, `push-unregister-citizen`. Không tin header IP do client tự gửi; chọn nguồn IP tin cậy hoặc dịch vụ rate-limit.
+2. **VAPID key pair:** tạo key pair; public key được dùng ở trình duyệt, private key và dispatch secret chỉ lưu trong Supabase secrets. Không commit secrets.
+3. **Client integration:** thêm nút bật/tắt thông báo, xin quyền sau thao tác người dùng, gọi subscribe/register, lưu device token cục bộ, và thay luồng gửi phản ánh sang Edge Function. Chưa thêm vào UI hiện hành vì chưa có VAPID public key và backend staging.
+4. **Scheduled dispatch:** cấu hình Cron/Queue gọi `push-dispatch` với shared secret; chưa có lịch chạy/worker thật.
+5. **Runtime test:** kiểm tra Deno/npm package compatibility, deploy staging, SQL execution, RLS, anon/admin, iOS Home Screen, app foreground/background/closed, hủy đăng ký và subscription 404/410.
+6. **RLS feedback:** sửa policy SELECT công khai hiện tại trước khi production; migration RLS admin UID hiện có vẫn là draft riêng và cần review end-to-end.
+
+## 13. Lưu ý bảo đảm gửi
+
+Web Push là cơ chế best-effort. Hàng đợi retry tối đa 12 lần với backoff; thiết bị không có subscription hợp lệ hoặc người dùng từ chối quyền sẽ không nhận. Nếu một sự kiện không có người nhận ở thời điểm dispatch, worker đóng sự kiện để tránh lặp vô hạn. Không nên tuyên bố “đảm bảo mọi người đều nhận thông báo”.
+
+## 14. Trạng thái chính xác
+
+Mã SQL/Edge Function mới chỉ được commit trên nhánh feature. Chưa có xác nhận compile, chưa deploy, chưa chạy migration, chưa tạo VAPID secrets, chưa cấu hình Cron và chưa sửa luồng client gửi phản ánh. Không được merge/deploy production dựa trên tài liệu này khi chưa qua checklist ở mục 12.
