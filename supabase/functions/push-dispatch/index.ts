@@ -15,7 +15,7 @@ async function getActiveSubscriptions(
   audience: "admin" | "citizen",
 ) {
   const all: Array<{ id: string; endpoint: string; p256dh: string; auth_key: string }> = [];
-  let offset = 0;
+  let lastId: string | null = null;
 
   while (true) {
     let query = supabase.from("push_subscriptions")
@@ -25,16 +25,18 @@ async function getActiveSubscriptions(
 
     if (audience === "admin") query = query.eq("admin_user_id", ADMIN_UID);
 
+    if (lastId) query = query.gt("id", lastId);
+
     const { data, error } = await query
       .order("id", { ascending: true })
-      .range(offset, offset + SUBSCRIPTION_PAGE_SIZE - 1);
+      .range(0, SUBSCRIPTION_PAGE_SIZE - 1);
 
     if (error) throw new Error(`Could not load ${audience} subscriptions`);
     const page = data || [];
     all.push(...page);
 
     if (page.length < SUBSCRIPTION_PAGE_SIZE) break;
-    offset += SUBSCRIPTION_PAGE_SIZE;
+    lastId = page[page.length - 1].id;
   }
 
   return all;
