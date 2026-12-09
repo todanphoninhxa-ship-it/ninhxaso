@@ -25,6 +25,13 @@ These migrations create private subscription, feedback-link and outbox storage; 
 
 The migration `20261215000000_secure_rls_admin_uid.sql` is the dedicated draft intended to remove the public feedback SELECT exposure and restrict admin policies to the approved authenticated UID. Until that migration is reviewed and applied in staging, the existing `feedbacks` public SELECT policy remains a privacy risk. Do not treat the new push tables as fixing the existing feedback privacy policy.
 
+## Network identity and rate-limit verification
+
+Before enabling rate-limited endpoints in staging, verify from Supabase Edge Function logs and controlled requests which proxy header contains the actual connecting client IP. The current handlers use the final X-Forwarded-For value (falling back to X-Real-IP) as the rate-limit identity. Do not assume this is trustworthy from local tests: confirm that the Supabase gateway overwrites/appends the client address and that a caller cannot choose the value used for the quota. If this cannot be demonstrated, replace IP extraction with a gateway-provided trusted field or an upstream rate limiter before production. Test missing, malformed, spoofed, IPv4 and IPv6 headers.
+
+## VAPID key assertion limitation
+
+The registration endpoints compare the client-supplied PushSubscriptionOptions.applicationServerKey value with the configured public key. This detects accidental configuration mismatch but is not cryptographic proof of the endpoint's VAPID binding because the value is supplied by the client. The push service's response to a real signed Web Push request is the authoritative runtime check. Include a successful delivery and a mismatched-key negative test in staging.
 ## Edge Functions in this branch
 
 - `push-register-citizen`: stores an opted-in citizen browser subscription and returns a one-time random device token; server stores only its SHA-256 hash.
