@@ -24,7 +24,10 @@ function getTrustedClientIp(req: Request): string | null {
 async function checkRateLimit(db: ReturnType<typeof createClient>, req: Request): Promise<boolean> {
   const ip = getTrustedClientIp(req);
   if (!ip) return false;
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+  const salt = Deno.env.get("NX_RATE_LIMIT_SALT") || "";
+  if (salt.length < 32) throw new Error("Rate limit salt is not configured");
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(ip));
   const ipHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
   const { data, error } = await db.rpc("nx_check_push_rate_limit", {
     p_ip_hash: ipHash,
@@ -45,8 +48,12 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) return json({ error: "Server configuration is incomplete" }, 500);
 
+  const contentLength = Number(req.headers.get("content-length") || 0);
+  if (contentLength > 16384) return json({ error: "Request body too large" }, 413);
+
   let body: { type?: string; author?: string; content?: string; deviceToken?: string };
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid request body" }, 400);
 
   const type = typeof body.type === "string" ? body.type.trim() : "";
   const author = typeof body.author === "string" ? body.author.trim() : "";
