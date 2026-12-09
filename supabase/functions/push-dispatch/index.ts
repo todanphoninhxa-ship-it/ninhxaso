@@ -11,7 +11,7 @@ const ADMIN_UID = "96770e00-51d0-494e-91f9-12d2f2dd58fa";
 const SUBSCRIPTION_PAGE_SIZE = 500;
 
 async function getActiveSubscriptions(
-  supabase: ReturnType<typeof createClient>,
+  supabase: any, // Supabase query builder's chained filter/range type is inferred at each call site.
   audience: "admin" | "citizen",
 ) {
   const all: Array<{ id: string; endpoint: string; p256dh: string; auth_key: string }> = [];
