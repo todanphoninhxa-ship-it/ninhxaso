@@ -64,9 +64,7 @@ Migration `20261219000000_outbox_delivery_ledger.sql` tạo snapshot người nh
 
 Nếu một thiết bị lỗi tạm thời, sự kiện được retry nhưng chỉ các delivery còn `pending` được gửi lại; thiết bị đã ghi nhận `delivered` không bị gửi lại chỉ vì thiết bị khác lỗi. Notification tag ổn định vẫn là lớp giảm trùng ở giao diện. Tuy nhiên, nếu nhà cung cấp đã nhận push nhưng worker chết trước khi ghi trạng thái `delivered`, một thiết bị đó vẫn có thể nhận trùng; không thể cam kết exactly-once.
 
-Thiết bị trả 404/410 được vô hiệu hóa và ghi `expired`; nếu vô hiệu hóa thất bại, delivery vẫn `pending` để retry. Sự kiện có tối đa 12 lần thử; sự kiện quá ngưỡng ngừng tự động claim và cần quy trình xem xét thủ công. Vẫn tồn tại cửa sổ hiếm: nhà cung cấp đã nhận push nhưng worker chết trước khi ghi `delivered`; lần retry có thể gửi trùng. Vì vậy không tuyên bố exactly-once.
-
-## 5. RLS — điều kiện bắt buộc phải xác minh
+Thiết bị trả 404/410 được vô hiệu hóa và ghi `expired`; nếu vô hiệu hóa thất bại, delivery vẫn `pending` để retry. Sự kiện có tối đa 12 lần thử; sự kiện quá ngưỡng ngừng tự động claim và cần quy trình xem xét thủ công. ## 5. RLS — điều kiện bắt buộc phải xác minh
 
 Migration `20261215000000_secure_rls_admin_uid.sql` giả định các tên policy hiện hữu là chính xác. RLS policies kiểu PERMISSIVE được kết hợp theo OR; vì vậy chỉ sửa một policy chưa đủ nếu còn policy rộng khác cho phép truy cập.
 
@@ -90,7 +88,7 @@ Sau khi áp dụng migration 18–19, dùng báo cáo vận hành chỉ đọc `
 8. Áp dụng migration 9 và 10 (lease/recovery, delivery ledger); xác minh RPC, RLS, grants và migration history.
 9. Deploy bản `push-dispatch` mới; chỉ gọi thủ công bằng secret staging sau khi xác nhận cả hai migration trên đã thành công.
 10. Test worker chạy đồng thời: worker cũ không được complete hoặc ghi ledger sau khi lease bị thay; worker đang chạy được gia hạn; crash ở lần thử 12 phải thành dead-letter sau khi lease hết hạn; requeue phải yêu cầu lý do và tạo recovery log có lỗi cũ.
-11. Test delivery ledger: snapshot không đổi khi retry; thiết bị đã delivered không bị gửi lại khi thiết bị khác lỗi; 404/410 thành expired; unsubscribe thành skipped; worker chết giữa provider accept và ledger update được ghi nhận là tình huống at-least-once có thể trùng. Test số lượng recipient trên 500 và giới hạn snapshot 10.000 thiết bị.
+11. Test delivery ledger: snapshot không đổi khi retry; thiết bị đã delivered không bị gửi lại khi thiết bị khác lỗi; 404/410 thành expired; unsubscribe thành skipped; worker chết giữa provider accept và ledger update được ghi nhận là tình huống at-least-once có thể trùng. Test số lượng recipient trên 500, worker đọc delivery theo lô 500 bằng cursor ID ổn định đến hết, và giới hạn snapshot 10.000 thiết bị.
 12. Test announcement publish/unpublish/republish; feedback reply/resolved; không có recipient; lỗi tạm thời; retry/backoff; dead-letter và requeue.
 13. Chỉ sau khi hoàn thiện nút bật/tắt Push ở client mới kiểm thử iPhone Home Screen: xin quyền sau thao tác người dùng, nhận khi foreground/background, chạm mở đúng màn hình và unsubscribe.
 14. Kiểm tra log không chứa token, endpoint, private key, nội dung phản ánh hoặc IP thô.
