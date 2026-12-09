@@ -12,8 +12,8 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 4. `20261213_web_push_worker_rpc.sql`
 5. `20261214_push_rate_limits.sql`
 6. `20261210_secure_rls_admin_uid.sql` (review policy names and test anon/admin/other-authenticated access)
-7. Deploy and test Edge Functions with secrets in staging.
-8. `20261215_feedback_edge_only.sql` only after `feedback-create` is working; it removes direct anonymous INSERT from `feedbacks`.
+7. `20261216_feedback_resolution_push.sql` (adds the resolved-feedback event).\n8. Deploy and test Edge Functions with secrets in staging.
+9. `20261215_feedback_edge_only.sql` only after `feedback-create` is working; it removes direct anonymous INSERT from `feedbacks`.
 
 These migrations are additive. They create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff.
 
@@ -122,3 +122,11 @@ Không được bỏ các kiểm tra bên trong handler khi deploy. Cần kiểm
 - Khu vực người dân tiếp tục chỉ hiển thị thông tin hướng dẫn, không render toàn bộ phản ánh.
 - Khi khôi phục phiên Supabase hợp lệ của UID quản trị sau khi mở lại app, ứng dụng chuyển lại đúng giao diện quản trị trước khi xử lý deep link.
 - Push phản ánh mới mở khu vực inbox quản trị; push phản hồi mở tab Phản ánh cho người dân; push thông báo mới mở tab Tin tức.
+
+
+## Thông báo khi phản ánh đã được xử lý
+
+- Migration `20261216_feedback_resolution_push.sql` bổ sung event `feedback_resolved` khi cột `status` chuyển sang đúng giá trị `Đã xử lý`.
+- Dispatcher gửi thông báo trạng thái đã xử lý tới đúng thiết bị liên kết với phản ánh; nội dung phản ánh không được đưa vào push payload.
+- Event `feedback_replied` vẫn được phát khi nội dung `admin_reply` thay đổi sang nội dung không rỗng.
+- Cả hai sự kiện mở tab Phản ánh của người dân khi chạm thông báo.
