@@ -287,18 +287,51 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 .logo-badge{width:54px;height:54px;flex:0 0 54px;border-radius:50%;background:transparent;border:0;box-shadow:none;padding:0;}
 .logo-badge svg{width:100%;height:100%;display:block;overflow:visible;}
 
+
+/* Vòng chỉnh: Người dân dùng nền xanh thay hình Đình; giữ nguyên nội dung slogan */
+#citizenArea .hero-panel{overflow:visible;background:transparent;border:0;border-radius:0;margin:0 0 15px;box-shadow:none}
+#citizenArea .hero-slogan{
+ position:relative;isolation:isolate;overflow:hidden;clip-path:none;
+ margin:0 2px;padding:22px 16px 20px;text-align:center;
+ border:1px solid rgba(246,211,125,.9);border-radius:22px;
+ background:linear-gradient(132deg,#062F70 0%,#0753A6 52%,#0876C8 100%);
+ box-shadow:0 9px 22px rgba(5,49,105,.2)
+}
+#citizenArea .hero-slogan:before{
+ content:"";position:absolute;z-index:-1;width:190px;height:190px;right:-82px;top:-105px;
+ border:1px solid rgba(255,255,255,.15);border-radius:50%;
+ box-shadow:0 0 0 18px rgba(255,255,255,.035),0 0 0 38px rgba(255,255,255,.025)
+}
+#citizenArea .hero-slogan:after{
+ content:"";position:absolute;z-index:-1;left:16%;right:16%;bottom:11px;height:1px;
+ background:linear-gradient(90deg,transparent,rgba(255,224,151,.75),transparent)
+}
+#citizenArea .hero-slogan p{
+ color:#FFF0B7;font-size:clamp(11px,3.05vw,14px);line-height:1.68;
+ font-weight:850;letter-spacing:.25px;text-shadow:0 1px 2px rgba(0,0,0,.14)
+}
+#citizenArea .hero-slogan span{
+ display:inline-flex;align-items:center;justify-content:center;
+ margin-top:14px;padding:7px 19px;border:1px solid rgba(255,235,181,.85);
+ border-radius:30px;color:#0B3974;
+ background:linear-gradient(100deg,#F7D77F,#FFF0C1,#EBC45E);
+ font-size:10px;font-weight:900;letter-spacing:1px
+}
+#citizenArea .welcome-card{margin:0 2px;border-radius:18px}
+.logo-badge{width:54px;height:54px;flex:0 0 54px;border-radius:17px;background:transparent;border:0;box-shadow:none;padding:0}
+.logo-badge svg{width:100%;height:100%;display:block;overflow:visible}
+
 </style>
 </head>
 <body>
   <header>
     <div class="brand">
       <div class="logo-badge" aria-label="Biểu trưng NX Ninh Xá"><svg viewBox="0 0 64 64" role="img" aria-hidden="true">
-        <circle cx="32" cy="32" r="29" fill="#0A4A9D" stroke="#F4CF70" stroke-width="2.2"/>
-        <circle cx="32" cy="32" r="25.2" fill="none" stroke="#F4CF70" stroke-opacity=".38" stroke-width=".8"/>
-        <g fill="none" stroke="#FFE18A" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14.5 43V21L27.5 43V21"/>
-          <path d="M36 21L50 43M50 21L36 43"/>
-        </g>
+        <defs><linearGradient id="nxGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF0B1"/><stop offset="1" stop-color="#D9A83F"/></linearGradient></defs>
+        <rect x="3.5" y="3.5" width="57" height="57" rx="17" fill="#08458F" stroke="url(#nxGold)" stroke-width="2"/>
+        <path d="M16 46V18L31 46V18" fill="none" stroke="#FFF0B1" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M36 18L51 46M51 18L36 46" fill="none" stroke="#64C8F5" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 52H52" stroke="#F2CE75" stroke-width="1.2" stroke-linecap="round" opacity=".85"/>
       </svg></div>
       <div class="brand-text">
         <h1>NINH XÁ SỐ</h1>
@@ -324,44 +357,6 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <div class="hero-slogan">
             <p>DÂN CHỦ TRONG ĐIỀU HÀNH<br>SỐ HÓA TRONG QUẢN LÝ<br>MINH BẠCH TRONG THU CHI<br>NHÂN DÂN ĐƯỢC THỤ HƯỞNG</p>
             <span>TỔ DÂN PHỐ NINH XÁ</span>
-          </div>
-          <div class="hero-image" role="img" aria-label="Minh họa kiến trúc Đình Ninh Xá">
-            <svg class="temple-art" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <defs>
-                <linearGradient id="templeSky" x2="0" y2="1"><stop stop-color="#69B8F3"/><stop offset=".58" stop-color="#D9F0FF"/><stop offset="1" stop-color="#F1F8FF"/></linearGradient>
-                <linearGradient id="templeRoof" x2="0" y2="1"><stop stop-color="#E9A04E"/><stop offset=".55" stop-color="#B94B23"/><stop offset="1" stop-color="#7E2E1A"/></linearGradient>
-                <linearGradient id="templeWall" x2="0" y2="1"><stop stop-color="#FFF2D2"/><stop offset="1" stop-color="#DDBB83"/></linearGradient>
-                <linearGradient id="templeWood" x2="0" y2="1"><stop stop-color="#7C321A"/><stop offset="1" stop-color="#3D1C16"/></linearGradient>
-                <linearGradient id="templeGround" x2="0" y2="1"><stop stop-color="#D9D7C8"/><stop offset="1" stop-color="#9A9B91"/></linearGradient>
-              </defs>
-              <rect width="1200" height="620" fill="url(#templeSky)"/>
-              <g fill="#fff" opacity=".55"><ellipse cx="180" cy="125" rx="112" ry="26"/><ellipse cx="240" cy="116" rx="72" ry="24"/><ellipse cx="950" cy="106" rx="130" ry="26"/><ellipse cx="1030" cy="98" rx="70" ry="22"/></g>
-              <g fill="#287C42" opacity=".9"><path d="M0 0h190c-40 45-28 84-70 116-36 28-73 18-120 53Z"/><path d="M1200 0H1010c32 45 22 84 67 116 36 28 76 18 123 53Z"/></g>
-              <g stroke="#176B37" stroke-width="7" fill="none" opacity=".72"><path d="M34 0q45 90 92 140m-62-92q-16 32-39 37m68 4q28-27 48-29M1160 0q-44 90-90 140m61-92q16 32 39 37m-68 4q-28-27-48-29"/></g>
-              <g transform="translate(90 205)"><path d="M0 0v205" stroke="#8E3B21" stroke-width="12"/><path d="M0 0 74 30 0 60Z" fill="#D62F25"/><path d="m17 24 7 13 14 2-10 9 2 14-13-7-12 7 2-14-10-9 14-2Z" fill="#FFE56A"/></g>
-              <path d="M0 500h1200v120H0Z" fill="url(#templeGround)"/>
-              <path d="M0 520 1200 520M0 558 1200 558M0 594 1200 594" stroke="#fff" stroke-opacity=".38" stroke-width="4"/>
-              <g transform="translate(135 130)">
-                <path d="M50 270 105 192 180 150 295 124 540 124 655 150 730 192 785 270 760 296 75 296Z" fill="#73331E" opacity=".3"/>
-                <path d="M25 172 150 95 255 65 580 65 685 95 810 172 790 198 45 198Z" fill="url(#templeRoof)" stroke="#71301C" stroke-width="7"/>
-                <path d="M25 172Q80 154 125 112Q155 75 225 64Q410 38 600 64Q670 75 710 112Q755 154 810 172" fill="none" stroke="#F6C77A" stroke-width="13"/>
-                <path d="M120 95q-52-40-72-5q34 3 45 34q-34-3-62 28q53 7 89-28M714 95q52-40 72-5q-34 3-45 34q34-3 62 28q-53 7-89-28" fill="#B64727" stroke="#F4C979" stroke-width="6"/>
-                <path d="M400 40q-30-35-55-3q22 0 25 22q-25-3-37 17q35 10 67-16q32 26 67 16q-12-20-37-17q3-22 25-22q-25-32-55 3Z" fill="#C58A38" stroke="#74411F" stroke-width="5"/>
-                <path d="M115 192h610v190H115Z" fill="url(#templeWall)" stroke="#8A4A27" stroke-width="7"/>
-                <path d="M90 190h660v26H90Z" fill="#8E3C20"/>
-                <g fill="url(#templeWood)" stroke="#55261A" stroke-width="8">
-                  <rect x="230" y="220" width="112" height="162" rx="4"/><rect x="347" y="220" width="108" height="162" rx="4"/><rect x="462" y="220" width="108" height="162" rx="4"/><rect x="577" y="220" width="112" height="162" rx="4"/>
-                  <rect x="140" y="245" width="72" height="137" rx="3"/><rect x="708" y="245" width="72" height="137" rx="3"/>
-                </g>
-                <g stroke="#D6A86B" stroke-width="5" opacity=".9"><path d="M286 220v162m-54-102h108m7-60v162m54-102h108m7-60v162m54-102h108m7-60v162m54-102h108"/><path d="M155 247v135m36-135v135m535-135v135m36-135v135"/></g>
-                <g fill="#C94A20"><path d="M175 180q-18 23 0 42 18-19 0-42Z"/><path d="M625 180q-18 23 0 42 18-19 0-42Z"/><path d="M400 174q-20 25 0 46 20-21 0-46Z"/></g>
-                <rect x="332" y="128" width="136" height="46" rx="5" fill="#C58A38" stroke="#9F6B25" stroke-width="5"/>
-                <text x="400" y="158" text-anchor="middle" font-size="25" font-weight="900" fill="#713A18">ĐÌNH NINH XÁ</text>
-                <g fill="#6B9B43"><circle cx="45" cy="370" r="48"/><circle cx="815" cy="370" r="48"/><circle cx="35" cy="410" r="44"/><circle cx="820" cy="410" r="44"/></g>
-                <g fill="#8B4D26"><rect x="35" y="405" width="18" height="40"/><rect x="805" y="405" width="18" height="40"/></g>
-                <path d="M70 390h730" stroke="#8A6040" stroke-width="14" stroke-linecap="round"/>
-              </g>
-            </svg>
           </div>
           <div class="welcome-card">
             <div class="welcome-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2.7 9.2 4.1-3.5 3.1 1.1 2.1-1.1 3.7 1.1 5.5 2.7-1.7 3.4-3.1-1.1-3.2 3.1a2 2 0 0 1-2.8 0l-3.6-3.3-2.1 1.4-2-3.8Z" fill="currentColor"/><path d="m7 5.7 2.4-2 3.1 1.1m-5.1 7.6 3.1 2.8a2 2 0 0 0 2.8 0l3.2-3.1m-9.2-1.9 2.1-1.5 2.3 1.9 2.1-1.8 3.6 1.6" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
