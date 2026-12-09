@@ -50,9 +50,11 @@ Deno.serve(async (req: Request) => {
   }
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { error: updateError } = await db.from("push_subscriptions")
+  const { data: updated, error: updateError } = await db.from("push_subscriptions")
     .update({ is_active: false, updated_at: new Date().toISOString() })
-    .eq("id", id).eq("audience", "admin").eq("admin_user_id", ADMIN_UID);
+    .eq("id", id).eq("audience", "admin").eq("admin_user_id", ADMIN_UID)
+    .select("id").maybeSingle();
   if (updateError) return json({ error: "Could not unsubscribe admin device" }, 500);
+  if (!updated) return json({ error: "Admin subscription not found" }, 404);
   return json({ success: true });
 });
