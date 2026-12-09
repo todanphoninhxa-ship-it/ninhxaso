@@ -68,3 +68,12 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 - The current client does not yet call these functions or show notification settings.
 - The public feedback endpoint does not yet have rate limiting; it must not be exposed as production-ready.
 - Push delivery is best-effort; OS settings, network state and push-provider behavior can prevent delivery.
+
+
+## Cập nhật rà soát tiếp theo
+
+- Đã sửa lỗi ký tự xuống dòng bị escape sai trong migration `20261213_web_push_worker_rpc.sql`; đây là lỗi có thể làm SQL không thực thi được. Bản đã sửa vẫn chưa chạy trên database.
+- Đã sửa thẻ mở CSS trùng trong `index.html` trên nhánh thử nghiệm.
+- Đã bổ sung hàm `isAdmin()` / `requireAdmin()` và chặn thêm các thao tác mở khu vực quản trị, đăng thông báo, thêm/sửa/xóa công việc, cập nhật thông tin công khai, xử lý/trả lời phản ánh và xuất backup nếu UID phiên không trùng UID quản trị đã duyệt.
+- Việc kiểm tra UID ở trình duyệt chỉ là lớp bảo vệ giao diện; không thay thế RLS. Các policy hiện tại vẫn phải được sửa/kiểm thử ở Supabase trước khi đưa bản mới vào production.
+- Luồng gửi phản ánh hiện hành vẫn dùng insert trực tiếp từ client; chưa chuyển sang Edge Function vì Edge Function và migration chưa được triển khai. Không bật tính năng push riêng cho người gửi trước khi hoàn thành staging.
