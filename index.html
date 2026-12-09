@@ -719,7 +719,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
             <div><strong style="font-size:13.5px;">Thông báo từ Tổ dân phố</strong><div class="card-meta" style="margin:2px 0 0;">Trạng thái: <span class="badge warning">Đang chuẩn bị</span></div></div>
           </div>
           <p class="card-body" style="margin-bottom:10px;">Khi hoàn thiện, anh/chị có thể tự nguyện bật thông báo để nhận tin mới và phản hồi liên quan đến phản ánh của mình. Ứng dụng hiện chưa xin quyền thông báo và chưa đăng ký thiết bị.</p>
-          <button class="btn btn-outline btn-block" onclick="openPushReadinessInfo()">Xem trạng thái tính năng</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+            <button id="citizenPushEnableBtn" class="btn btn-primary" onclick="enableCitizenPush()" disabled>Bật thông báo</button>
+            <button id="citizenPushDisableBtn" class="btn btn-outline" onclick="disableCitizenPush()" disabled>Tắt thông báo</button>
+          </div>
+          <button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="openPushReadinessInfo()">Xem trạng thái tính năng</button>
         </div>
       </section>
     </div>
@@ -750,7 +754,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <div style="flex:1;"><strong style="font-size:13.5px;">Thông báo quản trị</strong><div class="card-meta" style="margin:3px 0 0;">Trạng thái: <span class="badge warning">Chưa kết nối</span></div></div>
         </div>
         <p class="card-body" style="margin:9px 0;">Chưa đăng ký thiết bị quản trị nhận thông báo phản ánh mới. Chỉ bật sau khi cấu hình máy chủ và kiểm thử bảo mật hoàn tất.</p>
-        <button class="btn btn-outline btn-sm" onclick="openPushReadinessInfo()">Kiểm tra điều kiện triển khai</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button id="adminPushEnableBtn" class="btn btn-primary btn-sm" onclick="enableAdminPush()" disabled>Bật thông báo quản trị</button>
+          <button id="adminPushDisableBtn" class="btn btn-outline btn-sm" onclick="disableAdminPush()" disabled>Tắt thông báo</button>
+          <button class="btn btn-outline btn-sm" onclick="openPushReadinessInfo()">Kiểm tra điều kiện triển khai</button>
+        </div>
       </div>
       <div class="admin-feature-bar"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="14" width="7" height="7" rx="1" fill="currentColor"/></svg></span>CÁC CHỨC NĂNG ĐIỀU HÀNH<svg class="digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false"><g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/><path d="M180 56v98M131 105h98M145 70l70 70M215 70l-70 70M180 39v-17h-36M180 171v17h36M114 105H82V82H55M246 105h32v23h27M134 59l-20-20H88M226 59l20-20h26M134 151l-20 20H88M226 151l20 20h26M55 82h-15M307 128h14"/></g><g fill="#FFE39A"><circle cx="40" cy="82" r="3"/><circle cx="321" cy="128" r="3"/><circle cx="70" cy="39" r="2.7"/><circle cx="290" cy="39" r="2.7"/><circle cx="70" cy="171" r="2.7"/><circle cx="290" cy="171" r="2.7"/><circle cx="180" cy="22" r="3"/><circle cx="216" cy="188" r="3"/></g><g fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".98"><rect x="163" y="78" width="34" height="54" rx="6"/><path d="M173 86h14M174 122h12"/><circle cx="180" cy="105" r="7"/><path d="M180 98v14M173 105h14M163 91h-12v-9h-13M197 91h12v-9h13M163 119h-12v9h-13M197 119h12v9h13"/></g></svg></div>
       <div class="grid-menu admin-menu-grid">
@@ -816,6 +824,9 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     const SUPABASE_URL = 'https://pvjailftlbtmwbtkxovg.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_XVBtbjw1ChnDAeyWK4WRbw_02JxecoF';
     const ADMIN_UID = '96770e00-51d0-494e-91f9-12d2f2dd58fa';
+    // Feature stays disabled until staging secrets, migrations and runtime checks are approved.
+    const PUSH_CLIENT_ENABLED = false;
+    const PUSH_VAPID_PUBLIC_KEY = '';
     let sb = null;
     let state = { news: [], feedbacks: [], tasks: [], info: { financeSummary: '', eventsInfo: '', contactsInfo: '', pcccInfo: '' }, user: null };
 
@@ -1110,6 +1121,119 @@ async function saveNewAdminPassword() {
     function exportBackupJSON() { if (!requireAdmin()) return; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download=`NINH_XA_SO_V1_${new Date().toISOString().slice(0,10)}.json`; a.click(); }
 
     function openQrDemo(){openModal('Mã QR – chức năng đang hoàn thiện','<div class="notice-box">Nút quét mã QR đã được bố trí theo giao diện đã duyệt. Chức năng mở camera và xử lý mã QR sẽ được tích hợp ở bước chức năng riêng.</div><p class="card-body">Hiện tại ứng dụng chưa thực hiện quét mã QR.</p>');}
+    function pushBase64UrlToBytes(value) {
+      const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
+      const raw = atob(padded);
+      return Uint8Array.from(raw, ch => ch.charCodeAt(0));
+    }
+    function pushBytesToBase64Url(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    }
+    function pushClientReady() {
+      return PUSH_CLIENT_ENABLED && !!PUSH_VAPID_PUBLIC_KEY &&
+        'serviceWorker' in navigator && 'PushManager' in window &&
+        'Notification' in window && window.isSecureContext;
+    }
+    function renderPushControls() {
+      const ready = pushClientReady();
+      const citizenEnable = document.getElementById('citizenPushEnableBtn');
+      const citizenDisable = document.getElementById('citizenPushDisableBtn');
+      const adminEnable = document.getElementById('adminPushEnableBtn');
+      const adminDisable = document.getElementById('adminPushDisableBtn');
+      if (citizenEnable) citizenEnable.disabled = !ready;
+      if (citizenDisable) citizenDisable.disabled = !ready || !localStorage.getItem('nx_push_device_token');
+      if (adminEnable) adminEnable.disabled = !ready || !isAdmin();
+      if (adminDisable) adminDisable.disabled = !ready || !isAdmin() || !localStorage.getItem('nx_admin_push_subscription_id');
+    }
+    async function requestPushPermissionFromUserAction() {
+      if (!pushClientReady()) throw new Error('Thông báo đẩy chưa được mở trên máy chủ thử nghiệm.');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && !isStandalone) {
+        throw new Error('Trên iPhone/iPad, anh/chị cần mở NINH XÁ SỐ từ biểu tượng đã thêm vào Màn hình chính.');
+      }
+      if (Notification.permission === 'denied') throw new Error('Quyền thông báo đang bị chặn trong cài đặt thiết bị.');
+      if (Notification.permission !== 'granted') {
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') throw new Error('Anh/chị chưa cấp quyền thông báo.');
+      }
+      const registration = await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: pushBase64UrlToBytes(PUSH_VAPID_PUBLIC_KEY)
+        });
+      }
+      const applicationServerKey = subscription.options.applicationServerKey;
+      if (!applicationServerKey) throw new Error('Không đọc được khóa ứng dụng của đăng ký thông báo.');
+      return { subscription, applicationServerKey: pushBytesToBase64Url(applicationServerKey) };
+    }
+    async function enableCitizenPush() {
+      try {
+        const { subscription, applicationServerKey } = await requestPushPermissionFromUserAction();
+        const { data, error } = await sb.functions.invoke('push-register-citizen', {
+          body: { subscription: subscription.toJSON(), applicationServerKey }
+        });
+        if (error || !data?.deviceToken) throw new Error(data?.error || error?.message || 'Không đăng ký được thiết bị.');
+        localStorage.setItem('nx_push_device_token', data.deviceToken);
+        renderPushControls();
+        alert('Đã bật đăng ký thông báo trên thiết bị này.');
+      } catch (error) {
+        alert(error.message || 'Chưa bật được thông báo.');
+      }
+    }
+    async function disableCitizenPush() {
+      const token = localStorage.getItem('nx_push_device_token');
+      if (!token) return alert('Thiết bị này chưa có mã đăng ký để hủy.');
+      try {
+        const { data, error } = await sb.functions.invoke('push-unregister-citizen', { body: { deviceToken: token } });
+        if (error || !data?.success) throw new Error(data?.error || error?.message || 'Không hủy được đăng ký trên máy chủ.');
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (subscription) await subscription.unsubscribe();
+        localStorage.removeItem('nx_push_device_token');
+        renderPushControls();
+        alert('Đã tắt thông báo trên thiết bị này.');
+      } catch (error) {
+        alert(error.message || 'Chưa tắt được thông báo.');
+      }
+    }
+    async function enableAdminPush() {
+      if (!requireAdmin()) return;
+      try {
+        const { subscription, applicationServerKey } = await requestPushPermissionFromUserAction();
+        const { data, error } = await sb.functions.invoke('push-register-admin', {
+          body: { subscription: subscription.toJSON(), applicationServerKey }
+        });
+        if (error || !data?.subscriptionId) throw new Error(data?.error || error?.message || 'Không đăng ký được thiết bị quản trị.');
+        localStorage.setItem('nx_admin_push_subscription_id', data.subscriptionId);
+        renderPushControls();
+        alert('Đã đăng ký thiết bị quản trị nhận thông báo.');
+      } catch (error) {
+        alert(error.message || 'Chưa bật được thông báo quản trị.');
+      }
+    }
+    async function disableAdminPush() {
+      if (!requireAdmin()) return;
+      const subscriptionId = localStorage.getItem('nx_admin_push_subscription_id');
+      if (!subscriptionId) return alert('Thiết bị này chưa có mã đăng ký quản trị để hủy.');
+      try {
+        const { data, error } = await sb.functions.invoke('push-unregister-admin', { body: { subscriptionId } });
+        if (error || !data?.success) throw new Error(data?.error || error?.message || 'Không hủy được đăng ký quản trị.');
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (subscription) await subscription.unsubscribe();
+        localStorage.removeItem('nx_admin_push_subscription_id');
+        renderPushControls();
+        alert('Đã tắt thông báo quản trị trên thiết bị này.');
+      } catch (error) {
+        alert(error.message || 'Chưa tắt được thông báo quản trị.');
+      }
+    }
     function openPushReadinessInfo() {
       openModal('Trạng thái thông báo', `
         <div class="notice-box">Tính năng thông báo đẩy chưa được bật. Ứng dụng sẽ không tự ý xin quyền hoặc gửi thông báo khi chưa có cấu hình an toàn.</div>
@@ -1133,6 +1257,7 @@ async function saveNewAdminPassword() {
     }
     window.addEventListener('DOMContentLoaded', async () => {
   registerAppServiceWorker();
+  renderPushControls();
   try {
     if (window.supabase) {
       sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
