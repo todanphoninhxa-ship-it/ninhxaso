@@ -1,0 +1,101 @@
+# NINH XÁ SỐ V1 — Đánh giá khả năng mở rộng 3.000–5.000 nhân khẩu
+
+Ngày rà soát: 10/12/2026  
+Nhánh: `feature/audit-push-notifications-2026-12-10`  
+Trạng thái: **Đánh giá kỹ thuật sơ bộ — chưa phải xác nhận đạt tải**
+
+## 1. Kết luận điều hành
+
+- Quy mô tổng cộng 3.000–5.000 nhân khẩu tự nó không phải tải dữ liệu lớn đối với PostgreSQL/Supabase nếu schema, chỉ mục, truy vấn và phân trang được thiết kế đúng.
+- Không thể suy ra 5.000 nhân khẩu = 5.000 người dùng đồng thời. Phải đo riêng số tài khoản, số thiết bị đăng ký push, số phiên đồng thời, lưu lượng đọc/ghi và đỉnh gửi phản ánh/thông báo.
+- Bộ gửi push hiện có outbox, phân trang 500, lease, retry và delivery ledger. Đây là nền tảng tốt, nhưng đường gửi hiện vẫn tuần tự từng thiết bị và thực hiện nhiều round-trip tới database cho từng thiết bị. Chưa có kiểm thử tải Supabase thật.
+- Quan trọng hơn: nhánh hiện tại có dấu hiệu được thiết kế cho **một TDP / một đơn vị quản trị** (UID quản trị cố định; chưa có bằng chứng tenant_id xuyên suốt dữ liệu và chính sách RLS). Không được triển khai cho nhiều TDP độc lập chỉ bằng cách tăng giới hạn người nhận. Cần hoàn thiện mô hình đa TDP và kiểm thử cách ly dữ liệu trước.
+- Giới hạn snapshot người nhận hiện tại là 10.000 subscription IDs/sự kiện. Đây là giới hạn kỹ thuật, không phải cam kết hiệu năng. Cách truyền và lưu snapshot hiện cần được đánh giá lại khi tăng quy mô.
+
+## 2. Phân biệt các chỉ số tải
+
+Báo cáo vận hành phải theo dõi riêng:
+1. Tổng nhân khẩu được phục vụ.
+2. Tài khoản đã đăng ký và tài khoản hoạt động trong 30 ngày.
+3. Số thiết bị push đang hoạt động.
+4. Số người dùng đồng thời và số request/giây ở giờ cao điểm.
+5. Số phản ánh tạo mới/phút và số thao tác quản trị/phút.
+6. Số thông báo được phát hành/giờ, số người nhận/sự kiện, thời gian hoàn tất fan-out.
+7. Kích thước bảng, độ trễ truy vấn, tỷ lệ lỗi API, độ sâu hàng đợi và tuổi của job chờ lâu nhất.
+
+Không dùng tổng nhân khẩu làm đại diện cho concurrency hoặc số thiết bị.
+
+## 3. Quan sát mã hiện tại
+
+### Đã có
+- Push event được đưa vào outbox thay vì gửi đồng bộ trong thao tác nghiệp vụ.
+- Worker claim theo lô tối đa 50 job/lần gọi RPC; dispatcher hiện claim 20 job/lần.
+- Subscription và delivery ledger đọc theo trang 500.
+- Lease token, lease renewal, retry/backoff và dead-letter.
+- Recipient snapshot bất biến; ledger lưu trạng thái từng thiết bị.
+- CI mô phỏng PostgreSQL kiểm tra nhiều worker, lease fencing, retry và hơn 1.001 người nhận.
+- Payload push không chứa nội dung riêng tư của phản ánh.
+
+### Điểm nghẽn / việc cần xác minh
+- Dispatcher hiện gửi từng push tuần tự trong vòng lặp; mỗi thiết bị còn có thao tác ghi ledger qua RPC. Với hàng nghìn thiết bị, số round-trip và thời gian xử lý có thể tăng đáng kể.
+- Hàm lấy subscription gom toàn bộ người nhận vào một mảng trong bộ nhớ trước khi snapshot. RPC snapshot nhận mảng UUID tối đa 10.000 phần tử. Cần đo kích thước payload, memory và thời gian transaction ở staging.
+- Worker đang xử lý job theo vòng lặp tuần tự. Một sự kiện lớn có thể chiếm thời gian của một invocation; cần xác định giới hạn runtime thực tế của Supabase Edge Functions và lịch gọi worker.
+- Chưa có giới hạn concurrency gửi push được cấu hình/đo kiểm; không được chuyển sang Promise.all không giới hạn. Nếu tối ưu, phải dùng concurrency pool có giới hạn và backpressure.
+- Chưa có metric/alert vận hành đầy đủ cho queue depth, oldest pending age, delivery latency, provider 429/5xx, retry rate và dead-letter rate.
+- Mỗi TDP cần có phạm vi dữ liệu riêng. UID quản trị cố định trong code và schema hiện tại không phải mô hình đa TDP. Phải thiết kế tenant/organization ID, vai trò quản trị theo TDP, RLS và recipient targeting theo tenant trước khi triển khai liên TDP.
+- Chưa xác minh kế hoạch retention/archival cho feedback, audit, outbox, delivery ledger và log khi sử dụng lâu dài.
+
+## 4. Nguyên tắc kiến trúc cần đạt
+
+1. **Tenant isolation:** mọi bản ghi thuộc một TDP phải có định danh tenant rõ ràng; mọi truy vấn, RPC, Edge Function và policy phải giới hạn theo tenant. Kiểm thử chéo TDP phải chứng minh TDP A không đọc, sửa, xuất hoặc gửi thông báo tới dữ liệu TDP B.
+2. **Asynchronous first:** tác vụ gửi thông báo, tổng hợp báo cáo và xử lý nền không chạy đồng bộ trong request giao diện.
+3. **Bounded concurrency:** gửi push theo pool có giới hạn; có backpressure, retry theo loại lỗi và tôn trọng 429/Retry-After của push provider.
+4. **Chunked fan-out:** xử lý danh sách người nhận theo cursor/lô; tránh tạo mảng lớn và request/transaction khổng lồ. Snapshot phải có tính bất biến và phục hồi được.
+5. **Fair scheduling:** tránh một thông báo hàng nghìn người nhận chặn toàn bộ job nhỏ; cân nhắc quota hoặc round-robin theo tenant và loại sự kiện.
+6. **Idempotency & audit:** ghi nhận trạng thái từng recipient; thao tác retry không tạo mất dữ liệu hoặc gửi lặp không kiểm soát; mọi can thiệp thủ công phải có audit.
+7. **Database hygiene:** index theo tenant + trạng thái + thời gian/ID; phân trang keyset; giới hạn truy vấn; tránh tải toàn bộ bảng; có chính sách lưu trữ dữ liệu lịch sử.
+8. **Privacy by default:** không đưa nội dung phản ánh, danh tính hoặc số điện thoại vào payload push; không để tenant này thấy thông tin tenant khác.
+
+## 5. Ma trận kiểm thử tải đề xuất
+
+Đây là **mức kiểm thử đề xuất**, chưa phải kết quả đã đạt và cần được chốt trước staging:
+
+| Kịch bản | Quy mô kiểm thử | Mục tiêu |
+|---|---:|---|
+| Dữ liệu nền | 5.000 nhân khẩu, nhiều TDP | Kiểm tra truy vấn, phân trang, cách ly tenant |
+| Người dùng hoạt động | 1.000 phiên giả lập theo đợt | Đo API latency, lỗi và tài nguyên |
+| Đỉnh truy cập | 250–500 request đồng thời có kiểm soát | Tìm điểm nghẽn, không mặc định là năng lực cam kết |
+| Gửi thông báo | 5.000 thiết bị đăng ký giả lập | Đo fan-out, queue drain, retry và thời gian hoàn tất |
+| Phản ánh | 50–100 lượt gửi/phút trong đợt kiểm thử | Kiểm tra ghi đồng thời, chống spam và không mất bản ghi |
+| Tải hỗn hợp | Đọc tin + gửi phản ánh + quản trị + push cùng lúc | Đảm bảo tác vụ nền không làm treo luồng người dùng |
+| Sự cố | Provider 429/500, timeout, worker crash, DB chậm | Kiểm tra backoff, lease recovery, dead-letter |
+| Cách ly | Hai TDP và nhiều vai trò | Không đọc/ghi/gửi chéo tenant |
+
+Các con số concurrency ở bảng là kịch bản thử tải để tìm giới hạn, không phải cam kết 250–500 người đồng thời. Chỉ công bố năng lực sau khi có số liệu staging, cấu hình Supabase cụ thể và biên an toàn.
+
+## 6. Tiêu chí nghiệm thu đề xuất
+
+Cần đo p50/p95/p99, throughput, error rate, queue age và thời gian hoàn tất thông báo. Các ngưỡng mục tiêu cần thống nhất theo trải nghiệm thực tế và gói hạ tầng trước khi chạy test; không tự đặt số liệu giả định rồi tuyên bố đạt.
+
+Tối thiểu phải chứng minh:
+- Không mất phản ánh hoặc thông báo khi có tải đồng thời.
+- Không truy cập chéo tenant.
+- Không có truy vấn không phân trang trên các tập dữ liệu lớn.
+- Queue có thể tự hồi phục sau worker crash.
+- Push 429/5xx được retry có backoff; endpoint hết hạn được vô hiệu hóa.
+- Một đợt fan-out lớn không làm API gửi phản ánh và đọc nội dung công khai vượt ngưỡng độ trễ đã thống nhất.
+- Có cảnh báo khi queue backlog tăng, job quá hạn hoặc dead-letter xuất hiện.
+
+## 7. Trình tự công việc
+
+1. Hoàn tất audit mô hình tenant trên toàn bộ bảng nghiệp vụ, RLS, RPC và Edge Functions.
+2. Chốt phạm vi: một TDP độc lập hay nền tảng nhiều TDP. Nếu nhiều TDP, thiết kế tenant isolation trước khi mở rộng.
+3. Tối ưu dispatcher: bounded concurrency, chunked snapshot/delivery, fair scheduling và metrics.
+4. Bổ sung chỉ mục/truy vấn dựa trên EXPLAIN ANALYZE ở staging.
+5. Dựng staging riêng; áp dụng migration theo checklist; cấu hình secrets và scheduler.
+6. Chạy test tải theo ma trận; lưu lại cấu hình, dữ liệu, kết quả p95/p99 và lỗi.
+7. Chỉ sau khi đạt nghiệm thu mới đề xuất bật push hoặc triển khai production.
+
+## 8. Giới hạn bằng chứng hiện tại
+
+Tài liệu và mã đã được rà soát trên feature branch. CI PostgreSQL fixture và Deno type-check không đại diện cho Supabase staging thật. Chưa có migration staging, chưa có Edge Function runtime, chưa có push provider thật, chưa có test tải thực tế. Production branch vẫn phải giữ nguyên cho tới khi có phê duyệt triển khai riêng.
