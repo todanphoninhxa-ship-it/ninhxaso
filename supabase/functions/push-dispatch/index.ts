@@ -9,6 +9,38 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 const ADMIN_UID = "96770e00-51d0-494e-91f9-12d2f2dd58fa";
 const SUBSCRIPTION_PAGE_SIZE = 500;
+const LEASE_RENEW_INTERVAL_MS = 2 * 60 * 1000;
+
+type OutboxJob = {
+  id: number;
+  event_type: string;
+  feedback_id: string | null;
+  announcement_id: string | null;
+  lease_token: string;
+};
+
+async function completeJob(
+  supabase: any,
+  job: OutboxJob,
+  success: boolean,
+  errorMessage: string | null = null,
+) {
+  const { error } = await supabase.rpc("nx_complete_push_outbox", {
+    p_id: job.id,
+    p_lease_token: job.lease_token,
+    p_success: success,
+    p_error: errorMessage,
+  });
+  if (error) throw new Error("Could not complete outbox job under its current lease");
+}
+
+async function renewJobLease(supabase: any, job: OutboxJob) {
+  const { data, error } = await supabase.rpc("nx_renew_push_outbox", {
+    p_id: job.id,
+    p_lease_token: job.lease_token,
+  });
+  if (error || data !== true) throw new Error("Outbox job lease expired or is no longer owned");
+}
 
 async function getActiveSubscriptions(
   supabase: any, // Supabase query builder's chained filter/range type is inferred at each call site.
@@ -78,7 +110,8 @@ Deno.serve(async (req: Request) => {
   if (!jobs?.length) return json({ processed: 0, failed: 0 });
 
   let processed = 0, failed = 0;
-  for (const job of jobs) {
+  for (const job of jobs as OutboxJob[]) {
+    let lastLeaseRenewal = Date.now();
     try {
       let recipients: Array<{ id: string; endpoint: string; p256dh: string; auth_key: string }> = [];
       let title = "Ninh Xá Số";
@@ -121,10 +154,7 @@ Deno.serve(async (req: Request) => {
           .select("id, title, is_published").eq("id", job.announcement_id).maybeSingle();
         if (error || !announcement || announcement.is_published !== true) {
           // If a notice was unpublished before dispatch, do not send it.
-          const { error: completeError } = await supabase.rpc("nx_complete_push_outbox", {
-            p_id: job.id, p_success: true, p_error: null,
-          });
-          if (completeError) throw new Error("Could not close unpublished notice event");
+          await completeJob(supabase, job, true);
           processed++;
           continue;
         }
@@ -139,10 +169,7 @@ Deno.serve(async (req: Request) => {
 
       if (!recipients.length) {
         // No active opted-in recipients; close event without leaking feedback content.
-        const { error } = await supabase.rpc("nx_complete_push_outbox", {
-          p_id: job.id, p_success: true, p_error: null,
-        });
-        if (error) throw new Error("Could not close event without recipients");
+        await completeJob(supabase, job, true);
         processed++;
         continue;
       }
@@ -151,6 +178,10 @@ Deno.serve(async (req: Request) => {
       let delivered = 0;
       const errors: string[] = [];
       for (const sub of recipients) {
+        if (Date.now() - lastLeaseRenewal >= LEASE_RENEW_INTERVAL_MS) {
+          await renewJobLease(supabase, job);
+          lastLeaseRenewal = Date.now();
+        }
         try {
           await webpush.sendNotification({
             endpoint: sub.endpoint,
@@ -180,16 +211,13 @@ Deno.serve(async (req: Request) => {
       // If every recipient was a permanently expired 404/410 endpoint, those
       // subscriptions have been disabled above; there is nothing left to retry.
 
-      const { error: completeError } = await supabase.rpc("nx_complete_push_outbox", {
-        p_id: job.id, p_success: true, p_error: null,
-      });
-      if (completeError) throw new Error("Could not mark job complete");
+      await completeJob(supabase, job, true);
       processed++;
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Dispatch error";
-      await supabase.rpc("nx_complete_push_outbox", {
-        p_id: job.id, p_success: false, p_error: msg.slice(0, 500),
-      });
+      // If the lease was lost/expired, this fails safely; the next claim or
+      // dead-letter sweep will recover the event after lease expiry.
+      await completeJob(supabase, job, false, msg.slice(0, 500)).catch(() => undefined);
       failed++;
     }
   }
