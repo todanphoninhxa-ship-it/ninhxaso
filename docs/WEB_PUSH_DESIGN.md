@@ -74,6 +74,8 @@ Trước khi chạy migration, phải dùng truy vấn chỉ đọc tại:
 
 `supabase/diagnostics/20261210_push_security_preflight.sql`
 
+Sau khi áp dụng migration 18–19, dùng báo cáo vận hành chỉ đọc `supabase/diagnostics/20261219_outbox_runtime_audit.sql` để kiểm tra dead-letter, delivery pending, lease hết hạn và lịch sử phục hồi.
+
 Đối chiếu toàn bộ policy trên `feedbacks`, `announcements`, `audit_logs`, `public_info`, `tasks`; kiểm tra quyền anon/authenticated/service_role, RLS flags, owner/ACL/search_path của security-definer functions và trigger. Không chạy migration nếu kết quả khác giả định hoặc còn policy công khai có thể đọc phản ánh. Không tự ý sửa/xóa policy chưa xác định chức năng.
 
 ## 6. Các cổng kiểm thử bắt buộc ở staging
