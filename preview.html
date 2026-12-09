@@ -358,17 +358,70 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 .menu-icon{display:grid;place-items:center}
 .menu-icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;display:block}
 
+
+/* Vòng chỉnh tiếp theo: logo NX dạng huy hiệu, slogan cân đối và khung chào mới */
+#citizenArea .slogan-lines{gap:8px 10px;padding:0 1px 15px}
+#citizenArea .slogan-lines span{
+ min-height:66px;padding:8px 3px;font-size:13px;line-height:1.32;
+ font-weight:900;letter-spacing:.35px;color:#FFE39A;
+ text-shadow:0 2px 4px rgba(0,20,58,.34)
+}
+#citizenArea .slogan-lines b{
+ margin-top:4px;font-size:11.8px;line-height:1.3;font-weight:850;
+ color:#FFFFFF;letter-spacing:.18px;text-shadow:0 2px 4px rgba(0,20,58,.34)
+}
+#citizenArea .welcome-card{
+ position:relative;isolation:isolate;overflow:hidden;
+ display:flex;align-items:center;gap:13px;
+ margin:2px 0 0;padding:14px 14px 14px 16px;
+ border:1px solid rgba(255,226,158,.9);border-left:4px solid #E8BE61;
+ border-radius:17px;
+ background:linear-gradient(112deg,rgba(255,255,255,.98),rgba(239,247,255,.96));
+ box-shadow:0 7px 18px rgba(0,25,74,.2),inset 0 1px 0 #fff
+}
+#citizenArea .welcome-card:after{
+ content:"";position:absolute;z-index:-1;width:112px;height:112px;
+ right:-35px;top:-58px;border:1px solid rgba(196,154,85,.22);
+ border-radius:50%;box-shadow:0 0 0 12px rgba(196,154,85,.055),0 0 0 25px rgba(196,154,85,.035)
+}
+#citizenArea .welcome-symbol{
+ flex:0 0 48px;width:48px;height:48px;border-radius:15px;
+ display:grid;place-items:center;color:#FFFFFF;
+ background:linear-gradient(145deg,#287BD0,#103C7D);
+ border:1px solid rgba(255,255,255,.8);
+ box-shadow:0 4px 10px rgba(12,58,119,.22)
+}
+#citizenArea .welcome-symbol svg{width:29px;height:29px;display:block}
+#citizenArea .welcome-card h2{color:#123568;font-size:14.5px;font-weight:900;line-height:1.3;margin-bottom:4px}
+#citizenArea .welcome-card p{color:#425E7F;font-size:11.2px;line-height:1.45;font-weight:550}
+.logo-badge{width:56px;height:56px;flex:0 0 56px;border-radius:50%;background:transparent;border:0;box-shadow:0 3px 10px rgba(0,20,60,.18);padding:0}
+.logo-badge svg{width:100%;height:100%;display:block}
+@media(max-width:360px){
+ #citizenArea .slogan-lines{gap:6px 6px}
+ #citizenArea .slogan-lines span{min-height:62px;font-size:11.8px;padding:7px 1px}
+ #citizenArea .slogan-lines b{font-size:10.8px}
+ #citizenArea .welcome-card{gap:9px;padding:12px 10px 12px 12px}
+ #citizenArea .welcome-symbol{width:43px;height:43px;flex-basis:43px}
+ #citizenArea .welcome-card h2{font-size:13px}
+ #citizenArea .welcome-card p{font-size:10.5px}
+}
+
 </style>
 </head>
 <body>
   <header>
     <div class="brand">
       <div class="logo-badge" aria-label="Biểu trưng NX Ninh Xá"><svg viewBox="0 0 64 64" role="img" aria-hidden="true">
-  <defs><linearGradient id="nxModernBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0B65B7"/><stop offset="1" stop-color="#07336F"/></linearGradient></defs>
-  <rect x="3" y="3" width="58" height="58" rx="16" fill="url(#nxModernBg)"/>
-  <path d="M14 46V18L29 46V18" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M36 19 50 45M50 19 36 45" fill="none" stroke="#F2C96D" stroke-width="4.6" stroke-linecap="round"/>
-  <circle cx="50" cy="14" r="3" fill="#F2C96D"/>
+  <defs>
+    <linearGradient id="nxSeal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1267B7"/><stop offset="1" stop-color="#062C68"/></linearGradient>
+    <linearGradient id="nxGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF0B0"/><stop offset="1" stop-color="#D9A83F"/></linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#nxSeal)" stroke="url(#nxGold)" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="25.3" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+  <path d="M13.5 43V21.5L26 43V21.5" fill="none" stroke="#FFFFFF" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M34 22 49 42M49 22 34 42" fill="none" stroke="url(#nxGold)" stroke-width="4.4" stroke-linecap="round"/>
+  <path d="M23 13.5h18" stroke="#FFE7A0" stroke-width="1.4" stroke-linecap="round"/>
+  <circle cx="32" cy="51" r="1.8" fill="#FFE7A0"/>
 </svg></div>
       <div class="brand-text">
         <h1>NINH XÁ SỐ</h1>
@@ -402,9 +455,9 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           </div>
           <div class="welcome-card">
             <div class="welcome-symbol" aria-hidden="true"><svg viewBox="0 0 32 32" role="img" aria-hidden="true">
-  <path d="M4 12.5 9 8l5 1.2 2-1.2 7 2.2 5 3.4-3 4.1-4.1-2.1-5.1 4.6a2.3 2.3 0 0 1-3.1-.1L7 15.5l-1.5 1.2L4 12.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="m12 12 4 3.1a2 2 0 0 0 2.7-.2l1.2-1.1m-10.3 4 3.2 2.8a2 2 0 0 0 2.5.1l1.3-1.1m-4.2 3.2 1.3 1.1a2 2 0 0 0 2.5 0l1.2-1.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="m3 11 3-2.8M29 12l-3-2.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  <path d="M4 14.2 16 4.8l12 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7.5 13.2v13h17v-13M13 26.2v-8h6v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 7.2v4.2" stroke="#D9A83F" stroke-width="2" stroke-linecap="round"/>
 </svg></div>
             <div><h2>Xin kính chào bà con nhân dân!</h2><p>Kết nối thông tin – Chung tay xây dựng Tổ dân phố văn minh.</p></div>
           </div>
