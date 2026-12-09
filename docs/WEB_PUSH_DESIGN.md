@@ -102,7 +102,7 @@ Chưa có key pair hoặc secret nào được tạo/cấu hình trong Supabase.
 ## 8. Trạng thái được xác minh
 
 - Mã nguồn nằm trên feature branch, không phải production.
-- JavaScript, static SQL checks và Deno type-check cho 6 Edge Functions đã qua GitHub Actions ở commit `8c1677dd982a0b8bd2574565f679fb418399bc9d`.
+- JavaScript, static SQL checks và Deno type-check cho 6 Edge Functions đã qua GitHub Actions ở commit `dfe3d32e4419f6fcf2f7f9e858143fc82bb40083`.
 - CI chỉ xác nhận cú pháp JavaScript/TypeScript và các kiểm tra văn bản SQL; không thực thi PostgreSQL, không xác minh RLS runtime và không gửi Web Push thật.
 - Kiểm tra tĩnh không phải SQL parser, không thực thi migration và không chứng minh RLS runtime.
 - Chưa có Supabase staging access/runtime test, chưa chạy migration, chưa deploy function, chưa tạo secrets, chưa cấu hình scheduler, chưa kiểm thử iPhone.
