@@ -39,13 +39,13 @@ The migration `20261215000000_secure_rls_admin_uid.sql` is the dedicated draft i
 
 The latest draft adds a per-claim random `lease_token`. The claim RPC returns that token; completion and renewal require the same token. A worker that loses its lease cannot complete an event after another worker has reclaimed it. The lease expires after 15 minutes and the dispatcher renews it while processing large recipient lists.
 
-The recovery migration also handles a worker crash on attempt 12: after the final lease expires, the next claim call marks the event dead-lettered rather than leaving it permanently pending but unclaimable. The recovery log preserves the previous error as well as the operator's reason. Dead-letter events are not retried automatically.
+The recovery migration also handles a worker crash on attempt 12: after the final lease expires, the next claim call marks the event dead-lettered rather than leaving it permanently pending but unclaimable. The recovery log preserves the previous error as well as the operator's reason. Every recipient ledger status change uses `nx_record_push_delivery`, which validates and renews the event lease inside the same transaction. Dead-letter events are not retried automatically.
 
 Manual recovery is restricted to the service-role RPC `nx_requeue_dead_push_outbox`. It requires a reason of 10–500 characters, records the prior attempt count and reason in `push_outbox_recovery_log`, then resets the event for another attempt in the same transaction. Do not requeue without first investigating the recorded failure.
 
 Staging tests must verify:
 - Two workers cannot complete the same event with different lease tokens.
-- The original worker is rejected after another worker reclaims an expired lease.
+- The original worker is rejected after another worker reclaims an expired lease, including attempts to update delivery-ledger rows.
 - A worker can renew its own valid lease, but cannot renew an expired or replaced lease.
 - A crash on attempt 12 becomes dead-lettered only after lease expiry.
 - A dead-letter event cannot be claimed until explicitly requeued.
