@@ -67,11 +67,19 @@ for (const [table, sql] of privateTables) {
 // Validate each privileged RPC independently.
 const rpcSources = [feedbackRpc, worker, rate];
 for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit"]) {
-  const functionPattern = new RegExp(`create or replace function public\\.${fn}\\b[\\s\\S]*?\\$function\\$;`, "i");
-  const match = rpcSources.map((sql) => sql.match(functionPattern)).find(Boolean);
-  if (!match) throw new Error(`SQL static check failed: missing RPC ${fn}`);
-  requireText(match[0], /security definer[\\s\\S]*?set search_path = ''/i, `${fn}: hardened definer search path`);
-  requireText(match[0], /auth\\.role\\(\\)[\\s\\S]{0,100}service_role required/i, `${fn}: service role guard`);
+  const marker = `create or replace function public.${fn}`.toLowerCase();
+  let functionBody = null;
+  for (const sql of rpcSources) {
+    const startAt = sql.toLowerCase().indexOf(marker);
+    if (startAt < 0) continue;
+    const endAt = sql.indexOf("$function$;", startAt);
+    if (endAt < 0) throw new Error(`SQL static check failed: unterminated RPC ${fn}`);
+    functionBody = sql.slice(startAt, endAt + "$function$;".length);
+    break;
+  }
+  if (!functionBody) throw new Error(`SQL static check failed: missing RPC ${fn}`);
+  requireText(functionBody, /security definer[\\s\\S]*?set search_path = ''/i, `${fn}: hardened definer search path`);
+  requireText(functionBody, /auth\\.role\\(\\)[\\s\\S]{0,100}service_role required/i, `${fn}: service role guard`);
 }
 for (const [name, sql] of [["feedback RPC", feedbackRpc], ["worker RPC", worker], ["rate RPC", rate]]) {
   requireText(sql, /revoke all on function[\\s\\S]*?from public, anon, authenticated/i, `${name}: revoke function execution`);
