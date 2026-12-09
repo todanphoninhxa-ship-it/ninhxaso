@@ -73,6 +73,7 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "$migration"
           done
           psql -v ON_ERROR_STOP=1 -f scripts/tests/push-migrations-integration.sql
+          bash scripts/tests/push-concurrency.sh
 
       - name: Setup Deno
         uses: denoland/setup-deno@v2
