@@ -74,7 +74,7 @@ for (const [table, sql] of privateTables) {
 }
 
 // Validate each privileged RPC independently.
-const rpcSources = [recovery, deliveryLedger, feedbackRpc, rate, worker];
+const rpcSources = [deliveryLedger, recovery, feedbackRpc, rate, worker];
 for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_renew_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit", "nx_requeue_dead_push_outbox", "nx_snapshot_push_recipients", "nx_record_push_delivery"]) {
   const marker = `create or replace function public.${fn}`.toLowerCase();
   let functionBody = null;
@@ -109,6 +109,8 @@ requireText(recovery, /push_outbox_recovery_log/i, "manual recovery is audited")
 requireText(recovery, /nx_requeue_dead_push_outbox/i, "dead-letter recovery RPC exists");
 requireText(deliveryLedger, /recipients_snapshotted_at/i, "recipient snapshot is immutable across retries");
 requireText(deliveryLedger, /on conflict \(event_id, subscription_id\) do nothing/i, "recipient snapshot insert is idempotent");
+requireText(deliveryLedger, /Cannot complete before recipient snapshot is recorded/i, "event completion requires a recipient snapshot");
+requireText(deliveryLedger, /Cannot complete while recipient deliveries remain pending/i, "event completion cannot abandon pending recipients");
 requireText(deliveryLedger, /p_lease_token uuid[\s\S]*?p_delivery_id bigint/i, "delivery ledger updates require an event lease");
 requireText(dispatcher, /nx_snapshot_push_recipients/i, "dispatcher persists the recipient snapshot");
 requireText(dispatcher, /push_outbox_deliveries/i, "dispatcher consults the per-recipient delivery ledger");
