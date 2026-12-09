@@ -1145,10 +1145,6 @@ async function saveNewAdminPassword() {
       const citizenDisable = document.getElementById('citizenPushDisableBtn');
       const adminEnable = document.getElementById('adminPushEnableBtn');
       const adminDisable = document.getElementById('adminPushDisableBtn');
-      const citizenStatus = document.getElementById('citizenPushStatus');
-      const adminStatus = document.getElementById('adminPushStatus');
-      if (citizenStatus) citizenStatus.textContent = !ready ? 'Tạm khóa' : (localStorage.getItem('nx_push_device_token') ? 'Đã đăng ký trên thiết bị' : 'Chưa kích hoạt');
-      if (adminStatus) adminStatus.textContent = !ready ? 'Tạm khóa' : (!isAdmin() ? 'Chỉ dành cho quản trị' : (localStorage.getItem('nx_admin_push_subscription_id') ? 'Đã đăng ký trên thiết bị' : 'Chưa kích hoạt'));
       if (citizenEnable) citizenEnable.disabled = !ready;
       if (citizenDisable) citizenDisable.disabled = !ready || !localStorage.getItem('nx_push_device_token');
       if (adminEnable) adminEnable.disabled = !ready || !isAdmin();
