@@ -803,28 +803,53 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       try {
         if (!window.supabase) throw new Error('Chưa tải được thư viện máy chủ');
         if (!sb) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        const [nRes, fRes, iRes] = await Promise.all([
-          sb.from('announcements').select('*').order('created_at', { ascending: false }),
-          sb.from('feedbacks').select('*').order('created_at', { ascending: false }),
-          sb.from('public_info').select('*')
-        ]);
-        if (nRes.error) throw nRes.error;
-        state.news = nRes.data || [];
-        state.feedbacks = fRes.data || [];
-        (iRes.data || []).forEach(r => { state.info[r.key] = r.content; });
+
+        const jobs = [
+          ['thông báo', sb.from('announcements').select('*').order('created_at', { ascending: false })],
+          ['phản ánh', sb.from('feedbacks').select('*').order('created_at', { ascending: false })],
+          ['thông tin công khai', sb.from('public_info').select('*')]
+        ];
         if (state.user) {
-          const tRes = await sb.from('tasks').select('*').order('created_at', { ascending: false });
-          state.tasks = tRes.data || [];
+          jobs.push(['công việc điều hành', sb.from('tasks').select('*').order('created_at', { ascending: false })]);
+        } else {
+          state.tasks = [];
         }
-        bar.className = 'sync-bar';
-        bar.textContent = '🟢 Đã đồng bộ dữ liệu trực tuyến TDP Ninh Xá';
+
+        const results = await Promise.all(jobs.map(async ([name, query]) => {
+          try {
+            const result = await query;
+            return { name, ...result };
+          } catch (error) {
+            return { name, error };
+          }
+        }));
+        const errors = [];
+        for (const result of results) {
+          if (result.error) {
+            errors.push(result.name + ': ' + (result.error.message || 'không rõ nguyên nhân'));
+            continue;
+          }
+          if (result.name === 'thông báo') state.news = result.data || [];
+          if (result.name === 'phản ánh') state.feedbacks = result.data || [];
+          if (result.name === 'thông tin công khai') {
+            (result.data || []).forEach(r => { state.info[r.key] = r.content; });
+          }
+          if (result.name === 'công việc điều hành') state.tasks = result.data || [];
+        }
+
+        if (errors.length) {
+          bar.className = 'sync-bar offline';
+          bar.textContent = '🟠 Đồng bộ chưa đầy đủ: ' + errors.join(' | ');
+        } else {
+          bar.className = 'sync-bar';
+          bar.textContent = '🟢 Đã đồng bộ đầy đủ dữ liệu trực tuyến TDP Ninh Xá';
+        }
       } catch (e) {
         bar.className = 'sync-bar offline';
         bar.textContent = '🔴 Lỗi kết nối: ' + (e.message || 'Kiểm tra mạng');
       }
       renderAll();
     }
-
     function renderAll() {
       const card = (i) => `<div class="card"><span class="badge">${esc(i.category)}</span><div class="card-title">${esc(i.title)}</div><div class="card-meta">${new Date(i.created_at).toLocaleDateString('vi-VN')}</div><div class="card-body">${esc(i.content)}</div></div>`;
       document.getElementById('homeNewsList').innerHTML = state.news.slice(0,2).map(card).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
@@ -952,7 +977,12 @@ async function saveNewAdminPassword() {
       const { error } = await sb.from('feedbacks').insert([{ type: document.getElementById('fbType').value, author: document.getElementById('fbAuthor').value.trim()||'Người dân Ninh Xá', content: c }]);
       if(error) return alert(error.message); closeModal(); switchTab('feedback'); await syncAllData(); alert('Đã gửi thành công!');
     }
-    async function markFeedbackDone(id) { await sb.from('feedbacks').update({ status:'Đã xử lý' }).eq('id', id); await logAudit('XU_LY_PHAN_ANH', id); syncAllData(); }
+    async function markFeedbackDone(id) {
+      const { error } = await sb.from('feedbacks').update({ status:'Đã xử lý' }).eq('id', id);
+      if (error) return alert('Không cập nhật được phản ánh: ' + error.message);
+      await logAudit('XU_LY_PHAN_ANH', id);
+      await syncAllData();
+    }
     function openDetailModal(t) {
       const m = { finance:['Công khai Tài chính','financeSummary'], events:['Lịch Hoạt động','eventsInfo'], contacts:['Danh bạ BĐH','contactsInfo'] };
       openModal(m[t][0], `<div class="card-body">${esc(state.info[m[t][1]]||'Đang cập nhật...')}</div>`);
@@ -977,9 +1007,18 @@ async function saveNewAdminPassword() {
     }
     async function cycleTaskStatus(id, cur) {
       const o=['Chưa bắt đầu','Đang thực hiện','Chờ xác nhận','Hoàn thành'], n=o[(o.indexOf(cur)+1)%o.length];
-      await sb.from('tasks').update({ status: n }).eq('id', id); await logAudit('DOI_TRANG_THAI_VIEC', id); syncAllData();
+      const { error } = await sb.from('tasks').update({ status: n }).eq('id', id);
+      if (error) return alert('Không cập nhật được trạng thái công việc: ' + error.message);
+      await logAudit('DOI_TRANG_THAI_VIEC', id);
+      await syncAllData();
     }
-    async function deleteTask(id) { if(confirm('Xóa việc này?')) { await sb.from('tasks').delete().eq('id', id); await logAudit('XOA_CONG_VIEC', id); syncAllData(); } }
+    async function deleteTask(id) {
+      if (!confirm('Xóa việc này?')) return;
+      const { error } = await sb.from('tasks').delete().eq('id', id);
+      if (error) return alert('Không xóa được công việc: ' + error.message);
+      await logAudit('XOA_CONG_VIEC', id);
+      await syncAllData();
+    }
     async function savePublicInfo(k) {
       const { error } = await sb.from('public_info').upsert({ key: k, content: document.getElementById('infoEditInput').value.trim(), updated_at: new Date().toISOString() });
       if(error) return alert(error.message); await logAudit('CAP_NHAT_THONG_TIN', k); closeModal(); syncAllData();
