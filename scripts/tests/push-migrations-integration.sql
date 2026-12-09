@@ -171,4 +171,75 @@ select public.test_admin_feedback_can_read();
 reset role;
 
 
+
+-- Verify snapshot immutability, pending-delivery completion guard and stale-worker rejection.
+do $lease_ledger_test$
+declare
+  v_feedback_id uuid;
+  v_job record;
+  v_first_admin uuid;
+  v_second_admin uuid;
+  v_delivery_id bigint;
+  v_delivery_count integer;
+begin
+  insert into public.push_subscriptions(endpoint, p256dh, auth_key, audience, admin_user_id)
+  values (
+    'https://fcm.googleapis.com/fcm/send/admin-second-test',
+    '01234567890123456789012345678901234567890',
+    'abcdefghijklmnop',
+    'admin',
+    '96770e00-51d0-494e-91f9-12d2f2dd58fa'
+  )
+  returning id into v_second_admin;
+
+  v_feedback_id := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Người dân thử nghiệm', 'Kiểm thử tính bất biến của snapshot', null
+  );
+
+  select * into v_job from public.nx_claim_push_outbox(1) limit 1;
+  if v_job.id is null then
+    raise exception 'Expected a newly created outbox event to be claimable';
+  end if;
+
+  select id into v_first_admin
+  from public.push_subscriptions
+  where audience = 'admin' and id <> v_second_admin
+  limit 1;
+
+  perform public.nx_snapshot_push_recipients(v_job.id, v_job.lease_token, array[v_first_admin]::uuid[]);
+  perform public.nx_snapshot_push_recipients(v_job.id, v_job.lease_token, array[v_first_admin, v_second_admin]::uuid[]);
+
+  select count(*) into v_delivery_count
+  from public.push_outbox_deliveries where event_id = v_job.id;
+  if v_delivery_count <> 1 then
+    raise exception 'Recipient snapshot changed after it was first recorded';
+  end if;
+
+  select id into v_delivery_id
+  from public.push_outbox_deliveries where event_id = v_job.id limit 1;
+
+  begin
+    perform public.nx_complete_push_outbox(v_job.id, v_job.lease_token, true, null);
+    raise exception 'Expected completion to reject pending recipient deliveries';
+  exception when raise_exception then
+    if sqlerrm <> 'Cannot complete while recipient deliveries remain pending' then
+      raise;
+    end if;
+  end;
+
+  update public.push_outbox
+  set locked_at = now() - interval '16 minutes'
+  where id = v_job.id;
+
+  begin
+    perform public.nx_record_push_delivery(v_job.id, v_job.lease_token, v_delivery_id, 'delivered', null, true);
+    raise exception 'Expected stale worker ledger update to be rejected';
+  exception when raise_exception then
+    if sqlerrm <> 'Outbox lease is missing, expired, or no longer owned by this worker' then
+      raise;
+    end if;
+  end;
+end
+$lease_ledger_test$;
+
 select 'push migration integration tests passed' as result;
