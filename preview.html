@@ -258,6 +258,16 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 #adminArea .section-header,#adminArea #adminTaskList{display:none!important}
 @media(max-width:380px){.hero-image{height:190px;min-height:190px}.welcome-card{padding:10px 11px;gap:8px}.welcome-leaf{font-size:34px}.qr-fab{width:54px;height:54px}}
 
+
+/* Vòng chỉnh 4: bộ chuyển đổi Người dân / Quản lý hiển thị thường trực */
+.role-switch-bar{max-width:520px;margin:10px auto 0;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.role-switch-label{font-size:9px;letter-spacing:1px;font-weight:900;color:#315987;white-space:nowrap}
+.role-switch-control{display:flex;gap:4px;padding:4px;border:1px solid #C9DDF8;border-radius:999px;background:#EAF2FC;box-shadow:0 2px 7px rgba(18,53,104,.09)}
+.role-switch-btn{min-width:112px;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 13px;border:0;border-radius:999px;background:transparent;color:#174777;font-size:12px;font-weight:800;cursor:pointer}
+.role-switch-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.role-switch-btn.active{color:#fff;background:linear-gradient(110deg,#073B91,#0877D9);box-shadow:0 2px 6px rgba(5,57,133,.22)}
+@media(max-width:360px){.role-switch-bar{gap:5px}.role-switch-label{font-size:8px}.role-switch-btn{min-width:96px;padding:8px 9px;font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -269,13 +279,17 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         <span id="brandSubtitle">Ứng dụng Tổ dân phố Ninh Xá</span>
       </div>
     </div>
-    <div class="mode-switch" aria-hidden="true" style="display:none">
-      <button id="btnModeCitizen" class="mode-btn active" onclick="switchRole('citizen')">Người dân</button>
-      <button id="btnModeAdmin" class="mode-btn" onclick="requestAdminAccess()">Quản lý</button>
-    </div>
+    
     <button class="header-action" id="headerAction" onclick="toggleDemoRole()" aria-label="Chuyển sang giao diện Quản lý" title="Chuyển giao diện xem thử"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg><span class="header-count">3</span></button>
   </header>
   <div id="syncBar" class="sync-bar offline">🧪 BẢN XEM THỬ • DỮ LIỆU MINH HỌA • KHÔNG KẾT NỐI MÁY CHỦ THẬT</div>
+  <div class="role-switch-bar" role="group" aria-label="Chuyển đổi giao diện">
+    <span class="role-switch-label">CHẾ ĐỘ HIỂN THỊ</span>
+    <div class="role-switch-control">
+      <button id="btnModeCitizen" class="role-switch-btn active" type="button" aria-pressed="true" onclick="switchRole('citizen')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>Người dân</button>
+      <button id="btnModeAdmin" class="role-switch-btn" type="button" aria-pressed="false" onclick="requestAdminAccess()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M2 21h20M9 21v-6h6v6M8 10h.01M16 10h.01"/></svg>Quản lý</button>
+    </div>
+  </div>
 
   <main class="container">
     <div id="citizenArea">
@@ -449,6 +463,8 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       document.getElementById('bottomNav').style.display='flex';
       document.getElementById('btnModeCitizen').classList.toggle('active',!admin);
       document.getElementById('btnModeAdmin').classList.toggle('active',admin);
+      document.getElementById('btnModeCitizen').setAttribute('aria-pressed',String(!admin));
+      document.getElementById('btnModeAdmin').setAttribute('aria-pressed',String(admin));
       document.getElementById('brandSubtitle').textContent=admin?'Khu vực quản lý':'Ứng dụng Tổ dân phố Ninh Xá';
       const action=document.getElementById('headerAction');
       if(action){
