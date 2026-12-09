@@ -60,7 +60,7 @@ Dispatcher lấy danh sách subscription theo từng trang 500 bản ghi, dùng 
 
 Cơ chế outbox là at-least-once, không phải exactly-once. Migration `20261218000000_outbox_lease_recovery.sql` bổ sung lease token ngẫu nhiên cho từng lượt claim; chỉ worker giữ đúng token mới được gia hạn hoặc hoàn tất sự kiện. Lease có thời hạn 15 phút và dispatcher gia hạn định kỳ khi xử lý danh sách thiết bị dài. Khi worker chết ở lần thử cuối, lần claim tiếp theo sẽ đánh dấu dead-letter sau khi lease hết hạn. Phục hồi dead-letter chỉ qua RPC service-role, bắt buộc nêu lý do và ghi vào `push_outbox_recovery_log` (bao gồm lỗi cũ) trước khi đặt lại bộ đếm thử.
 
-Migration `20261219000000_outbox_delivery_ledger.sql` tạo snapshot người nhận bất biến theo sự kiện và bảng `push_outbox_deliveries`. Khi một thiết bị đã được ghi nhận `delivered`, lần retry sau chỉ gửi lại các thiết bị còn `pending`; thiết bị hết hạn được ghi `expired`, thiết bị đã hủy đăng ký được ghi `skipped`. Điều này giảm đáng kể việc gửi lại cho thiết bị đã nhận thành công khi một thiết bị khác lỗi.
+Migration `20261219000000_outbox_delivery_ledger.sql` tạo snapshot người nhận bất biến theo sự kiện và bảng `push_outbox_deliveries`; mọi thay đổi trạng thái delivery đi qua RPC `nx_record_push_delivery`, kiểm tra lease token và cập nhật lease trong cùng transaction. Khi một thiết bị đã được ghi nhận `delivered`, lần retry sau chỉ gửi lại các thiết bị còn `pending`; thiết bị hết hạn được ghi `expired`, thiết bị đã hủy đăng ký được ghi `skipped`. Điều này giảm đáng kể việc gửi lại cho thiết bị đã nhận thành công khi một thiết bị khác lỗi.
 
 Nếu một số thiết bị nhận thành công nhưng thiết bị khác lỗi tạm thời, toàn bộ sự kiện được retry; thiết bị đã nhận có thể nhận lại. Notification tag ổn định giúp thay thế thông báo hiển thị nhưng không bảo đảm nhà cung cấp chỉ giao một lần. Đây là giới hạn đã biết, cần cân nhắc ledger giao nhận theo từng subscription trước khi yêu cầu mức bảo đảm cao hơn.
 
@@ -86,7 +86,7 @@ Trước khi chạy migration, phải dùng truy vấn chỉ đọc tại:
 6. Test feedback-create thành công/thất bại, rate limit, IP header, liên kết đúng thiết bị và rollback nguyên tử.
 7. Test announcement publish/unpublish/republish; feedback reply/resolved và chuyển trạng thái lặp.
 8. Test worker chạy đồng thời: worker cũ không được complete sau khi lease bị thay; worker đang chạy được gia hạn; crash ở lần thử 12 phải thành dead-letter sau khi lease hết hạn; requeue phải yêu cầu lý do và tạo recovery log có lỗi cũ.
-9. Test delivery ledger: snapshot không đổi khi retry; thiết bị đã delivered không bị gửi lại khi thiết bị khác lỗi; 404/410 thành expired; unsubscribe thành skipped; worker chết giữa provider accept và ledger update được ghi nhận là tình huống at-least-once có thể trùng.
+9. Test delivery ledger: snapshot không đổi khi retry; worker cũ không thể ghi trạng thái ledger sau khi mất lease; thiết bị đã delivered không bị gửi lại khi thiết bị khác lỗi; 404/410 thành expired; unsubscribe thành skipped; worker chết giữa provider accept và ledger update được ghi nhận là tình huống at-least-once có thể trùng.
 10. Test recipient count trên 500 và kiểm tra snapshot giới hạn 10.000 thiết bị.
 9. Test iPhone đã cài Home Screen app: xin quyền sau thao tác người dùng, nhận foreground/background, chạm mở đúng màn hình, unsubscribe.
 10. Chỉ sau khi feedback-create đã kiểm thử end-to-end mới áp dụng migration 8 để gỡ INSERT công khai trực tiếp.
