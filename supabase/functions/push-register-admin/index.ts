@@ -75,7 +75,7 @@ Deno.serve(async (req: Request) => {
   const suppliedApplicationKey = typeof body.applicationServerKey === "string"
     ? body.applicationServerKey.replace(/=+$/g, "") : "";
   if (!suppliedApplicationKey || suppliedApplicationKey !== expectedPublicKey.replace(/=+$/g, "")) {
-    return json({ error: "Subscription was not created with this application's VAPID public key" }, 400);
+    return json({ error: "Application server key does not match this project" }, 400);
   }
   const sub = body.subscription;
   if (!sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) return json({ error: "Invalid subscription" }, 400);
