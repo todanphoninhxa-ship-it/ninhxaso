@@ -4,6 +4,8 @@ Status: implementation draft on feature branch only. Nothing in this folder has 
 
 ## Migration order
 
+Before any staging migration, run the read-only security inventory at `supabase/diagnostics/20261210_push_security_preflight.sql`. Save its output and reconcile every existing policy, grant, RLS flag, function owner/ACL and trigger. Do not proceed if any policy or grant differs from the assumptions in the RLS migration.
+
 Apply only to a staging Supabase project after taking a backup and reviewing current schema/policies:
 
 1. `20261210000000_web_push_tables.sql`
