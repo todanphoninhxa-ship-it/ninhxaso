@@ -104,3 +104,17 @@ Các Edge Functions dự kiến:
 ## 9. Điều chỉnh giao diện còn chờ backend
 
 Chưa thêm nút “Bật thông báo” vào giao diện vì chưa có public VAPID key, endpoint đăng ký, token liên kết hoặc backend gửi. Hiện chỉ đăng ký service worker; điều này không đồng nghĩa đã đăng ký nhận push.
+
+
+## 10. Cập nhật rà soát migration (10/12/2026)
+
+Bản migration `20261210_web_push_tables.sql` đã được chỉnh lại:
+- Tạo đủ ba bảng trước khi gắn trigger.
+- Định nghĩa các hàm trigger trước khi tạo trigger.
+- Sửa cú pháp delimiter hàm PL/pgSQL sang `$function$`.
+- Bật RLS và thu hồi quyền trực tiếp của `anon`/`authenticated`; chỉ cấp quyền bảng cho `service_role`.
+- Có outbox cho hai sự kiện `feedback_created` và `feedback_replied`.
+
+Đã rà soát tĩnh thứ tự tạo bảng/hàm/trigger, các lệnh RLS, revoke/grant và việc không đưa VAPID private key vào mã nguồn. Đây không phải kiểm thử thực thi SQL: chưa kết nối database, chưa chạy migration, chưa kiểm tra chính sách RLS thực tế.
+
+**Lưu ý kỹ thuật cần xử lý trước staging:** hàm trigger `nx_validate_feedback_push_link` là `SECURITY DEFINER`, do đó phải kiểm tra owner của function, quyền truy cập schema và hành vi với subscription đã bị vô hiệu hóa; đồng thời cần thiết kế RPC/Edge Function giao dịch để insert feedback và liên kết thiết bị nguyên tử. Outbox cần worker có khóa/claim chống xử lý trùng và chính sách retry/backoff; chưa có worker gửi push trong repository.
