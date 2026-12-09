@@ -70,7 +70,7 @@ for (const [table, sql] of privateTables) {
 }
 
 // Validate each privileged RPC independently.
-const rpcSources = [feedbackRpc, worker, rate, recovery];
+const rpcSources = [recovery, feedbackRpc, rate, worker];
 for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_renew_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit", "nx_requeue_dead_push_outbox"]) {
   const marker = `create or replace function public.${fn}`.toLowerCase();
   let functionBody = null;
