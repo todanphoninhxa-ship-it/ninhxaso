@@ -1,4 +1,22 @@
-# Supabase Edge Function configuration for NINH XA SO V1.
-# Public endpoints still validate Origin and payload; apply rate limiting before production.
+# Supabase Edge Function gateway JWT settings.
+# Public endpoints perform their own origin and input validation.
+# Apply rate limiting before production.
+[functions.feedback-create]
+verify_jwt = false
+
+[functions.push-register-citizen]
+verify_jwt = false
+
+[functions.push-unregister-citizen]
+verify_jwt = false
+
+# These functions verify Supabase JWT and fixed admin UID inside their handlers.
+[functions.push-register-admin]
+verify_jwt = false
+
+[functions.push-unregister-admin]
+verify_jwt = false
+
+# Dispatcher authenticates with a high-entropy server-only shared secret.
 [functions.push-dispatch]
 verify_jwt = false
