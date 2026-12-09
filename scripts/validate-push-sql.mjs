@@ -75,7 +75,7 @@ for (const [table, sql] of privateTables) {
 
 // Validate each privileged RPC independently.
 const rpcSources = [recovery, deliveryLedger, feedbackRpc, rate, worker];
-for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_renew_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit", "nx_requeue_dead_push_outbox", "nx_snapshot_push_recipients"]) {
+for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_renew_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit", "nx_requeue_dead_push_outbox", "nx_snapshot_push_recipients", "nx_record_push_delivery"]) {
   const marker = `create or replace function public.${fn}`.toLowerCase();
   let functionBody = null;
   for (const sql of rpcSources) {
@@ -109,9 +109,11 @@ requireText(recovery, /push_outbox_recovery_log/i, "manual recovery is audited")
 requireText(recovery, /nx_requeue_dead_push_outbox/i, "dead-letter recovery RPC exists");
 requireText(deliveryLedger, /recipients_snapshotted_at/i, "recipient snapshot is immutable across retries");
 requireText(deliveryLedger, /on conflict \(event_id, subscription_id\) do nothing/i, "recipient snapshot insert is idempotent");
+requireText(deliveryLedger, /p_lease_token uuid[\\s\\S]*?p_delivery_id bigint/i, "delivery ledger updates require an event lease");
 requireText(dispatcher, /nx_snapshot_push_recipients/i, "dispatcher persists the recipient snapshot");
 requireText(dispatcher, /push_outbox_deliveries/i, "dispatcher consults the per-recipient delivery ledger");
 requireText(dispatcher, /status: "delivered"/i, "successful recipient delivery is recorded");
+requireText(dispatcher, /nx_record_push_delivery/i, "recipient state changes use the lease-checked RPC");
 requireText(dispatcher, /p_lease_token:\s*job\.lease_token/i, "dispatcher supplies lease token for renewal and completion");
 requireText(dispatcher, /nx_renew_push_outbox/i, "dispatcher renews long-running job leases");
 forbidText(dispatcher, /rpc\("nx_complete_push_outbox",\s*\{\s*p_id:\s*job\.id,\s*p_success/i, "dispatcher cannot complete without lease token");
