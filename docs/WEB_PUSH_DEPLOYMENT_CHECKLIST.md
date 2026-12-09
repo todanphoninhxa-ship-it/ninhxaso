@@ -27,7 +27,7 @@ The existing RLS policy issue on `feedbacks` (public SELECT using true) is separ
 - `feedback-create`: inserts feedback through the atomic RPC and optionally links the feedback to the sending device token.
 - `push-unregister-citizen`: disables the citizen subscription using the device token.
 - `push-unregister-admin`: disables an admin subscription after server-side JWT/UID validation.
-- `push-dispatch`: claims outbox jobs and sends announcement, new-feedback and feedback-reply notifications.
+- `push-dispatch`: claims outbox jobs and sends announcement, new-feedback, feedback-reply and feedback-resolved notifications.
 
 ## Required Supabase secrets
 
@@ -49,7 +49,7 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 - Add an explicit “Bật thông báo” action; request permission only after a user tap.
 - Register/refresh the PushSubscription with the matching VAPID public key.
 - Store the returned citizen device token locally and submit it through `feedback-create`.
-- Replace the current direct feedback insert with the Edge Function call after staging validation.
+- The feature branch already invokes `feedback-create`; validate this client-to-function path end-to-end in staging before removing the public INSERT policy.
 - Add an opt-out action calling `push-unregister-citizen` and unsubscribe the browser PushSubscription.
 - Add an admin notification settings action using `push-register-admin` / `push-unregister-admin`.
 - Do not silently enable notifications for existing users.
@@ -76,6 +76,7 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 - The feature-branch client now sends feedback through `feedback-create`; it does not yet register push subscriptions or store a device token.
 - Rate limiting is implemented in draft code but depends on applying the rate-limit migration and setting `NX_RATE_LIMIT_SALT`; it has not been runtime-tested.
 - Push delivery is best-effort; OS settings, network state and push-provider behavior can prevent delivery.
+- If any recipient endpoint fails during a multi-device event, the dispatcher retries the event with backoff. Devices that received the first attempt may receive it again; a stable notification tag is used so the visible notification is replaced rather than creating a separate item.
 
 
 ## Cập nhật rà soát tiếp theo
