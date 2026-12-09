@@ -541,4 +541,101 @@ begin
 end
 $final_attempt_lease_expiry_test$;
 
+-- Verify event audience isolation and exact feedback-device targeting.
+do $recipient_isolation_test$
+declare
+  v_feedback_id uuid;
+  v_created_job record;
+  v_reply_job record;
+  v_ids uuid[];
+  v_wrong_admin_id uuid;
+  v_unlinked_citizen_id uuid;
+  v_linked_citizen_id uuid;
+  v_count integer;
+begin
+  insert into public.push_subscriptions(endpoint, p256dh, auth_key, audience, admin_user_id)
+  values (
+    'https://fcm.googleapis.com/fcm/send/non-admin-device',
+    '01234567890123456789012345678901234567890',
+    'abcdefghijklmnop',
+    'admin',
+    '11111111-2222-4333-8444-555555555555'
+  )
+  returning id into v_wrong_admin_id;
+
+  insert into public.push_subscriptions(endpoint, p256dh, auth_key, audience, device_token_hash)
+  values (
+    'https://fcm.googleapis.com/fcm/send/unlinked-citizen-device',
+    '01234567890123456789012345678901234567890',
+    'abcdefghijklmnop',
+    'citizen',
+    repeat('c', 64)
+  )
+  returning id into v_unlinked_citizen_id;
+
+  select id into v_linked_citizen_id
+  from public.push_subscriptions
+  where audience = 'citizen' and device_token_hash = repeat('a', 64) and is_active;
+
+  if v_linked_citizen_id is null then
+    raise exception 'Linked citizen test device is missing';
+  end if;
+
+  v_feedback_id := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Người dân thử nghiệm', 'Kiểm thử cách ly người nhận thông báo', repeat('a', 64)
+  );
+
+  select * into v_created_job
+  from public.nx_claim_push_outbox(50)
+  where feedback_id = v_feedback_id and event_type = 'feedback_created';
+
+  if v_created_job.id is null then
+    raise exception 'Feedback-created event was not claimed';
+  end if;
+
+  select array_agg(id) into v_ids
+  from public.push_subscriptions where is_active;
+
+  perform public.nx_snapshot_push_recipients(v_created_job.id, v_created_job.lease_token, coalesce(v_ids, '{}'::uuid[]));
+
+  select count(*) into v_count
+  from public.push_outbox_deliveries
+  where event_id = v_created_job.id;
+
+  if v_count <> 1 or exists (
+    select 1 from public.push_outbox_deliveries
+    where event_id = v_created_job.id and subscription_id = v_wrong_admin_id
+  ) then
+    raise exception 'Feedback-created event was not isolated to the single approved admin device';
+  end if;
+
+  update public.feedbacks set admin_reply = 'Đã tiếp nhận phản ánh'
+  where id = v_feedback_id;
+
+  select * into v_reply_job
+  from public.nx_claim_push_outbox(50)
+  where feedback_id = v_feedback_id and event_type = 'feedback_replied';
+
+  if v_reply_job.id is null then
+    raise exception 'Feedback-replied event was not claimed';
+  end if;
+
+  perform public.nx_snapshot_push_recipients(v_reply_job.id, v_reply_job.lease_token, coalesce(v_ids, '{}'::uuid[]));
+
+  select count(*) into v_count
+  from public.push_outbox_deliveries
+  where event_id = v_reply_job.id;
+
+  if v_count <> 1 or not exists (
+    select 1 from public.push_outbox_deliveries
+    where event_id = v_reply_job.id and subscription_id = v_linked_citizen_id
+  ) or exists (
+    select 1 from public.push_outbox_deliveries
+    where event_id = v_reply_job.id and subscription_id = v_unlinked_citizen_id
+  ) then
+    raise exception 'Feedback-replied event was not restricted to the device linked to that feedback';
+  end if;
+end
+$recipient_isolation_test$;
+
 select 'push migration integration tests passed' as result;
