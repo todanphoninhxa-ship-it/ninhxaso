@@ -1,5 +1,9 @@
 name: Validate NINH XA SO V1
 
+concurrency:
+  group: ninhxa-v1-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
