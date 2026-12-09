@@ -114,3 +114,11 @@ Supabase gateway đang đặt `verify_jwt = false` cho cả sáu function trong 
 - `push-dispatch` tự kiểm tra `NX_PUSH_DISPATCH_SECRET`.
 - Các endpoint citizen/feedback là endpoint công khai, phải tự kiểm tra Origin, payload, giới hạn tần suất và quyền sở hữu token.
 Không được bỏ các kiểm tra bên trong handler khi deploy. Cần kiểm thử anon, JWT giả, JWT admin, JWT tài khoản khác và request không có Origin tại staging.
+
+
+## Inbox quản trị và điều hướng khi bấm thông báo
+
+- Khu vực quản trị có danh sách “Phản ánh & kiến nghị” riêng (`adminFeedbackList`); danh sách này chỉ render dữ liệu khi UID quản trị hợp lệ.
+- Khu vực người dân tiếp tục chỉ hiển thị thông tin hướng dẫn, không render toàn bộ phản ánh.
+- Khi khôi phục phiên Supabase hợp lệ của UID quản trị sau khi mở lại app, ứng dụng chuyển lại đúng giao diện quản trị trước khi xử lý deep link.
+- Push phản ánh mới mở khu vực inbox quản trị; push phản hồi mở tab Phản ánh cho người dân; push thông báo mới mở tab Tin tức.
