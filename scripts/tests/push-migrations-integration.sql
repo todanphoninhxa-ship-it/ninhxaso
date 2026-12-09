@@ -184,6 +184,8 @@ set request.jwt.claim.sub = '96770e00-51d0-494e-91f9-12d2f2dd58fa';
 select public.test_admin_feedback_can_read();
 reset role;
 
+set role authenticated;
+set request.jwt.claim.role = 'authenticated';
 set request.jwt.claim.sub = '11111111-2222-4333-8444-555555555555';
 select public.test_other_authenticated_cannot_read_feedback();
 reset role;
