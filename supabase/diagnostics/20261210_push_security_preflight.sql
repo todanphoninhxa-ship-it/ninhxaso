@@ -9,7 +9,7 @@ from pg_catalog.pg_policies
 where schemaname = 'public'
   and tablename in (
     'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
-    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits'
+    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log'
   )
 order by tablename, policyname;
 
@@ -57,6 +57,8 @@ where n.nspname = 'public'
     'nx_create_feedback_with_push_link',
     'nx_claim_push_outbox',
     'nx_complete_push_outbox',
+    'nx_renew_push_outbox',
+    'nx_requeue_dead_push_outbox',
     'nx_check_push_rate_limit'
   )
 order by p.proname;
