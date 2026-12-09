@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+const root = "supabase/migrations";
 const migrations = [
   "20261210_web_push_tables.sql",
   "20261211_feedback_push_atomic_rpc.sql",
@@ -12,15 +13,23 @@ const migrations = [
   "20261217000000_feedback_edge_only.sql",
 ];
 
+// Check every migration in the folder for a numeric, unique version.
+const allMigrationFiles = fs.readdirSync(root).filter((file) => file.endsWith(".sql"));
+const allVersions = allMigrationFiles.map((file) => ({ file, version: file.match(/^([0-9]+)_/)?.[1] }));
+if (allVersions.some(({ version }) => !version)) {
+  throw new Error("Every SQL migration must start with a numeric version");
+}
+const versionOwners = new Map();
+for (const { file, version } of allVersions) {
+  if (versionOwners.has(version)) {
+    throw new Error(`Duplicate SQL migration version ${version}: ${versionOwners.get(version)} and ${file}`);
+  }
+  versionOwners.set(version, file);
+}
 const versions = migrations.map((file) => file.match(/^([0-9]+)_/)?.[1]);
-if (versions.some((version) => !version) || new Set(versions).size !== versions.length) {
-  throw new Error("SQL migration versions must be present and unique");
-}
 if (versions.some((version, index) => index > 0 && BigInt(version) <= BigInt(versions[index - 1]))) {
-  throw new Error("SQL migrations are not listed in strictly increasing version order");
+  throw new Error("Required SQL migrations are not listed in strictly increasing version order");
 }
-
-const root = "supabase/migrations";
 for (const file of migrations) {
   if (!fs.existsSync(path.join(root, file))) throw new Error(`Missing required migration: ${file}`);
 }
@@ -42,34 +51,49 @@ function forbidText(source, pattern, label) {
   if (pattern.test(source)) throw new Error(`Unsafe SQL pattern found: ${label}`);
 }
 
-// Push data is private to service_role; client roles must not receive table grants.
-for (const [name, sql] of [["base", base], ["rate limits", rate]]) {
-  requireText(sql, /enable row level security/i, `${name}: RLS enabled`);
-  requireText(sql, /revoke all on public\.[a-z_]+ from anon, authenticated/gi, `${name}: revoke client table access`);
-  requireText(sql, /grant all on public\.[a-z_]+ to service_role/gi, `${name}: service role access`);
+// Push data is private to service_role; verify every private table.
+const privateTables = [
+  ["push_subscriptions", base],
+  ["feedback_push_links", base],
+  ["push_outbox", base],
+  ["push_rate_limits", rate],
+];
+for (const [table, sql] of privateTables) {
+  requireText(sql, new RegExp(`alter table public\\.${table} enable row level security`, "i"), `${table}: RLS enabled`);
+  requireText(sql, new RegExp(`revoke all on public\\.${table} from anon, authenticated`, "i"), `${table}: revoke client table access`);
+  requireText(sql, new RegExp(`grant all on public\\.${table} to service_role`, "i"), `${table}: service role access`);
+}
+
+// Validate each privileged RPC independently.
+const rpcSources = [feedbackRpc, worker, rate];
+for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit"]) {
+  const functionPattern = new RegExp(`create or replace function public\\.${fn}\\b[\\s\\S]*?\\$function\\$;`, "i");
+  const match = rpcSources.map((sql) => sql.match(functionPattern)).find(Boolean);
+  if (!match) throw new Error(`SQL static check failed: missing RPC ${fn}`);
+  requireText(match[0], /security definer[\\s\\S]*?set search_path = ''/i, `${fn}: hardened definer search path`);
+  requireText(match[0], /auth\\.role\\(\\)[\\s\\S]{0,100}service_role required/i, `${fn}: service role guard`);
 }
 for (const [name, sql] of [["feedback RPC", feedbackRpc], ["worker RPC", worker], ["rate RPC", rate]]) {
-  requireText(sql, /security definer[\s\S]*?set search_path = ''/i, `${name}: hardened definer search path`);
-  requireText(sql, /auth\.role\(\)[\s\S]{0,100}service_role required/i, `${name}: service role guard`);
-  requireText(sql, /revoke all on function[\s\S]*?from public, anon, authenticated/i, `${name}: revoke function execution`);
-  requireText(sql, /grant execute on function[\s\S]*?to service_role/i, `${name}: grant service role execution`);
+  requireText(sql, /revoke all on function[\\s\\S]*?from public, anon, authenticated/i, `${name}: revoke function execution`);
+  requireText(sql, /grant execute on function[\\s\\S]*?to service_role/i, `${name}: grant service role execution`);
 }
-requireText(base, /audience = 'admin'[\s\S]*?admin_user_id = '96770e00-51d0-494e-91f9-12d2f2dd58fa'/i, "fixed admin ownership");
-requireText(base, /audience = 'citizen'[\s\S]*?device_token_hash is not null/i, "citizen token hash ownership");
-requireText(feedbackRpc, /length\(trim\(p_content\)\) < 5[\s\S]*?length\(p_content\) > 2000/i, "feedback content bounds");
+
+requireText(base, /audience = 'admin'[\\s\\S]*?admin_user_id = '96770e00-51d0-494e-91f9-12d2f2dd58fa'/i, "fixed admin ownership");
+requireText(base, /audience = 'citizen'[\\s\\S]*?device_token_hash is not null/i, "citizen token hash ownership");
+requireText(feedbackRpc, /length\\(trim\\(p_content\\)\\) < 5[\\s\\S]*?length\\(p_content\\) > 2000/i, "feedback content bounds");
 requireText(announcement, /announcement_published/i, "announcement event");
 requireText(worker, /for update skip locked/i, "concurrent worker claim locking");
 requireText(worker, /attempts < 12/i, "worker retry ceiling");
-requireText(rate, /p_ip_hash !~ '\^\[0-9a-f\]\{64\}\$'/i, "hashed IP validation");
+requireText(rate, /p_ip_hash !~ '\\^\\[0-9a-f\\]\\{64\\}\\$'/i, "hashed IP validation");
 requireText(rls, /drop policy if exists "Dan xem phan anh"/i, "remove public feedback read policy");
-requireText(rls, /auth\.uid\(\) = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid/gi, "fixed admin UID RLS");
-if ((rls.match(/auth\.uid\(\) = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid/gi) || []).length < 5) {
+requireText(rls, /auth\\.uid\\(\\) = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid/gi, "fixed admin UID RLS");
+if ((rls.match(/auth\\.uid\\(\\) = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid/gi) || []).length < 5) {
   throw new Error("SQL static check failed: expected UID guard on all five admin tables");
 }
 requireText(resolution, /feedback_resolved/i, "resolved feedback event");
-requireText(resolution, /new\.status = 'Đã xử lý'/i, "resolved transition");
+requireText(resolution, /new\\.status = 'Đã xử lý'/i, "resolved transition");
 requireText(resolution, /push_outbox_target_chk/i, "event target constraint updated");
 requireText(edgeOnly, /drop policy if exists "Dan gui phan anh"/i, "disable direct anonymous feedback insert only in final migration");
-forbidText(base + feedbackRpc + announcement + worker + rate + resolution, /grant\s+all\s+on\s+public\.[a-z_]+\s+to\s+(anon|authenticated)/i, "client role access to private push tables");
+forbidText(base + feedbackRpc + announcement + worker + rate + resolution, /grant\\s+all\\s+on\\s+public\\.[a-z_]+\\s+to\\s+(anon|authenticated)/i, "client role access to private push tables");
 
 console.log("Push SQL static checks passed. This is text/structure validation only; it does not parse SQL or execute migrations.");
