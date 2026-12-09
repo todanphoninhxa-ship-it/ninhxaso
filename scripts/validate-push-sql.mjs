@@ -132,6 +132,8 @@ requireText(dispatcher, /const DELIVERY_PAGE_SIZE = 500/i, "recipient deliveries
 requireText(dispatcher, /async function skipPendingDeliveries[\s\S]*?\.gt\("id", lastDeliveryId\)[\s\S]*?\.order\("id", \{ ascending: true \}\)[\s\S]*?\.range\(0, DELIVERY_PAGE_SIZE - 1\)/i, "unpublished-announcement skips are also paginated with a stable ID cursor");
 requireText(dispatcher, /\.gt\("id", lastDeliveryId\)[\s\S]*?\.order\("id", \{ ascending: true \}\)[\s\S]*?\.range\(0, DELIVERY_PAGE_SIZE - 1\)/i, "recipient delivery pagination uses a stable ID cursor");
 requireText(dispatcher, /recordDelivery\(supabase, job, delivery\.id, "delivered"/i, "successful recipient delivery is recorded");
+requireText(dispatcher, /status === 404 \|\| status === 410[\s\S]*?is_active: false[\s\S]*?recordDelivery\(supabase, job, delivery\.id, "expired"/i, "permanently expired provider endpoints are deactivated and recorded");
+requireText(dispatcher, /Could not deactivate expired endpoint[\s\S]*?recordDelivery\(supabase, job, delivery\.id, "pending"/i, "failed endpoint deactivation remains retryable");
 requireText(dispatcher, /nx_record_push_delivery/i, "recipient state changes use the lease-checked RPC");
 requireText(dispatcher, /if \(error\) throw new Error\("Announcement record lookup failed"\)/i, "announcement lookup errors remain retryable");
 requireText(dispatcher, /p_lease_token:\s*job\.lease_token/i, "dispatcher supplies lease token for renewal and completion");
