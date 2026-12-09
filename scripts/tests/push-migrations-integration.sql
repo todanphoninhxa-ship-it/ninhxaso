@@ -492,4 +492,53 @@ begin
 end
 $dead_letter_recovery_test$;
 
+
+-- A worker crash on attempt 12 must become dead-lettered after lease expiry.
+do $final_attempt_lease_expiry_test$
+declare
+  v_feedback_id uuid;
+  v_event_id bigint;
+  v_job record;
+  v_attempts integer;
+  v_dead_lettered_at timestamptz;
+  v_locked_at timestamptz;
+  v_lease_token uuid;
+  v_last_error text;
+begin
+  v_feedback_id := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Người dân thử nghiệm', 'Kiểm thử worker chết ở lần thử cuối', null
+  );
+
+  select * into v_job
+  from public.nx_claim_push_outbox(50)
+  where feedback_id = v_feedback_id and event_type = 'feedback_created';
+
+  if v_job.id is null or v_job.lease_token is null then
+    raise exception 'Final-attempt event was not claimed';
+  end if;
+  v_event_id := v_job.id;
+
+  update public.push_outbox
+  set attempts = 12,
+      locked_at = now() - interval '16 minutes',
+      last_error = 'Simulated worker crash on final attempt'
+  where id = v_event_id;
+
+  perform public.nx_claim_push_outbox(50);
+
+  select attempts, dead_lettered_at, locked_at, lease_token, last_error
+  into v_attempts, v_dead_lettered_at, v_locked_at, v_lease_token, v_last_error
+  from public.push_outbox
+  where id = v_event_id;
+
+  if v_attempts <> 12
+     or v_dead_lettered_at is null
+     or v_locked_at is not null
+     or v_lease_token is not null
+     or position('Worker lease expired after final attempt' in v_last_error) = 0 then
+    raise exception 'Expired final-attempt lease was not safely dead-lettered';
+  end if;
+end
+$final_attempt_lease_expiry_test$;
+
 select 'push migration integration tests passed' as result;
