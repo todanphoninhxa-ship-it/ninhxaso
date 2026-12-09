@@ -1008,8 +1008,17 @@ async function saveNewAdminPassword() {
     }
     async function submitFeedback() {
       const c = document.getElementById('fbContent').value.trim(); if(c.length<5) return alert('Tối thiểu 5 ký tự.');
-      const { error } = await sb.from('feedbacks').insert([{ type: document.getElementById('fbType').value, author: document.getElementById('fbAuthor').value.trim()||'Người dân Ninh Xá', content: c }]);
-      if(error) return alert(error.message); closeModal(); switchTab('feedback'); await syncAllData(); alert('Đã gửi thành công!');
+      const deviceToken = localStorage.getItem('nx_push_device_token') || null;
+      const { data, error } = await sb.functions.invoke('feedback-create', {
+        body: {
+          type: document.getElementById('fbType').value,
+          author: document.getElementById('fbAuthor').value.trim() || 'Người dân Ninh Xá',
+          content: c,
+          deviceToken
+        }
+      });
+      if (error || !data?.success) return alert('Chưa gửi được phản ánh. ' + (data?.error || error?.message || 'Vui lòng thử lại.'));
+      closeModal(); switchTab('feedback'); await syncAllData(); alert('Đã gửi thành công!');
     }
     function openFeedbackReply(id) {
       if (!requireAdmin()) return;
