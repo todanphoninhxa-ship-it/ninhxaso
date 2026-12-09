@@ -1,0 +1,4 @@
+# Supabase Edge Function configuration for NINH XA SO V1.
+# Public endpoints still validate Origin and payload; apply rate limiting before production.
+[functions.push-dispatch]
+verify_jwt = false
