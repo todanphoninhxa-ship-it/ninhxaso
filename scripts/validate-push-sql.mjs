@@ -141,4 +141,9 @@ requireText(diagnostics, /information_schema\.triggers/i, "read-only preflight c
 const diagnosticSql = diagnostics.split("\n").map((line) => line.replace(/--.*/, "")).join("\n");
 forbidText(diagnosticSql, /^\s*(insert|update|delete|truncate|alter|create|drop|grant|revoke)\b/im, "preflight diagnostic must remain read-only");
 
+requireText(runtimeAudit, /push_outbox_deliveries/i, "runtime audit inspects per-recipient outcomes");
+requireText(runtimeAudit, /prior_error/i, "runtime audit preserves original dead-letter errors");
+const runtimeAuditSql = runtimeAudit.split("\n").map((line) => line.replace(/--.*/, "")).join("\n");
+forbidText(runtimeAuditSql, /^\s*(insert|update|delete|truncate|alter|create|drop|grant|revoke)\b/im, "runtime audit must remain read-only");
+
 console.log("Push SQL static checks passed. This is text/structure validation only; it does not parse SQL or execute migrations.");
