@@ -201,6 +201,7 @@ do $lease_ledger_test$
 declare
   v_feedback_id uuid;
   v_job record;
+  v_reclaimed_job record;
   v_first_admin uuid;
   v_second_admin uuid;
   v_delivery_id bigint;
@@ -263,6 +264,34 @@ begin
       raise;
     end if;
   end;
+
+  -- A second worker must reclaim the expired lease with a different token.
+  select * into v_reclaimed_job
+  from public.nx_claim_push_outbox(1)
+  where id = v_job.id;
+
+  if v_reclaimed_job.id is null or v_reclaimed_job.lease_token is null
+     or v_reclaimed_job.lease_token = v_job.lease_token then
+    raise exception 'Expired event was not reclaimed with a fresh lease token';
+  end if;
+
+  -- The former worker remains fenced out after the new claim.
+  begin
+    perform public.nx_complete_push_outbox(v_job.id, v_job.lease_token, false, 'stale worker');
+    raise exception 'Old worker unexpectedly completed after lease takeover';
+  exception when raise_exception then
+    if sqlerrm <> 'Outbox lease is missing, expired, or no longer owned by this worker' then
+      raise;
+    end if;
+  end;
+
+  perform public.nx_record_push_delivery(
+    v_reclaimed_job.id, v_reclaimed_job.lease_token, v_delivery_id, 'skipped',
+    'Lease takeover integration test', false
+  );
+  perform public.nx_complete_push_outbox(
+    v_reclaimed_job.id, v_reclaimed_job.lease_token, true, null
+  );
 end
 $lease_ledger_test$;
 
