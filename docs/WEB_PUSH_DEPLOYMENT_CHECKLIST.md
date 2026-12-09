@@ -6,11 +6,11 @@ Status: implementation draft on feature branch only. Nothing in this folder has 
 
 Apply only to a staging Supabase project after taking a backup and reviewing current schema/policies:
 
-1. `20261210_web_push_tables.sql`
-2. `20261211_feedback_push_atomic_rpc.sql`
-3. `20261212_announcement_push_events.sql`
-4. `20261213_web_push_worker_rpc.sql`
-5. `20261214_push_rate_limits.sql`
+1. `20261210000000_web_push_tables.sql`
+2. `20261211000000_feedback_push_atomic_rpc.sql`
+3. `20261212000000_announcement_push_events.sql`
+4. `20261213000000_web_push_worker_rpc.sql`
+5. `20261214000000_push_rate_limits.sql`
 6. `20261215000000_secure_rls_admin_uid.sql` (review policy names and test anon/admin/other-authenticated access)
 7. `20261216000000_feedback_resolution_push.sql` (adds the resolved-feedback event).
 8. Deploy and test Edge Functions with secrets in staging.
@@ -81,7 +81,7 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 
 ## Cập nhật rà soát tiếp theo
 
-- Đã sửa lỗi ký tự xuống dòng bị escape sai trong migration `20261213_web_push_worker_rpc.sql`; đây là lỗi có thể làm SQL không thực thi được. Bản đã sửa vẫn chưa chạy trên database.
+- Đã sửa lỗi ký tự xuống dòng bị escape sai trong migration `20261213000000_web_push_worker_rpc.sql`; đây là lỗi có thể làm SQL không thực thi được. Bản đã sửa vẫn chưa chạy trên database.
 - Đã sửa thẻ mở CSS trùng trong `index.html` trên nhánh thử nghiệm.
 - Đã bổ sung hàm `isAdmin()` / `requireAdmin()` và chặn thêm các thao tác mở khu vực quản trị, đăng thông báo, thêm/sửa/xóa công việc, cập nhật thông tin công khai, xử lý/trả lời phản ánh và xuất backup nếu UID phiên không trùng UID quản trị đã duyệt.
 - Việc kiểm tra UID ở trình duyệt chỉ là lớp bảo vệ giao diện; không thay thế RLS. Các policy hiện tại vẫn phải được sửa/kiểm thử ở Supabase trước khi đưa bản mới vào production.
@@ -101,7 +101,7 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 
 ## Bổ sung bảo vệ API và điều hướng thông báo
 
-- Migration `20261214_push_rate_limits.sql` tạo bảng giới hạn tần suất và RPC chỉ cho `service_role`. Mức dự kiến: 5 phản ánh/10 phút/IP, 6 đăng ký citizen/giờ/IP, 10 đăng ký admin/giờ/IP.
+- Migration `20261214000000_push_rate_limits.sql` tạo bảng giới hạn tần suất và RPC chỉ cho `service_role`. Mức dự kiến: 5 phản ánh/10 phút/IP, 6 đăng ký citizen/giờ/IP, 10 đăng ký admin/giờ/IP.
 - Các Edge Function công khai dùng HMAC-SHA256 với secret `NX_RATE_LIMIT_SALT` để lưu hash IP; không lưu IP thô. Cần xác minh Supabase gateway đặt IP thật ở cuối `X-Forwarded-For`; nếu không có IP hợp lệ, function từ chối xử lý.
 - Đã giới hạn payload thực tế ở 16 KiB, kiểm tra object JSON và allow-list hostname của dịch vụ Push để giảm nguy cơ endpoint giả/SSRF.
 - Client nhánh thử nghiệm đã chuyển thao tác gửi phản ánh sang `feedback-create`. Migration `20261217000000_feedback_edge_only.sql` sẽ gỡ INSERT công khai trực tiếp, nhưng chỉ được chạy sau khi Edge Function và RPC hoạt động tốt ở staging.
