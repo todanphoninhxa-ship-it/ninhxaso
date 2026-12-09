@@ -21,7 +21,7 @@ function getTrustedClientIp(req: Request): string | null {
   return candidate;
 }
 
-async function checkRateLimit(db: ReturnType<typeof createClient>, req: Request): Promise<boolean> {
+async function checkRateLimit(db: unknown, req: Request): Promise<boolean> {
   const ip = getTrustedClientIp(req);
   if (!ip) return false;
   const salt = Deno.env.get("NX_RATE_LIMIT_SALT") || "";
@@ -29,7 +29,8 @@ async function checkRateLimit(db: ReturnType<typeof createClient>, req: Request)
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(ip));
   const ipHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
-  const { data, error } = await db.rpc("nx_check_push_rate_limit", {
+  const client = db as { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> };
+  const { data, error } = await client.rpc("nx_check_push_rate_limit", {
     p_ip_hash: ipHash,
     p_action: "citizen_register",
     p_limit: 6,
