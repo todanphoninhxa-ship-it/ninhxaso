@@ -547,6 +547,8 @@ declare
   v_feedback_id uuid;
   v_created_job record;
   v_reply_job record;
+  v_announcement_job record;
+  v_announcement_id uuid;
   v_ids uuid[];
   v_wrong_admin_id uuid;
   v_unlinked_citizen_id uuid;
@@ -639,6 +641,35 @@ begin
     where event_id = v_reply_job.id and subscription_id = v_unlinked_citizen_id
   ) then
     raise exception 'Feedback-replied event was not restricted to the device linked to that feedback';
+  end if;
+
+  insert into public.announcements(title, category, content, is_published)
+  values ('Kiểm thử cách ly thông báo công khai', 'Chung', 'Nội dung kiểm thử', true)
+  returning id into v_announcement_id;
+
+  select * into v_announcement_job
+  from public.nx_claim_push_outbox(50)
+  where announcement_id = v_announcement_id and event_type = 'announcement_published';
+
+  if v_announcement_job.id is null then
+    raise exception 'Announcement-published event was not claimed';
+  end if;
+
+  perform public.nx_snapshot_push_recipients(v_announcement_job.id, v_announcement_job.lease_token, coalesce(v_ids, '{}'::uuid[]));
+
+  select count(*) into v_count
+  from public.push_outbox_deliveries
+  where event_id = v_announcement_job.id;
+
+  if v_count <> (
+    select count(*) from public.push_subscriptions
+    where audience = 'citizen' and is_active
+  ) or exists (
+    select 1 from public.push_outbox_deliveries d
+    join public.push_subscriptions s on s.id = d.subscription_id
+    where d.event_id = v_announcement_job.id and s.audience <> 'citizen'
+  ) then
+    raise exception 'Published announcement was not isolated to opted-in citizen devices';
   end if;
 end
 $recipient_isolation_test$;
