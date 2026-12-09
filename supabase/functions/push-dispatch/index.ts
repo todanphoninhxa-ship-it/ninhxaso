@@ -151,7 +151,8 @@ Deno.serve(async (req: Request) => {
       if (errors.length > 0) {
         throw new Error(`Delivered ${delivered}/${recipients.length}; retry needed: ${errors.join(", ")}`);
       }
-      if (delivered === 0) throw new Error("No push delivered");
+      // If every recipient was a permanently expired 404/410 endpoint, those
+      // subscriptions have been disabled above; there is nothing left to retry.
 
       const { error: completeError } = await supabase.rpc("nx_complete_push_outbox", {
         p_id: job.id, p_success: true, p_error: null,
