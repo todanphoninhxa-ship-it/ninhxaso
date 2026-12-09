@@ -7,6 +7,39 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { "Content-Type": "application/json" },
 });
 
+const ADMIN_UID = "96770e00-51d0-494e-91f9-12d2f2dd58fa";
+const SUBSCRIPTION_PAGE_SIZE = 500;
+
+async function getActiveSubscriptions(
+  supabase: ReturnType<typeof createClient>,
+  audience: "admin" | "citizen",
+) {
+  const all: Array<{ id: string; endpoint: string; p256dh: string; auth_key: string }> = [];
+  let offset = 0;
+
+  while (true) {
+    let query = supabase.from("push_subscriptions")
+      .select("id, endpoint, p256dh, auth_key")
+      .eq("audience", audience)
+      .eq("is_active", true);
+
+    if (audience === "admin") query = query.eq("admin_user_id", ADMIN_UID);
+
+    const { data, error } = await query
+      .order("id", { ascending: true })
+      .range(offset, offset + SUBSCRIPTION_PAGE_SIZE - 1);
+
+    if (error) throw new Error(`Could not load ${audience} subscriptions`);
+    const page = data || [];
+    all.push(...page);
+
+    if (page.length < SUBSCRIPTION_PAGE_SIZE) break;
+    offset += SUBSCRIPTION_PAGE_SIZE;
+  }
+
+  return all;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -56,12 +89,7 @@ Deno.serve(async (req: Request) => {
           .select("id").eq("id", job.feedback_id).maybeSingle();
         if (error || !feedback) throw new Error("Feedback record unavailable");
 
-        const { data, error: recipientError } = await supabase.from("push_subscriptions")
-          .select("id, endpoint, p256dh, auth_key")
-          .eq("audience", "admin").eq("admin_user_id", "96770e00-51d0-494e-91f9-12d2f2dd58fa")
-          .eq("is_active", true);
-        if (recipientError) throw new Error("Admin subscription lookup failed");
-        recipients = data || [];
+        recipients = await getActiveSubscriptions(supabase, "admin");
         body = "Có phản ánh mới gửi tới Ban điều hành.";
         tag = `feedback-${job.feedback_id}`;
         targetUrl = "./index.html?section=admin-feedback";
@@ -99,11 +127,7 @@ Deno.serve(async (req: Request) => {
           continue;
         }
 
-        const { data, error: recipientError } = await supabase.from("push_subscriptions")
-          .select("id, endpoint, p256dh, auth_key")
-          .eq("audience", "citizen").eq("is_active", true);
-        if (recipientError) throw new Error("Citizen subscription lookup failed");
-        recipients = data || [];
+        recipients = await getActiveSubscriptions(supabase, "citizen");
         body = `Có thông báo mới: ${String(announcement.title || "Thông báo TDP").slice(0, 120)}`;
         tag = `announcement-${job.announcement_id}`;
         targetUrl = "./index.html?tab=news";
