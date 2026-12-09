@@ -9,7 +9,7 @@ from pg_catalog.pg_policies
 where schemaname = 'public'
   and tablename in (
     'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
-    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_recovery_log'
+    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log'
   )
 order by tablename, policyname;
 
@@ -35,7 +35,7 @@ where table_schema = 'public'
   and grantee in ('anon', 'authenticated', 'service_role')
   and table_name in (
     'feedbacks', 'push_subscriptions', 'feedback_push_links',
-    'push_outbox', 'push_rate_limits'
+    'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log'
   )
 order by table_name, grantee, privilege_type;
 
@@ -75,13 +75,13 @@ where trigger_schema = 'public'
   and event_object_table in ('feedbacks', 'announcements', 'feedback_push_links')
 order by event_object_table, trigger_name, event_manipulation;
 
--- 6) Confirm migration history. The eight expected timestamps should appear
+-- 6) Confirm migration history. The expected timestamps should appear
 -- only after the corresponding migrations have intentionally been applied.
 select version, name
 from supabase_migrations.schema_migrations
 where version in (
   '20261210000000', '20261211000000', '20261212000000',
   '20261213000000', '20261214000000', '20261215000000',
-  '20261216000000', '20261217000000'
+  '20261216000000', '20261217000000', '20261218000000'
 )
 order by version;
