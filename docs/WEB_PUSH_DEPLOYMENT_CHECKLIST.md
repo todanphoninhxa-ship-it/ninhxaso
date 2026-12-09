@@ -12,7 +12,8 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 4. `20261213_web_push_worker_rpc.sql`
 5. `20261214_push_rate_limits.sql`
 6. `20261210_secure_rls_admin_uid.sql` (review policy names and test anon/admin/other-authenticated access)
-7. `20261216_feedback_resolution_push.sql` (adds the resolved-feedback event).\n8. Deploy and test Edge Functions with secrets in staging.
+7. `20261216_feedback_resolution_push.sql` (adds the resolved-feedback event).
+8. Deploy and test Edge Functions with secrets in staging.
 9. `20261215_feedback_edge_only.sql` only after `feedback-create` is working; it removes direct anonymous INSERT from `feedbacks`.
 
 These migrations are additive. They create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff.
