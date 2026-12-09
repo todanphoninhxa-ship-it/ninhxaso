@@ -99,7 +99,7 @@ requireText(announcement, /announcement_published/i, "announcement event");
 requireText(worker, /for update skip locked/i, "concurrent worker claim locking");
 requireText(worker, /attempts < 12/i, "worker retry ceiling");
 requireText(recovery, /lease_token = gen_random_uuid\(\)/i, "each outbox claim receives a unique lease token");
-requireText(recovery, /p_lease_token = lease_token/i, "completion is bound to the claim lease");
+requireText(recovery, /lease_token = p_lease_token/i, "completion is bound to the claim lease");
 requireText(recovery, /nx_renew_push_outbox/i, "long-running worker can renew its lease");
 requireText(recovery, /attempts >= 12[\s\S]*?dead_lettered_at = now\(\)/i, "expired final attempt becomes dead-lettered");
 requireText(recovery, /push_outbox_recovery_log/i, "manual recovery is audited");
