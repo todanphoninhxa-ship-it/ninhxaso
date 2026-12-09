@@ -143,6 +143,7 @@ create table if not exists public.push_outbox_recovery_log (
   id bigint generated always as identity primary key,
   event_id bigint not null references public.push_outbox(id) on delete cascade,
   prior_attempts integer not null,
+  prior_error text null,
   reason text not null check (length(trim(reason)) between 10 and 500),
   created_at timestamptz not null default now()
 );
@@ -163,6 +164,7 @@ set search_path = ''
 as $function$
 declare
   v_attempts integer;
+  v_prior_error text;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'service_role required';
@@ -172,7 +174,7 @@ begin
     raise exception 'A recovery reason between 10 and 500 characters is required';
   end if;
 
-  select attempts into v_attempts
+  select attempts, last_error into v_attempts, v_prior_error
   from public.push_outbox
   where id = p_id
     and processed_at is null
@@ -184,8 +186,8 @@ begin
     raise exception 'Dead-letter event not found or not eligible for recovery';
   end if;
 
-  insert into public.push_outbox_recovery_log(event_id, prior_attempts, reason)
-  values (p_id, v_attempts, trim(p_reason));
+  insert into public.push_outbox_recovery_log(event_id, prior_attempts, prior_error, reason)
+  values (p_id, v_attempts, v_prior_error, trim(p_reason));
 
   update public.push_outbox
   set attempts = 0,
