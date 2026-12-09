@@ -59,7 +59,7 @@ Dispatcher lấy danh sách subscription theo từng trang 500 bản ghi, dùng 
 
 Cơ chế outbox là at-least-once, không phải exactly-once. Migration `20261218000000_outbox_lease_recovery.sql` bổ sung lease token ngẫu nhiên cho từng lượt claim; chỉ worker giữ đúng token mới được gia hạn hoặc hoàn tất sự kiện. Lease có thời hạn 15 phút và dispatcher gia hạn định kỳ khi xử lý danh sách thiết bị dài. Khi worker chết ở lần thử cuối, lần claim tiếp theo sẽ đánh dấu dead-letter sau khi lease hết hạn. Phục hồi dead-letter chỉ qua RPC service-role, bắt buộc nêu lý do và ghi vào `push_outbox_recovery_log` trước khi đặt lại bộ đếm thử.
 
-Cơ chế outbox là at-least-once, không phải exactly-once. Nếu một số thiết bị nhận thành công nhưng thiết bị khác lỗi tạm thời, toàn bộ sự kiện được retry; thiết bị đã nhận có thể nhận lại. Notification tag ổn định giúp thay thế thông báo hiển thị nhưng không bảo đảm nhà cung cấp chỉ giao một lần. Đây là giới hạn đã biết, cần cân nhắc ledger giao nhận theo từng subscription trước khi yêu cầu mức bảo đảm cao hơn.
+Nếu một số thiết bị nhận thành công nhưng thiết bị khác lỗi tạm thời, toàn bộ sự kiện được retry; thiết bị đã nhận có thể nhận lại. Notification tag ổn định giúp thay thế thông báo hiển thị nhưng không bảo đảm nhà cung cấp chỉ giao một lần. Đây là giới hạn đã biết, cần cân nhắc ledger giao nhận theo từng subscription trước khi yêu cầu mức bảo đảm cao hơn.
 
 Thiết bị trả 404/410 được vô hiệu hóa. Nếu vô hiệu hóa thất bại, sự kiện tiếp tục retry. Sự kiện có tối đa 12 lần thử; sự kiện quá ngưỡng ngừng tự động claim và cần quy trình xem xét thủ công.
 
