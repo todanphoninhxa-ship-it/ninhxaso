@@ -63,7 +63,7 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 - Confirm outbox retry and duplicate behavior, including partial delivery and provider 404/410 responses.
 - Test that anon cannot SELECT feedback, push subscriptions, feedback links or outbox.
 - Test admin JWT, non-admin authenticated JWT, anon requests and forged device tokens.
-- Confirm the Edge Function dispatcher is invoked only by a trusted scheduler/webhook with the secret; `verify_jwt=false` is set only for that function.
+- Confirm the Edge Function dispatcher is invoked only by a trusted scheduler/webhook with the secret; `verify_jwt=false` is set for the six functions in `supabase/config.toml`; admin registration/unregistration verify JWT and fixed UID inside the handler, while dispatcher verifies its server-only shared secret. Public citizen/feedback endpoints use origin checks, input validation and rate limiting.
 - Test iOS Home Screen installation, permission prompt, push while app is backgrounded, tap-through and unsubscribe on a real device.
 - Review retention/deletion policy for subscription endpoints and device links.
 
@@ -105,3 +105,12 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 - Client nhánh thử nghiệm đã chuyển thao tác gửi phản ánh sang `feedback-create`. Migration `20261215_feedback_edge_only.sql` sẽ gỡ INSERT công khai trực tiếp, nhưng chỉ được chạy sau khi Edge Function và RPC hoạt động tốt ở staging.
 - Push payload của thông báo mới điều hướng đến tab Tin tức; phản ánh mới và phản hồi điều hướng đến tab Phản ánh. Client đã xử lý tham số `?tab=` sau đồng bộ dữ liệu.
 - Chưa tạo secret, chưa chạy migration và chưa deploy Edge Function. Các giới hạn trên chưa được kiểm chứng thực tế.
+
+
+## Làm rõ cấu hình xác thực Edge Function
+
+Supabase gateway đang đặt `verify_jwt = false` cho cả sáu function trong `supabase/config.toml`, không chỉ dispatcher. Đây là chủ ý của bản thiết kế hiện tại:
+- `push-register-admin` và `push-unregister-admin` tự gọi `auth.getUser()` với Bearer token và đối chiếu UID quản trị.
+- `push-dispatch` tự kiểm tra `NX_PUSH_DISPATCH_SECRET`.
+- Các endpoint citizen/feedback là endpoint công khai, phải tự kiểm tra Origin, payload, giới hạn tần suất và quyền sở hữu token.
+Không được bỏ các kiểm tra bên trong handler khi deploy. Cần kiểm thử anon, JWT giả, JWT admin, JWT tài khoản khác và request không có Origin tại staging.
