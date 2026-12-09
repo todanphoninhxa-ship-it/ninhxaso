@@ -172,6 +172,9 @@ reset role;
 
 
 
+-- Restore the simulated service-role JWT after the anon/admin RLS tests.
+set request.jwt.claim.role = 'service_role';
+
 -- Verify snapshot immutability, pending-delivery completion guard and stale-worker rejection.
 do $lease_ledger_test$
 declare
