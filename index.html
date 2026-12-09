@@ -716,7 +716,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         <div class="card">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
             <span style="font-size:24px;">🔔</span>
-            <div><strong style="font-size:13.5px;">Thông báo từ Tổ dân phố</strong><div class="card-meta" style="margin:2px 0 0;">Trạng thái: <span class="badge warning">Đang chuẩn bị</span></div></div>
+            <div><strong style="font-size:13.5px;">Thông báo từ Tổ dân phố</strong><div class="card-meta" style="margin:2px 0 0;">Trạng thái: <span id="citizenPushStatus" class="badge warning">Chưa kích hoạt</span></div></div>
           </div>
           <p class="card-body" style="margin-bottom:10px;">Khi hoàn thiện, anh/chị có thể tự nguyện bật thông báo để nhận tin mới và phản hồi liên quan đến phản ánh của mình. Ứng dụng hiện chưa xin quyền thông báo và chưa đăng ký thiết bị.</p>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
@@ -751,7 +751,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       <div class="card" style="margin:12px 0;">
         <div style="display:flex;align-items:center;gap:10px;">
           <span style="font-size:23px;">🔔</span>
-          <div style="flex:1;"><strong style="font-size:13.5px;">Thông báo quản trị</strong><div class="card-meta" style="margin:3px 0 0;">Trạng thái: <span class="badge warning">Chưa kết nối</span></div></div>
+          <div style="flex:1;"><strong style="font-size:13.5px;">Thông báo quản trị</strong><div class="card-meta" style="margin:3px 0 0;">Trạng thái: <span id="adminPushStatus" class="badge warning">Chưa kích hoạt</span></div></div>
         </div>
         <p class="card-body" style="margin:9px 0;">Chưa đăng ký thiết bị quản trị nhận thông báo phản ánh mới. Chỉ bật sau khi cấu hình máy chủ và kiểm thử bảo mật hoàn tất.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
@@ -1149,6 +1149,17 @@ async function saveNewAdminPassword() {
       if (citizenDisable) citizenDisable.disabled = !ready || !localStorage.getItem('nx_push_device_token');
       if (adminEnable) adminEnable.disabled = !ready || !isAdmin();
       if (adminDisable) adminDisable.disabled = !ready || !isAdmin() || !localStorage.getItem('nx_admin_push_subscription_id');
+      const citizenStatus = document.getElementById('citizenPushStatus');
+      const adminStatus = document.getElementById('adminPushStatus');
+      const permissionBlocked = 'Notification' in window && Notification.permission === 'denied';
+      if (citizenStatus) {
+        citizenStatus.textContent = !ready ? 'Chưa kích hoạt' : permissionBlocked ? 'Quyền bị chặn' : localStorage.getItem('nx_push_device_token') ? 'Đã đăng ký' : 'Chưa đăng ký';
+        citizenStatus.className = 'badge ' + (ready && localStorage.getItem('nx_push_device_token') ? 'success' : 'warning');
+      }
+      if (adminStatus) {
+        adminStatus.textContent = !ready ? 'Chưa kích hoạt' : permissionBlocked ? 'Quyền bị chặn' : localStorage.getItem('nx_admin_push_subscription_id') ? 'Đã đăng ký' : 'Chưa đăng ký';
+        adminStatus.className = 'badge ' + (ready && localStorage.getItem('nx_admin_push_subscription_id') ? 'success' : 'warning');
+      }
     }
     async function requestPushPermissionFromUserAction() {
       if (!pushClientReady()) throw new Error('Thông báo đẩy chưa được mở trên máy chủ thử nghiệm.');
