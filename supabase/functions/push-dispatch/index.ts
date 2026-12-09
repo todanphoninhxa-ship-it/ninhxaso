@@ -52,12 +52,20 @@ Deno.serve(async (req: Request) => {
   let processed = 0, failed = 0;
   for (const job of jobs) {
     try {
-      const { data: feedback, error: feedbackError } = await supabase
-        .from("feedbacks").select("id").eq("id", job.feedback_id).maybeSingle();
-      if (feedbackError || !feedback) throw new Error("Feedback record unavailable");
+      if (job.event_type !== "announcement_published") {
+        const { data: feedback, error: feedbackError } = await supabase
+          .from("feedbacks").select("id").eq("id", job.feedback_id).maybeSingle();
+        if (feedbackError || !feedback) throw new Error("Feedback record unavailable");
+      }
 
       let recipients: Array<{ id: string; endpoint: string; p256dh: string; auth_key: string }> = [];
-      if (job.event_type === "feedback_created") {
+      if (job.event_type === "announcement_published") {
+        const { data, error } = await supabase.from("push_subscriptions")
+          .select("id, endpoint, p256dh, auth_key")
+          .eq("audience", "citizen").eq("is_active", true);
+        if (error) throw new Error("Citizen subscription lookup failed");
+        recipients = data || [];
+      } else if (job.event_type === "feedback_created") {
         const { data, error } = await supabase.from("push_subscriptions")
           .select("id, endpoint, p256dh, auth_key")
           .eq("audience", "admin").eq("admin_user_id", "96770e00-51d0-494e-91f9-12d2f2dd58fa")
@@ -89,9 +97,11 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      const payload = JSON.stringify(job.event_type === "feedback_created"
-        ? { title: "Ninh Xá Số", body: "Có phản ánh mới gửi tới Ban điều hành.", url: "./index.html", tag: `feedback-${job.feedback_id}` }
-        : { title: "Ninh Xá Số", body: "Ban điều hành đã phản hồi phản ánh của bạn.", url: "./index.html", tag: `reply-${job.feedback_id}` });
+      const payload = JSON.stringify(job.event_type === "announcement_published"
+        ? { title: "Ninh Xá Số", body: "Tổ dân phố vừa đăng thông báo mới.", url: "./index.html", tag: `announcement-${job.announcement_id}` }
+        : job.event_type === "feedback_created"
+          ? { title: "Ninh Xá Số", body: "Có phản ánh mới gửi tới Ban điều hành.", url: "./index.html", tag: `feedback-${job.feedback_id}` }
+          : { title: "Ninh Xá Số", body: "Ban điều hành đã phản hồi phản ánh của bạn.", url: "./index.html", tag: `reply-${job.feedback_id}` });
 
       let delivered = 0;
       const errors: string[] = [];
