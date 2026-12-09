@@ -69,14 +69,23 @@ async function snapshotRecipients(
   if (error) throw new Error("Could not persist the immutable recipient snapshot");
 }
 
-async function updateDelivery(supabase: any, deliveryId: number, values: Record<string, unknown>) {
-  const { data, error } = await supabase.from("push_outbox_deliveries")
-    .update({ ...values, updated_at: new Date().toISOString() })
-    .eq("id", deliveryId)
-    .eq("status", "pending")
-    .select("id")
-    .maybeSingle();
-  if (error || !data) throw new Error("Could not update recipient delivery ledger");
+async function recordDelivery(
+  supabase: any,
+  job: OutboxJob,
+  deliveryId: number,
+  status: "pending" | "delivered" | "expired" | "skipped",
+  errorMessage: string | null,
+  attempted: boolean,
+) {
+  const { error } = await supabase.rpc("nx_record_push_delivery", {
+    p_event_id: job.id,
+    p_lease_token: job.lease_token,
+    p_delivery_id: deliveryId,
+    p_status: status,
+    p_error: errorMessage,
+    p_attempted: attempted,
+  });
+  if (error) throw new Error("Could not record recipient delivery under the current event lease");
 }
 
 async function getActiveSubscriptions(
@@ -147,7 +156,6 @@ Deno.serve(async (req: Request) => {
 
   let processed = 0, failed = 0;
   for (const job of jobs as OutboxJob[]) {
-    let lastLeaseRenewal = Date.now();
     try {
       const { data: outboxState, error: outboxStateError } = await supabase.from("push_outbox")
         .select("recipients_snapshotted_at")
@@ -200,10 +208,12 @@ Deno.serve(async (req: Request) => {
         if (error || !announcement || announcement.is_published !== true) {
           if (!recipientsSnapshotted) await snapshotRecipients(supabase, job, []);
           else {
-            const { error: skipError } = await supabase.from("push_outbox_deliveries")
-              .update({ status: "skipped", last_error: "Announcement unpublished before delivery", updated_at: new Date().toISOString() })
-              .eq("event_id", job.id).eq("status", "pending");
-            if (skipError) throw new Error("Could not cancel pending deliveries for unpublished notice");
+            const { data: pendingRows, error: pendingRowsError } = await supabase.from("push_outbox_deliveries")
+              .select("id").eq("event_id", job.id).eq("status", "pending");
+            if (pendingRowsError) throw new Error("Could not load pending deliveries for unpublished notice");
+            for (const row of pendingRows || []) {
+              await recordDelivery(supabase, job, row.id, "skipped", "Announcement unpublished before delivery", false);
+            }
           }
           await completeJob(supabase, job, true);
           processed++;
@@ -249,21 +259,14 @@ Deno.serve(async (req: Request) => {
       const errors: string[] = [];
 
       for (const delivery of pendingDeliveries) {
-        if (Date.now() - lastLeaseRenewal >= LEASE_RENEW_INTERVAL_MS) {
-          await renewJobLease(supabase, job);
-          lastLeaseRenewal = Date.now();
-        }
+        await renewJobLease(supabase, job);
 
         const subscription = delivery.subscription_id
           ? subscriptionById.get(delivery.subscription_id)
           : undefined;
 
         if (!subscription || !subscription.is_active) {
-          await updateDelivery(supabase, delivery.id, {
-            status: "skipped",
-            last_attempt_at: new Date().toISOString(),
-            last_error: "Subscription is no longer active",
-          });
+          await recordDelivery(supabase, job, delivery.id, "skipped", "Subscription is no longer active", false);
           continue;
         }
 
@@ -278,13 +281,7 @@ Deno.serve(async (req: Request) => {
         }
 
         if (providerError === null) {
-          await updateDelivery(supabase, delivery.id, {
-            status: "delivered",
-            attempts: delivery.attempts + 1,
-            last_attempt_at: new Date().toISOString(),
-            delivered_at: new Date().toISOString(),
-            last_error: null,
-          });
+          await recordDelivery(supabase, job, delivery.id, "delivered", null, true);
         } else {
           const status = Number((providerError as { statusCode?: number })?.statusCode || 0);
           const attemptUpdate = {
@@ -294,6 +291,7 @@ Deno.serve(async (req: Request) => {
           };
 
           if (status === 404 || status === 410) {
+            await renewJobLease(supabase, job);
             const { data: disabled, error: disableError } = await supabase.from("push_subscriptions")
               .update({ is_active: false, updated_at: new Date().toISOString() })
               .eq("id", subscription.id)
@@ -301,16 +299,13 @@ Deno.serve(async (req: Request) => {
               .maybeSingle();
 
             if (!disableError && disabled) {
-              await updateDelivery(supabase, delivery.id, { ...attemptUpdate, status: "expired" });
+              await recordDelivery(supabase, job, delivery.id, "expired", attemptUpdate.last_error, true);
             } else {
-              await updateDelivery(supabase, delivery.id, {
-                ...attemptUpdate,
-                last_error: "Could not deactivate expired endpoint",
-              });
+              await recordDelivery(supabase, job, delivery.id, "pending", "Could not deactivate expired endpoint", true);
               errors.push("Could not deactivate expired endpoint");
             }
           } else {
-            await updateDelivery(supabase, delivery.id, attemptUpdate);
+            await recordDelivery(supabase, job, delivery.id, "pending", attemptUpdate.last_error, true);
             errors.push(`HTTP ${status || "error"}`);
           }
         }
