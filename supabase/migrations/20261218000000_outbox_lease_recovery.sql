@@ -26,7 +26,7 @@ begin
   set dead_lettered_at = now(),
       locked_at = null,
       lease_token = null,
-      last_error = left(coalesce(o.last_error, 'Worker lease expired after final attempt'), 500)
+      last_error = left(coalesce(nullif(o.last_error, '') || '; ', '') || 'Worker lease expired after final attempt', 500)
   where o.processed_at is null
     and o.dead_lettered_at is null
     and o.attempts >= 12
