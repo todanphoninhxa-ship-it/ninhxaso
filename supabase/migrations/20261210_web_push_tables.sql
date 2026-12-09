@@ -100,5 +100,6 @@ revoke all on function public.nx_enqueue_feedback_replied() from public, anon, a
 grant all on public.push_subscriptions to service_role;
 grant all on public.feedback_push_links to service_role;
 grant all on public.push_outbox to service_role;
+grant usage, select on sequence public.push_outbox_id_seq to service_role;
 
 commit;
