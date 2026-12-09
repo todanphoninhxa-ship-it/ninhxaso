@@ -14,6 +14,7 @@ create schema if not exists auth;
 create schema if not exists supabase_migrations;
 create table if not exists auth.users (id uuid primary key);
 insert into auth.users(id) values ('96770e00-51d0-494e-91f9-12d2f2dd58fa') on conflict do nothing;
+insert into auth.users(id) values ('11111111-2222-4333-8444-555555555555') on conflict do nothing;
 
 create or replace function auth.role()
 returns text language sql stable
