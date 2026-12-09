@@ -1056,7 +1056,17 @@ async function saveNewAdminPassword() {
     function openQrDemo(){openModal('Mã QR – chức năng đang hoàn thiện','<div class="notice-box">Nút quét mã QR đã được bố trí theo giao diện đã duyệt. Chức năng mở camera và xử lý mã QR sẽ được tích hợp ở bước chức năng riêng.</div><p class="card-body">Hiện tại ứng dụng chưa thực hiện quét mã QR.</p>');}
     function openModal(t, h) { document.getElementById('modalTitle').textContent=t; document.getElementById('modalBody').innerHTML=h; document.getElementById('appModal').classList.add('open'); }
     function closeModal() { document.getElementById('appModal').classList.remove('open'); }
+    async function registerAppServiceWorker() {
+      if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+      try {
+        // Đăng ký nền tảng nhận push; chưa xin quyền thông báo và chưa đăng ký subscription.
+        await navigator.serviceWorker.register('./sw.js', { scope: './' });
+      } catch (e) {
+        console.warn('Chưa đăng ký được service worker:', e);
+      }
+    }
     window.addEventListener('DOMContentLoaded', async () => {
+  registerAppServiceWorker();
   try {
     if (window.supabase) {
       sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
