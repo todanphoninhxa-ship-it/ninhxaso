@@ -34,8 +34,9 @@ from information_schema.role_table_grants
 where table_schema = 'public'
   and grantee in ('anon', 'authenticated', 'service_role')
   and table_name in (
-    'feedbacks', 'push_subscriptions', 'feedback_push_links',
-    'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log'
+    'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
+    'push_subscriptions', 'feedback_push_links', 'push_outbox',
+    'push_rate_limits', 'push_outbox_recovery_log'
   )
 order by table_name, grantee, privilege_type;
 
@@ -85,3 +86,38 @@ where version in (
   '20261216000000', '20261217000000', '20261218000000'
 )
 order by version;
+
+
+-- 7) Schema and sequence privileges, including identity sequences.
+select
+  role_name,
+  has_schema_privilege(role_name, 'public', 'USAGE') as public_schema_usage,
+  has_schema_privilege(role_name, 'public', 'CREATE') as public_schema_create
+from (values ('anon'), ('authenticated'), ('service_role')) as roles(role_name)
+order by role_name;
+
+select
+  c.relname as sequence_name,
+  r.rolname as role_name,
+  has_sequence_privilege(r.rolname, c.oid, 'USAGE') as can_use,
+  has_sequence_privilege(r.rolname, c.oid, 'SELECT') as can_select,
+  has_sequence_privilege(r.rolname, c.oid, 'UPDATE') as can_update
+from pg_catalog.pg_class c
+join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+cross join pg_catalog.pg_roles r
+where n.nspname = 'public'
+  and c.relkind = 'S'
+  and r.rolname in ('anon', 'authenticated', 'service_role')
+order by c.relname, r.rolname;
+
+-- 8) Effective EXECUTE privilege on privileged functions.
+select
+  p.oid::regprocedure as function_signature,
+  has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute,
+  has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_can_execute,
+  has_function_privilege('service_role', p.oid, 'EXECUTE') as service_role_can_execute
+from pg_catalog.pg_proc p
+join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname like 'nx_%'
+order by p.proname;
