@@ -278,12 +278,28 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 #adminArea .admin-hero p{color:#E5F0FC;font-size:12px}
 .logo-badge svg{overflow:visible}
 
+
+
+/* Chỉnh theo góp ý: giữ nền xanh khu vực Quản lý, bỏ hình nhà; làm mới biểu trưng NX */
+.admin-hero{background:linear-gradient(145deg,#06347F 0%,#0758B8 72%,#087DDA 100%) !important;}
+.admin-hero:before{content:none !important;display:none !important;}
+.admin-architecture{display:none !important;}
+.logo-badge{width:54px;height:54px;flex:0 0 54px;border-radius:50%;background:transparent;border:0;box-shadow:none;padding:0;}
+.logo-badge svg{width:100%;height:100%;display:block;overflow:visible;}
+
 </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <div class="logo-badge" aria-label="Biểu trưng Ninh Xá"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="30" r="27" fill="none" stroke="#F8D56B" stroke-width="2.2"/><path d="M14 17v26h5V26l14 17h4V17h-5v17L18 17h-4Zm26 0v26h5V32l10 11h2v-6l-8-6 8-7v-7L45 28V17h-5Z" fill="#F8D56B"/><path d="M18 51c8-4 20-4 28 0M22 56c6-2.5 14-2.5 20 0" fill="none" stroke="#F8D56B" stroke-width="1.7" stroke-linecap="round"/></svg></div>
+      <div class="logo-badge" aria-label="Biểu trưng NX Ninh Xá"><svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+        <circle cx="32" cy="32" r="29" fill="#0A4A9D" stroke="#F4CF70" stroke-width="2.2"/>
+        <circle cx="32" cy="32" r="25.2" fill="none" stroke="#F4CF70" stroke-opacity=".38" stroke-width=".8"/>
+        <g fill="none" stroke="#FFE18A" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.5 43V21L27.5 43V21"/>
+          <path d="M36 21L50 43M50 21L36 43"/>
+        </g>
+      </svg></div>
       <div class="brand-text">
         <h1>NINH XÁ SỐ</h1>
         <span id="brandSubtitle">Ứng dụng Tổ dân phố Ninh Xá</span>
