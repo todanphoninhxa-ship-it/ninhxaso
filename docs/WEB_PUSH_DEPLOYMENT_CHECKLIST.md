@@ -128,7 +128,8 @@ Không được bỏ các kiểm tra bên trong handler khi deploy. Cần kiểm
 
 ## Thông báo khi phản ánh đã được xử lý
 
-- Migration `20261216_feedback_resolution_push.sql` bổ sung event `feedback_resolved` khi cột `status` chuyển sang đúng giá trị `Đã xử lý`.
+- Migration `20261216_feedback_resolution_push.sql` bổ sung event `feedback_resolved` khi cột `status` chuyển sang đúng giá trị `Đã xử lý`; đồng thời mở rộng `push_outbox_target_chk` để event này bắt buộc gắn `feedback_id` (không gắn `announcement_id`). Nếu chỉ mở rộng danh sách event mà không mở rộng constraint đích, trigger sẽ lỗi khi phản ánh được đánh dấu đã xử lý.
 - Dispatcher gửi thông báo trạng thái đã xử lý tới đúng thiết bị liên kết với phản ánh; nội dung phản ánh không được đưa vào push payload.
 - Event `feedback_replied` vẫn được phát khi nội dung `admin_reply` thay đổi sang nội dung không rỗng.
 - Cả hai sự kiện mở tab Phản ánh của người dân khi chạm thông báo.
+- Kiểm thử SQL staging bắt buộc: cập nhật `status` sang `Đã xử lý` phải tạo đúng một hàng `feedback_resolved`; cập nhật lặp lại cùng trạng thái không tạo thêm hàng; đổi trạng thái từ `Đã xử lý` sang trạng thái khác rồi quay lại `Đã xử lý` chỉ tạo event mới ở lần chuyển trạng thái thực sự. Đồng thời xác nhận `feedback_created`, `feedback_replied` và `announcement_published` vẫn thỏa constraint đích cũ.
