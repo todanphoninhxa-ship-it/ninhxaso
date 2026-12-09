@@ -1089,6 +1089,14 @@ async function saveNewAdminPassword() {
         if (event === 'PASSWORD_RECOVERY') {
           openPasswordRecoveryModal();
         }
+        // Đồng bộ trạng thái khi đăng xuất ở tab/thiết bị khác hoặc phiên không thuộc UID quản trị.
+        if (event === 'SIGNED_OUT' || (session && session.user && session.user.id !== ADMIN_UID)) {
+          state.user = null;
+          state.feedbacks = [];
+          state.tasks = [];
+          switchRole('citizen');
+          renderAll();
+        }
       });
 
       const { data } = await sb.auth.getSession();
