@@ -60,3 +60,47 @@ Không gửi thông báo riêng tư dựa trên tên người gửi.
 ## 6. Trạng thái triển khai
 
 Chỉ có các thay đổi UI/RLS draft trước đó trên nhánh thử nghiệm. Tài liệu này là đặc tả bước tiếp theo, không phải xác nhận chức năng push đã hoạt động.
+
+## 7. Lược đồ lưu trữ thử nghiệm đã bổ sung
+
+Migration nháp `supabase/migrations/20261210_web_push_tables.sql` tạo:
+- `push_subscriptions`: endpoint, khóa public của subscription, nhóm thiết bị citizen/admin, UID quản trị (nếu là admin), trạng thái hoạt động và hash mã liên kết thiết bị.
+- `feedback_push_links`: liên kết một phản ánh với subscription của thiết bị gửi.
+- Bật RLS và không cấp policy cho anon/authenticated; chỉ Edge Functions dùng service_role mới thao tác. Không đưa service_role key ra client.
+
+Migration chưa chạy. Cần xác nhận schema Supabase thực tế, backup và chạy ở staging trước. Endpoint push là dữ liệu nhạy cảm; không hiển thị trong log, không trả về cho client khác.
+
+## 8. Hợp đồng backend bắt buộc trước khi bật nút đăng ký
+
+Các Edge Functions dự kiến:
+
+### `push-register-citizen`
+- Chỉ nhận subscription hợp lệ qua HTTPS.
+- Tạo token ngẫu nhiên có entropy cao ở server; chỉ lưu SHA-256 hash.
+- Trả token thô cho đúng thiết bị một lần; client chỉ lưu token cục bộ và gửi token kèm phản ánh.
+- Giới hạn tần suất và kiểm tra kích thước/định dạng endpoint, p256dh, auth.
+
+### `push-register-admin`
+- Bắt buộc JWT Supabase hợp lệ và kiểm tra `auth.uid() = ADMIN_UID` ở server.
+- Không tin cậy UID do client tự gửi.
+- Lưu subscription với audience admin.
+
+### `push-feedback-create`
+- Thay cho insert trực tiếp từ client khi cần liên kết thiết bị.
+- Xác thực mã token bằng hash, kiểm tra độ dài và giới hạn tần suất.
+- Ghi feedback và feedback_push_links trong cùng transaction/RPC để tránh tạo phản ánh mà mất liên kết.
+- Không trả danh sách phản ánh hoặc subscription cho người gửi.
+
+### `push-send` (nội bộ)
+- Chỉ nhận lời gọi có secret nội bộ từ database webhook/Edge Function tin cậy.
+- Khi có phản ánh mới, gửi thông báo chung đến subscription admin đang hoạt động.
+- Khi có admin_reply mới hoặc trạng thái đổi, chỉ gửi đến subscription được liên kết trong feedback_push_links.
+- Không cho client gọi tùy ý để gửi push; xử lý idempotency, lỗi 404/410 bằng cách vô hiệu hóa subscription hết hạn.
+
+### `push-unregister`
+- Cho phép thiết bị hủy đăng ký bằng token sở hữu; không cần cung cấp endpoint của thiết bị khác.
+- Vô hiệu hóa subscription và xóa liên kết tương ứng theo chính sách lưu trữ.
+
+## 9. Điều chỉnh giao diện còn chờ backend
+
+Chưa thêm nút “Bật thông báo” vào giao diện vì chưa có public VAPID key, endpoint đăng ký, token liên kết hoặc backend gửi. Hiện chỉ đăng ký service worker; điều này không đồng nghĩa đã đăng ký nhận push.
