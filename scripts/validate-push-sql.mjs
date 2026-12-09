@@ -100,7 +100,7 @@ requireText(worker, /attempts < 12/i, "worker retry ceiling");
 requireText(recovery, /lease_token = gen_random_uuid\(\)/i, "each outbox claim receives a unique lease token");
 requireText(recovery, /p_lease_token = lease_token/i, "completion is bound to the claim lease");
 requireText(recovery, /nx_renew_push_outbox/i, "long-running worker can renew its lease");
-requireText(recovery, /attempts >= 12[\\s\\S]*?dead_lettered_at = now\(\)/i, "expired final attempt becomes dead-lettered");
+requireText(recovery, /attempts >= 12[\s\S]*?dead_lettered_at = now\(\)/i, "expired final attempt becomes dead-lettered");
 requireText(recovery, /push_outbox_recovery_log/i, "manual recovery is audited");
 requireText(recovery, /nx_requeue_dead_push_outbox/i, "dead-letter recovery RPC exists");
 requireText(rate, /p_ip_hash !~ '\^\[0-9a-f\]\{64\}\$'/i, "hashed IP validation");
@@ -113,7 +113,7 @@ requireText(resolution, /feedback_resolved/i, "resolved feedback event");
 requireText(resolution, /new\.status = 'Đã xử lý'/i, "resolved transition");
 requireText(resolution, /push_outbox_target_chk/i, "event target constraint updated");
 requireText(edgeOnly, /drop policy if exists "Dan gui phan anh"/i, "disable direct anonymous feedback insert only in final migration");
-forbidText(base + feedbackRpc + announcement + worker + rate + resolution, /grant\s+all\s+on\s+public\.[a-z_]+\s+to\s+(anon|authenticated)/i, "client role access to private push tables");
+forbidText(base + feedbackRpc + announcement + worker + rate + resolution + recovery, /grant\s+all\s+on\s+public\.[a-z_]+\s+to\s+(anon|authenticated)/i, "client role access to private push tables");
 
 
 requireText(diagnostics, /pg_catalog\.pg_policies/i, "read-only preflight lists every RLS policy");
