@@ -406,6 +406,12 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
  #citizenArea .welcome-card p{font-size:10.5px}
 }
 
+
+/* Dấu nền chuyển đổi số: watermark mạch kết nối đặt sau nội dung slogan */
+#citizenArea .hero-slogan{position:relative;isolation:isolate}
+#citizenArea .digital-watermark{position:absolute;z-index:-1;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100%,360px);height:100%;min-height:172px;display:block;opacity:.19;pointer-events:none;overflow:visible}
+#citizenArea .slogan-lines,#citizenArea .hero-slogan>span{position:relative;z-index:1}
+
 </style>
 </head>
 <body>
@@ -420,8 +426,6 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
   <circle cx="32" cy="32" r="25.3" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
   <path d="M13.5 43V21.5L26 43V21.5" fill="none" stroke="#FFFFFF" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M34 22 49 42M49 22 34 42" fill="none" stroke="url(#nxGold)" stroke-width="4.4" stroke-linecap="round"/>
-  <path d="M23 13.5h18" stroke="#FFE7A0" stroke-width="1.4" stroke-linecap="round"/>
-  <circle cx="32" cy="51" r="1.8" fill="#FFE7A0"/>
 </svg></div>
       <div class="brand-text">
         <h1>NINH XÁ SỐ</h1>
@@ -445,6 +449,20 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       <section id="tab-home" class="tab-page active">
         <section class="hero-panel" aria-label="Giới thiệu NINH XÁ SỐ">
           <div class="hero-slogan">
+            <svg class="digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false">
+              <g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/>
+                <path d="M180 56v98M131 105h98M145 70l70 70M215 70l-70 70"/>
+                <path d="M180 39v-17h-36M180 171v17h36M114 105H82V82H55M246 105h32v23h27M134 59l-20-20H88M226 59l20-20h26M134 151l-20 20H88M226 151l20 20h26"/>
+                <path d="M55 82h-15M307 128h14M88 39H70M272 39h18M88 171H70M272 171h18"/>
+              </g>
+              <g fill="#FFE39A">
+                <circle cx="40" cy="82" r="3"/><circle cx="321" cy="128" r="3"/><circle cx="70" cy="39" r="2.7"/><circle cx="290" cy="39" r="2.7"/><circle cx="70" cy="171" r="2.7"/><circle cx="290" cy="171" r="2.7"/><circle cx="180" cy="22" r="3"/><circle cx="216" cy="188" r="3"/>
+              </g>
+              <g fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity=".9">
+                <path d="M166 91h28v28h-28zM172 85v-8h16v8M172 125v8h16v-8"/><path d="M180 96v18M171 105h18"/>
+              </g>
+            </svg>
             <div class="slogan-lines" aria-label="Dân chủ trong điều hành; Số hóa trong quản lý; Minh bạch trong thu chi; Nhân dân được thụ hưởng">
               <span>DÂN CHỦ <b>TRONG ĐIỀU HÀNH</b></span>
               <span>SỐ HÓA <b>TRONG QUẢN LÝ</b></span>
@@ -457,7 +475,6 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
             <div class="welcome-symbol" aria-hidden="true"><svg viewBox="0 0 32 32" role="img" aria-hidden="true">
   <path d="M4 14.2 16 4.8l12 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M7.5 13.2v13h17v-13M13 26.2v-8h6v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M22 7.2v4.2" stroke="#D9A83F" stroke-width="2" stroke-linecap="round"/>
 </svg></div>
             <div><h2>Xin kính chào bà con nhân dân!</h2><p>Kết nối thông tin – Chung tay xây dựng Tổ dân phố văn minh.</p></div>
           </div>
