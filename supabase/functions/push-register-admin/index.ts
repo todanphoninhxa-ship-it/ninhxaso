@@ -53,8 +53,11 @@ Deno.serve(async (req: Request) => {
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: existing, error: lookupError } = await db
-    .from("push_subscriptions").select("id").eq("endpoint", sub.endpoint).maybeSingle();
+    .from("push_subscriptions").select("id, audience, admin_user_id").eq("endpoint", sub.endpoint).maybeSingle();
   if (lookupError) return json({ error: "Could not check existing subscription" }, 500);
+  if (existing && (existing.audience !== "admin" || existing.admin_user_id !== ADMIN_UID)) {
+    return json({ error: "This browser subscription is already assigned to another role" }, 409);
+  }
 
   const values = {
     endpoint: sub.endpoint,
