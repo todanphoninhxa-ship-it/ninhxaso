@@ -3,11 +3,11 @@ import path from "node:path";
 
 const root = "supabase/migrations";
 const migrations = [
-  "20261210_web_push_tables.sql",
-  "20261211_feedback_push_atomic_rpc.sql",
-  "20261212_announcement_push_events.sql",
-  "20261213_web_push_worker_rpc.sql",
-  "20261214_push_rate_limits.sql",
+  "20261210000000_web_push_tables.sql",
+  "20261211000000_feedback_push_atomic_rpc.sql",
+  "20261212000000_announcement_push_events.sql",
+  "20261213000000_web_push_worker_rpc.sql",
+  "20261214000000_push_rate_limits.sql",
   "20261215000000_secure_rls_admin_uid.sql",
   "20261216000000_feedback_resolution_push.sql",
   "20261217000000_feedback_edge_only.sql",
@@ -16,8 +16,8 @@ const migrations = [
 // Check every migration in the folder for a numeric, unique version.
 const allMigrationFiles = fs.readdirSync(root).filter((file) => file.endsWith(".sql"));
 const allVersions = allMigrationFiles.map((file) => ({ file, version: file.match(/^([0-9]+)_/)?.[1] }));
-if (allVersions.some(({ version }) => !version)) {
-  throw new Error("Every SQL migration must start with a numeric version");
+if (allVersions.some(({ version }) => !version || version.length !== 14)) {
+  throw new Error("Every SQL migration must use a 14-digit numeric timestamp version");
 }
 const versionOwners = new Map();
 for (const { file, version } of allVersions) {
@@ -35,11 +35,11 @@ for (const file of migrations) {
 }
 
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
-const base = read("20261210_web_push_tables.sql");
-const feedbackRpc = read("20261211_feedback_push_atomic_rpc.sql");
-const announcement = read("20261212_announcement_push_events.sql");
-const worker = read("20261213_web_push_worker_rpc.sql");
-const rate = read("20261214_push_rate_limits.sql");
+const base = read("20261210000000_web_push_tables.sql");
+const feedbackRpc = read("20261211000000_feedback_push_atomic_rpc.sql");
+const announcement = read("20261212000000_announcement_push_events.sql");
+const worker = read("20261213000000_web_push_worker_rpc.sql");
+const rate = read("20261214000000_push_rate_limits.sql");
 const rls = read("20261215000000_secure_rls_admin_uid.sql");
 const resolution = read("20261216000000_feedback_resolution_push.sql");
 const edgeOnly = read("20261217000000_feedback_edge_only.sql");
