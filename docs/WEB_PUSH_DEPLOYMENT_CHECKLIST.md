@@ -10,6 +10,10 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 2. `20261211_feedback_push_atomic_rpc.sql`
 3. `20261212_announcement_push_events.sql`
 4. `20261213_web_push_worker_rpc.sql`
+5. `20261214_push_rate_limits.sql`
+6. `20261210_secure_rls_admin_uid.sql` (review policy names and test anon/admin/other-authenticated access)
+7. Deploy and test Edge Functions with secrets in staging.
+8. `20261215_feedback_edge_only.sql` only after `feedback-create` is working; it removes direct anonymous INSERT from `feedbacks`.
 
 These migrations are additive. They create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff.
 
@@ -35,6 +39,7 @@ Set these in Supabase Edge Function secrets; never commit their values:
 - `VAPID_PRIVATE_KEY`
 - `VAPID_SUBJECT` (a real `mailto:` contact controlled by the project)
 - `NX_PUSH_DISPATCH_SECRET` (random high-entropy secret, at least 32 characters)
+- `NX_RATE_LIMIT_SALT` (random secret, at least 32 characters; HMAC key used to hash client IPs before rate-limit storage)
 
 The VAPID public key must be passed by the browser when creating the PushSubscription and included as `applicationServerKey` when calling the registration functions. The private key must remain server-side.
 
@@ -50,8 +55,10 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 
 ## Operational and security gates before production
 
-- Add and test rate limiting for public registration and feedback submission endpoints.
-- Verify endpoint allow-listing / SSRF protections for push subscription endpoints and test malformed payloads.
+- Atomic server-side rate limits are drafted: citizen registration 6/hour/IP, admin registration 10/hour/IP, feedback creation 5/10 minutes/IP. Confirm the Supabase gateway appends the actual client IP as the final `X-Forwarded-For` value; the functions fail closed if no usable IP is present.
+- IPs are HMAC-SHA256 hashed with `NX_RATE_LIMIT_SALT`; raw IPs are not stored by the rate-limit table.
+- Push subscription endpoints are restricted to known browser push-provider hosts; test the actual iOS Safari endpoint against the allow-list before enabling.
+- Edge Functions reject malformed JSON and request bodies over 16 KiB.
 - Confirm the `web-push` npm package works in Supabase Edge Runtime; run lint/type-check and integration tests.
 - Confirm outbox retry and duplicate behavior, including partial delivery and provider 404/410 responses.
 - Test that anon cannot SELECT feedback, push subscriptions, feedback links or outbox.
@@ -65,8 +72,8 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 - No Edge Function has been deployed.
 - No SQL migration has been executed.
 - No VAPID keys or dispatch secret have been generated or configured.
-- The current client does not yet call these functions or show notification settings.
-- The public feedback endpoint does not yet have rate limiting; it must not be exposed as production-ready.
+- The feature-branch client now sends feedback through `feedback-create`; it does not yet register push subscriptions or store a device token.
+- Rate limiting is implemented in draft code but depends on applying the rate-limit migration and setting `NX_RATE_LIMIT_SALT`; it has not been runtime-tested.
 - Push delivery is best-effort; OS settings, network state and push-provider behavior can prevent delivery.
 
 
@@ -88,3 +95,13 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 - Hai vị trí chỉ mở hộp thông tin giải thích các điều kiện còn thiếu; không gọi `Notification.requestPermission()`, không tạo `PushSubscription`, không gọi Edge Function và không gửi thông báo.
 - Khi backend staging, VAPID, rate limit và kiểm thử iPhone đạt yêu cầu, mới thay nút thông tin bằng thao tác bật/tắt thật.
 - Rà soát thêm đã phát hiện và sửa ký tự xuống dòng sai trong `push-register-admin/index.ts` có thể làm lỗi cú pháp TypeScript.
+
+
+## Bổ sung bảo vệ API và điều hướng thông báo
+
+- Migration `20261214_push_rate_limits.sql` tạo bảng giới hạn tần suất và RPC chỉ cho `service_role`. Mức dự kiến: 5 phản ánh/10 phút/IP, 6 đăng ký citizen/giờ/IP, 10 đăng ký admin/giờ/IP.
+- Ba Edge Function dùng HMAC-SHA256 với secret `NX_RATE_LIMIT_SALT` để lưu hash IP; không lưu IP thô. Cần xác minh Supabase gateway đặt IP thật ở cuối `X-Forwarded-For`; nếu không có IP hợp lệ, function từ chối xử lý.
+- Đã giới hạn payload thực tế ở 16 KiB, kiểm tra object JSON và allow-list hostname của dịch vụ Push để giảm nguy cơ endpoint giả/SSRF.
+- Client nhánh thử nghiệm đã chuyển thao tác gửi phản ánh sang `feedback-create`. Migration `20261215_feedback_edge_only.sql` sẽ gỡ INSERT công khai trực tiếp, nhưng chỉ được chạy sau khi Edge Function và RPC hoạt động tốt ở staging.
+- Push payload của thông báo mới điều hướng đến tab Tin tức; phản ánh mới và phản hồi điều hướng đến tab Phản ánh. Client đã xử lý tham số `?tab=` sau đồng bộ dữ liệu.
+- Chưa tạo secret, chưa chạy migration và chưa deploy Edge Function. Các giới hạn trên chưa được kiểm chứng thực tế.
