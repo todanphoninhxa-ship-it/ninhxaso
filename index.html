@@ -243,9 +243,89 @@
       if(isA) { document.getElementById('adminEmailLabel').textContent='Tài khoản: '+state.user.email; syncAllData(); }
     }
     function requestAdminAccess() {
-      if(state.user) return switchRole('admin');
-      openModal('Đăng nhập Ban điều hành', `<div class="form-group"><label>Email</label><input type="email" id="adminEmail" class="form-control"/></div><div class="form-group"><label>Mật khẩu</label><input type="password" id="adminPass" class="form-control"/></div><button class="btn btn-primary btn-block" onclick="handleAdminLogin()">Đăng nhập</button>`);
-    }
+  if(state.user) return switchRole('admin');
+  openModal('Đăng nhập Ban điều hành', `
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="adminEmail" class="form-control"/>
+    </div>
+    <div class="form-group">
+      <label>Mật khẩu</label>
+      <input type="password" id="adminPass" class="form-control"/>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="handleAdminLogin()">Đăng nhập</button>
+    <button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="sendPasswordResetEmail()">Quên mật khẩu?</button>
+  `);
+}
+    async function sendPasswordResetEmail() {
+  const email = document.getElementById('adminEmail').value.trim();
+
+  if (!email) {
+    return alert('Anh vui lòng nhập email trước.');
+  }
+
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: 'https://todanphoninhxa-ship-it.github.io/ninhxaso/'
+  });
+
+  if (error) {
+    return alert('Không gửi được email: ' + error.message);
+  }
+
+  alert('Đã gửi email đặt lại mật khẩu. Anh kiểm tra hộp thư nhé.');
+}
+
+function openPasswordRecoveryModal() {
+  openModal('Đặt lại mật khẩu', `
+    <div class="notice-box">
+      Anh đang thực hiện đặt lại mật khẩu tài khoản quản lý NINH XÁ SỐ.
+    </div>
+    <div class="form-group">
+      <label>Mật khẩu mới</label>
+      <input type="password" id="newAdminPassword"
+        class="form-control" minlength="8"
+        placeholder="Nhập mật khẩu mới"/>
+    </div>
+    <div class="form-group">
+      <label>Nhập lại mật khẩu mới</label>
+      <input type="password" id="confirmAdminPassword"
+        class="form-control" minlength="8"
+        placeholder="Nhập lại mật khẩu mới"/>
+    </div>
+    <button class="btn btn-primary btn-block"
+      onclick="saveNewAdminPassword()">
+      Lưu mật khẩu mới
+    </button>
+  `);
+}
+
+async function saveNewAdminPassword() {
+  const password = document.getElementById('newAdminPassword').value;
+  const confirmPassword = document.getElementById('confirmAdminPassword').value;
+
+  if (password.length < 8) {
+    return alert('Mật khẩu phải có ít nhất 8 ký tự.');
+  }
+
+  if (password !== confirmPassword) {
+    return alert('Hai mật khẩu không trùng khớp.');
+  }
+
+  const { error } = await sb.auth.updateUser({
+    password: password
+  });
+
+  if (error) {
+    return alert('Không đổi được mật khẩu: ' + error.message);
+  }
+
+  await sb.auth.signOut();
+  state.user = null;
+  closeModal();
+
+  alert('Đã đổi mật khẩu thành công. Anh hãy đăng nhập lại bằng mật khẩu mới.');
+  switchRole('citizen');
+}
     async function handleAdminLogin() {
       const { data, error } = await sb.auth.signInWithPassword({ email: document.getElementById('adminEmail').value.trim(), password: document.getElementById('adminPass').value });
       if(error) return alert('Lỗi: '+error.message);
@@ -300,9 +380,28 @@
     function openModal(t, h) { document.getElementById('modalTitle').textContent=t; document.getElementById('modalBody').innerHTML=h; document.getElementById('appModal').classList.add('open'); }
     function closeModal() { document.getElementById('appModal').classList.remove('open'); }
     window.addEventListener('DOMContentLoaded', async () => {
-      try { if(window.supabase) { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); const { data } = await sb.auth.getSession(); if(data && data.session) state.user = data.session.user; } } catch(e){}
-      syncAllData();
-    });
+  try {
+    if (window.supabase) {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+      sb.auth.onAuthStateChange((event, session) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          openPasswordRecoveryModal();
+        }
+      });
+
+      const { data } = await sb.auth.getSession();
+
+      if (data && data.session) {
+        state.user = data.session.user;
+      }
+    }
+  } catch(e) {
+    console.error('Lỗi khởi tạo Supabase:', e);
+  }
+
+  syncAllData();
+});
   </script>
 </body>
 </html>
