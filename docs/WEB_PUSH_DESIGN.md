@@ -56,7 +56,9 @@ Giao diện nhánh thử nghiệm mới hiển thị trạng thái chuẩn bị/
 
 ## 4. Rà soát worker và giới hạn gửi
 
-Dispatcher lấy danh sách subscription theo từng trang 500 bản ghi, dùng cursor theo `id` tăng dần; lỗi truy vấn làm sự kiện thất bại để retry, không được âm thầm coi danh sách nhận là đầy đủ. CI gần nhất đã type-check thành công với thay đổi này.
+Dispatcher lấy danh sách subscription theo từng trang 500 bản ghi, dùng cursor theo `id` tăng dần; lỗi truy vấn làm sự kiện thất bại để retry, không được âm thầm coi danh sách nhận là đầy đủ. Delivery ledger cũng được đọc theo từng trang 500 bằng cursor ID ổn định, tránh phụ thuộc giới hạn mặc định của PostgREST.
+
+CI run `48428775283` trên commit `62d00b27736775a5190999bc1fe5965f67fc7798` đã: kiểm tra JavaScript; kiểm tra tĩnh migration; áp dụng lần lượt cả 10 migration lên PostgreSQL 16 sạch; chạy integration test cho trigger, rate limit, recipient snapshot, lease, completion guard và RLS anon/admin; sau đó Deno type-check 6 Edge Functions. Đây là kiểm thử PostgreSQL mô phỏng Supabase, không thay thế kiểm thử trên project Supabase staging.
 
 Cơ chế outbox là at-least-once, không phải exactly-once. Migration `20261218000000_outbox_lease_recovery.sql` bổ sung lease token ngẫu nhiên cho từng lượt claim; chỉ worker giữ đúng token mới được gia hạn hoặc hoàn tất sự kiện. Lease có thời hạn 15 phút; dispatcher gia hạn trước mỗi lần gửi và mỗi lần ghi trạng thái recipient. Khi worker chết ở lần thử cuối, lần claim tiếp theo sẽ đánh dấu dead-letter sau khi lease hết hạn. Phục hồi dead-letter chỉ qua RPC service-role, bắt buộc nêu lý do và ghi vào `push_outbox_recovery_log` (bao gồm lỗi cũ) trước khi đặt lại bộ đếm thử.
 
