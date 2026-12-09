@@ -268,12 +268,22 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 .role-switch-btn.active{color:#fff;background:linear-gradient(110deg,#073B91,#0877D9);box-shadow:0 2px 6px rgba(5,57,133,.22)}
 @media(max-width:360px){.role-switch-bar{gap:5px}.role-switch-label{font-size:8px}.role-switch-btn{min-width:96px;padding:8px 9px;font-size:11px}}
 
+
+/* Vòng 5: tối giản khu vực Quản lý, bỏ toàn bộ hình nền trang trí */
+#adminArea .admin-hero{background:linear-gradient(135deg,#073675 0%,#0B58A7 100%);background-image:none;min-height:132px;padding:30px 14px 22px;border-radius:0 0 22px 22px}
+#adminArea .admin-hero:before{display:none!important;content:none!important}
+#adminArea .admin-architecture{display:none!important}
+#adminArea .admin-hero-kicker{font-size:10px;letter-spacing:1.35px;color:#DDEBFA;margin-bottom:9px}
+#adminArea .admin-hero h2{gap:9px;font-size:22px;letter-spacing:.5px}
+#adminArea .admin-hero p{color:#E5F0FC;font-size:12px}
+.logo-badge svg{overflow:visible}
+
 </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <div class="logo-badge" aria-label="Biểu trưng Ninh Xá"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="#F8D56B" stroke-width="2.8"/><path d="M15 19v25h5V28l13 16h5V19h-5v16L20 19h-5Zm27 0v25h5V34l11 10h2v-6l-8-6 8-7v-6l-13 11V19h-5Z" fill="#F8D56B"/><path d="M17 49c5-4 10-4 15 0s10 4 15 0 7-3 10-1M18 54c5-3 9-3 14 0s10 3 15 0 7-2 9-1" fill="none" stroke="#F8D56B" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+      <div class="logo-badge" aria-label="Biểu trưng Ninh Xá"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="30" r="27" fill="none" stroke="#F8D56B" stroke-width="2.2"/><path d="M14 17v26h5V26l14 17h4V17h-5v17L18 17h-4Zm26 0v26h5V32l10 11h2v-6l-8-6 8-7v-7L45 28V17h-5Z" fill="#F8D56B"/><path d="M18 51c8-4 20-4 28 0M22 56c6-2.5 14-2.5 20 0" fill="none" stroke="#F8D56B" stroke-width="1.7" stroke-linecap="round"/></svg></div>
       <div class="brand-text">
         <h1>NINH XÁ SỐ</h1>
         <span id="brandSubtitle">Ứng dụng Tổ dân phố Ninh Xá</span>
@@ -388,7 +398,6 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 
     <div id="adminArea" style="display:none;">
       <div class="admin-hero">
-        <svg class="admin-architecture" viewBox="0 0 320 100" aria-hidden="true"><g fill="none" stroke="#9ED2FF" stroke-width="1.8" opacity=".85"><path d="M10 82h300M25 82V57l18-13 18 13v25M31 57h24M37 50v-9h12v9M76 82V48l24-25 24 25v34M83 48h34M91 42V29h18v13M134 82V54l24-18 24 18v28M140 54h36M150 47V35h19v12M203 82V42l24-28 24 28v40M209 42h36M220 34V20h16v14M267 82V55l16-13 16 13v27M272 55h22"/></g><path d="M0 86c70-12 126-12 190-3s92 8 130-2" fill="none" stroke="#D7EDFF" stroke-width="3"/></svg>
         <div class="admin-hero-kicker">NINH XÁ SỐ • QUẢN TRỊ CỘNG ĐỒNG</div>
         <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="12" width="4" height="9" rx="1" fill="#FFE17A"/><rect x="10" y="7" width="4" height="14" rx="1" fill="#FFE17A"/><rect x="17" y="3" width="4" height="18" rx="1" fill="#FFE17A"/></svg>BẢNG ĐIỀU HÀNH</h2>
         <p>Công cụ quản lý và điều hành Tổ dân phố</p>
