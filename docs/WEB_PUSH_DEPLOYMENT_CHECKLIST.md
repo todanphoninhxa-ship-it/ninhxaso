@@ -18,9 +18,10 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 8. Deploy and test Edge Functions with secrets in staging.
 9. `20261217000000_feedback_edge_only.sql` only after `feedback-create` is working; it removes direct anonymous INSERT from `feedbacks`.
 10. `20261218000000_outbox_lease_recovery.sql` upgrades worker claims to lease-token ownership and adds audited dead-letter recovery.
-11. Deploy the updated `push-dispatch` only after migration 10 succeeds; do not invoke the dispatcher until the new RPC contract is present.
+11. `20261219000000_outbox_delivery_ledger.sql` adds immutable recipient snapshots and per-device delivery status.
+12. Deploy the updated `push-dispatch` only after migrations 10 and 11 succeed; do not invoke the dispatcher until both new RPC contracts and tables are present.
 
-These migrations create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff. Migration 10 replaces the claim/complete RPC signatures; the updated dispatcher expects a lease token and must not be deployed ahead of it.
+These migrations create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff. Migration 10 replaces the claim/complete RPC signatures; migration 11 adds the delivery ledger. The updated dispatcher expects both new contracts and must not be deployed ahead of them.
 
 The migration `20261215000000_secure_rls_admin_uid.sql` is the dedicated draft intended to remove the public feedback SELECT exposure and restrict admin policies to the approved authenticated UID. Until that migration is reviewed and applied in staging, the existing `feedbacks` public SELECT policy remains a privacy risk. Do not treat the new push tables as fixing the existing feedback privacy policy.
 
@@ -38,7 +39,7 @@ The migration `20261215000000_secure_rls_admin_uid.sql` is the dedicated draft i
 
 The latest draft adds a per-claim random `lease_token`. The claim RPC returns that token; completion and renewal require the same token. A worker that loses its lease cannot complete an event after another worker has reclaimed it. The lease expires after 15 minutes and the dispatcher renews it while processing large recipient lists.
 
-The recovery migration also handles a worker crash on attempt 12: after the final lease expires, the next claim call marks the event dead-lettered rather than leaving it permanently pending but unclaimable. Dead-letter events are not retried automatically.
+The recovery migration also handles a worker crash on attempt 12: after the final lease expires, the next claim call marks the event dead-lettered rather than leaving it permanently pending but unclaimable. The recovery log preserves the previous error as well as the operator's reason. Dead-letter events are not retried automatically.
 
 Manual recovery is restricted to the service-role RPC `nx_requeue_dead_push_outbox`. It requires a reason of 10–500 characters, records the prior attempt count and reason in `push_outbox_recovery_log`, then resets the event for another attempt in the same transaction. Do not requeue without first investigating the recorded failure.
 
@@ -49,7 +50,8 @@ Staging tests must verify:
 - A crash on attempt 12 becomes dead-lettered only after lease expiry.
 - A dead-letter event cannot be claimed until explicitly requeued.
 - Requeue without a valid reason fails; successful requeue writes exactly one recovery-log row and resets the retry counter.
-- If push provider accepts a notification but the worker crashes before completion, a retry may deliver a duplicate. The design remains at-least-once, not exactly-once.
+- The delivery ledger snapshots recipients once. After partial delivery, retries target only rows still pending; already delivered devices are not resent merely because another device failed.
+- If a push provider accepts a notification but the worker crashes before the database records that recipient as delivered, a retry may still duplicate that one notification. The design remains at-least-once, not exactly-once.
 
 ## Required Supabase secrets
 
