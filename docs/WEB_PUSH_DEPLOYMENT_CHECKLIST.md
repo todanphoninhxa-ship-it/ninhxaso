@@ -79,3 +79,12 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 - Luồng gửi phản ánh hiện hành vẫn dùng insert trực tiếp từ client; chưa chuyển sang Edge Function vì Edge Function và migration chưa được triển khai. Không bật tính năng push riêng cho người gửi trước khi hoàn thành staging.
 
 - Đã bổ sung đồng bộ trạng thái phiên đăng nhập: khi Supabase báo đăng xuất từ tab/thiết bị khác hoặc xuất hiện phiên không thuộc UID quản trị, giao diện xóa dữ liệu phản ánh/công việc khỏi bộ nhớ và chuyển về chế độ người dân. Đây là bảo vệ trạng thái phía client; quyền dữ liệu vẫn phụ thuộc RLS.
+
+
+## Giao diện trạng thái thông báo (chưa kích hoạt)
+
+- Khu vực Cá nhân của người dân đã có mục “Thông báo trên điện thoại”, trạng thái “Đang chuẩn bị”.
+- Khu vực quản trị đã có thẻ “Thông báo quản trị”, trạng thái “Chưa kết nối”.
+- Hai vị trí chỉ mở hộp thông tin giải thích các điều kiện còn thiếu; không gọi `Notification.requestPermission()`, không tạo `PushSubscription`, không gọi Edge Function và không gửi thông báo.
+- Khi backend staging, VAPID, rate limit và kiểm thử iPhone đạt yêu cầu, mới thay nút thông tin bằng thao tác bật/tắt thật.
+- Rà soát thêm đã phát hiện và sửa ký tự xuống dòng sai trong `push-register-admin/index.ts` có thể làm lỗi cú pháp TypeScript.
