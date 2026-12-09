@@ -171,3 +171,15 @@ Những phần chưa xong: tích hợp nút bật/tắt trong client, gọi `fee
 - Migration worker có `dead_lettered_at`; sự kiện quá 12 lần thử sẽ dừng tự động claim, tránh lặp vô hạn. Cần quy trình quản trị xem xét dead-letter trước khi thử lại thủ công.
 - Dispatcher đã có nhánh xử lý `announcement_published`, gửi thông báo chung đến các subscription citizen đang hoạt động; không đưa nội dung phản ánh vào payload.
 - Đây vẫn là rà soát mã tĩnh. Chưa có kiểm thử runtime, SQL engine hoặc môi trường staging.
+
+
+## 16. Cập nhật triển khai sau rà soát bảo mật
+
+Nội dung dưới đây là trạng thái mới nhất và thay thế các mô tả tiến độ cũ ở các mục trước:
+- Client nhánh thử nghiệm đã gọi Edge Function `feedback-create` thay cho insert trực tiếp. Việc này chỉ hoạt động sau khi function và các migration liên quan được triển khai staging.
+- Đã thêm migration nháp `20261214_push_rate_limits.sql` với giới hạn theo IP đã HMAC: feedback 5 lần/10 phút, citizen registration 6 lần/giờ, admin registration 10 lần/giờ. Secret `NX_RATE_LIMIT_SALT` phải được cấu hình server-side; IP thô không được lưu.
+- Đã thêm giới hạn payload 16 KiB, xác thực JSON object, và allow-list host dịch vụ Push (Google FCM, Apple Web Push, Mozilla Push, Windows Push).
+- Migration `20261215_feedback_edge_only.sql` gỡ quyền INSERT công khai trực tiếp; chỉ chạy sau khi Edge Function đã được deploy/test ở staging.
+- Dispatcher gắn đường dẫn tab Tin tức hoặc Phản ánh vào payload; app xử lý query `?tab=` sau khi đồng bộ dữ liệu. Service Worker cache đã tăng lên v1.4.
+- `verify_jwt = false` được cấu hình cho sáu Edge Function. Các handler admin phải tự kiểm tra Bearer JWT và UID cố định; dispatcher tự kiểm tra shared secret; endpoint citizen/feedback tự kiểm tra Origin, payload và rate limit. Không được bỏ các kiểm tra này.
+- Đây vẫn là thay đổi mã nguồn dự thảo trên feature branch. Chưa chạy SQL, chưa deploy functions, chưa cấu hình secrets, chưa xác minh header IP của Supabase gateway, chưa compile/type-check hoặc runtime test. Không đưa lên production.
