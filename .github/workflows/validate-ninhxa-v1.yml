@@ -11,6 +11,18 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,6 +45,34 @@ jobs:
 
       - name: Static checks for Web Push SQL migrations
         run: node scripts/validate-push-sql.mjs
+
+      - name: Execute Web Push migrations against PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: postgres
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql -v ON_ERROR_STOP=1 -f scripts/fixtures/push-migration-fixture.sql
+          for migration in \
+            supabase/migrations/20261210000000_web_push_tables.sql \
+            supabase/migrations/20261211000000_feedback_push_atomic_rpc.sql \
+            supabase/migrations/20261212000000_announcement_push_events.sql \
+            supabase/migrations/20261213000000_web_push_worker_rpc.sql \
+            supabase/migrations/20261214000000_push_rate_limits.sql \
+            supabase/migrations/20261215000000_secure_rls_admin_uid.sql \
+            supabase/migrations/20261216000000_feedback_resolution_push.sql \
+            supabase/migrations/20261217000000_feedback_edge_only.sql \
+            supabase/migrations/20261218000000_outbox_lease_recovery.sql \
+            supabase/migrations/20261219000000_outbox_delivery_ledger.sql
+          do
+            echo "Applying $migration"
+            psql -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          psql -v ON_ERROR_STOP=1 -f scripts/tests/push-migrations-integration.sql
 
       - name: Setup Deno
         uses: denoland/setup-deno@v2
