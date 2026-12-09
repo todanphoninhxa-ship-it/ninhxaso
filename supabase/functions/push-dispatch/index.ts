@@ -64,7 +64,7 @@ Deno.serve(async (req: Request) => {
         recipients = data || [];
         body = "Có phản ánh mới gửi tới Ban điều hành.";
         tag = `feedback-${job.feedback_id}`;
-        targetUrl = "./index.html?tab=feedback";
+        targetUrl = "./index.html?section=admin-feedback";
       } else if (job.event_type === "feedback_replied") {
         const { data: feedback, error } = await supabase.from("feedbacks")
           .select("id").eq("id", job.feedback_id).maybeSingle();
