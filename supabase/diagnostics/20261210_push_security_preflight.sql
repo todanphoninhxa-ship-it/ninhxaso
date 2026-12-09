@@ -1,0 +1,85 @@
+-- NINH XA SO V1 - READ-ONLY Supabase security preflight
+-- Run in the STAGING project only before applying any migration.
+-- This script performs SELECTs only. It does not modify schema or data.
+
+-- 1) Every policy on tables involved in public/admin access.
+select
+  schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check
+from pg_catalog.pg_policies
+where schemaname = 'public'
+  and tablename in (
+    'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
+    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits'
+  )
+order by tablename, policyname;
+
+-- 2) RLS flags. All private push tables must have RLS enabled.
+select
+  n.nspname as schema_name,
+  c.relname as table_name,
+  c.relrowsecurity as rls_enabled,
+  c.relforcerowsecurity as force_rls
+from pg_catalog.pg_class c
+join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public'
+  and c.relname in (
+    'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
+    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits'
+  )
+order by c.relname;
+
+-- 3) Explicit table privileges for client and server roles.
+select grantee, table_name, privilege_type
+from information_schema.role_table_grants
+where table_schema = 'public'
+  and grantee in ('anon', 'authenticated', 'service_role')
+  and table_name in (
+    'feedbacks', 'push_subscriptions', 'feedback_push_links',
+    'push_outbox', 'push_rate_limits'
+  )
+order by table_name, grantee, privilege_type;
+
+-- 4) Security-definer functions: owner, search_path and execute ACL.
+select
+  p.oid::regprocedure as function_signature,
+  pg_get_userbyid(p.proowner) as function_owner,
+  p.prosecdef as security_definer,
+  p.proconfig as function_settings,
+  p.proacl as function_acl
+from pg_catalog.pg_proc p
+join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in (
+    'nx_validate_feedback_push_link',
+    'nx_enqueue_feedback_created',
+    'nx_enqueue_feedback_replied',
+    'nx_enqueue_announcement_published',
+    'nx_create_feedback_with_push_link',
+    'nx_claim_push_outbox',
+    'nx_complete_push_outbox',
+    'nx_check_push_rate_limit'
+  )
+order by p.proname;
+
+-- 5) Trigger definitions on feedbacks and announcements.
+select
+  event_object_table as table_name,
+  trigger_name,
+  action_timing,
+  event_manipulation,
+  action_statement
+from information_schema.triggers
+where trigger_schema = 'public'
+  and event_object_table in ('feedbacks', 'announcements', 'feedback_push_links')
+order by event_object_table, trigger_name, event_manipulation;
+
+-- 6) Confirm migration history. The eight expected timestamps should appear
+-- only after the corresponding migrations have intentionally been applied.
+select version, name
+from supabase_migrations.schema_migrations
+where version in (
+  '20261210000000', '20261211000000', '20261212000000',
+  '20261213000000', '20261214000000', '20261215000000',
+  '20261216000000', '20261217000000'
+)
+order by version;
