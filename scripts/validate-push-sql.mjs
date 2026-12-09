@@ -116,6 +116,7 @@ requireText(dispatcher, /nx_snapshot_push_recipients/i, "dispatcher persists the
 requireText(dispatcher, /push_outbox_deliveries/i, "dispatcher consults the per-recipient delivery ledger");
 requireText(dispatcher, /recordDelivery\(supabase, job, delivery\.id, "delivered"/i, "successful recipient delivery is recorded");
 requireText(dispatcher, /nx_record_push_delivery/i, "recipient state changes use the lease-checked RPC");
+requireText(dispatcher, /if \(error\) throw new Error\("Announcement record lookup failed"\)/i, "announcement lookup errors remain retryable");
 requireText(dispatcher, /p_lease_token:\s*job\.lease_token/i, "dispatcher supplies lease token for renewal and completion");
 requireText(dispatcher, /nx_renew_push_outbox/i, "dispatcher renews long-running job leases");
 forbidText(dispatcher, /rpc\("nx_complete_push_outbox",\s*\{\s*p_id:\s*job\.id,\s*p_success/i, "dispatcher cannot complete without lease token");
