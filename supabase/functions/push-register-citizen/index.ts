@@ -12,12 +12,6 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
 
-function base64UrlToBytes(value: string): Uint8Array {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="));
-  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -51,8 +45,11 @@ Deno.serve(async (req: Request) => {
   const tokenHash = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
 
   const { data: existing, error: lookupError } = await supabase
-    .from("push_subscriptions").select("id").eq("endpoint", sub.endpoint).maybeSingle();
+    .from("push_subscriptions").select("id, audience").eq("endpoint", sub.endpoint).maybeSingle();
   if (lookupError) return json({ error: "Could not check existing subscription" }, 500);
+  if (existing && existing.audience !== "citizen") {
+    return json({ error: "This browser subscription is already assigned to another role" }, 409);
+  }
 
   const values = {
     endpoint: sub.endpoint,
