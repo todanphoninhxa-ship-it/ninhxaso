@@ -602,11 +602,16 @@ begin
   from public.push_outbox_deliveries
   where event_id = v_created_job.id;
 
-  if v_count <> 1 or exists (
+  if v_count <> (
+    select count(*) from public.push_subscriptions
+    where audience = 'admin'
+      and admin_user_id = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid
+      and is_active
+  ) or exists (
     select 1 from public.push_outbox_deliveries
     where event_id = v_created_job.id and subscription_id = v_wrong_admin_id
   ) then
-    raise exception 'Feedback-created event was not isolated to the single approved admin device';
+    raise exception 'Feedback-created event included a non-approved admin device or missed an approved admin device';
   end if;
 
   update public.feedbacks set admin_reply = 'Đã tiếp nhận phản ánh'
