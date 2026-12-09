@@ -88,6 +88,33 @@ async function recordDelivery(
   if (error) throw new Error("Could not record recipient delivery under the current event lease");
 }
 
+async function skipPendingDeliveries(
+  supabase: any,
+  job: OutboxJob,
+  reason: string,
+) {
+  let lastDeliveryId = 0;
+  while (true) {
+    const { data, error } = await supabase.from("push_outbox_deliveries")
+      .select("id")
+      .eq("event_id", job.id)
+      .eq("status", "pending")
+      .gt("id", lastDeliveryId)
+      .order("id", { ascending: true })
+      .range(0, DELIVERY_PAGE_SIZE - 1);
+
+    if (error) throw new Error("Could not load pending deliveries to skip");
+    const rows = (data || []) as Array<{ id: number }>;
+    if (rows.length === 0) break;
+
+    lastDeliveryId = rows[rows.length - 1].id;
+    for (const row of rows) {
+      await recordDelivery(supabase, job, row.id, "skipped", reason, false);
+    }
+    if (rows.length < DELIVERY_PAGE_SIZE) break;
+  }
+}
+
 async function getActiveSubscriptions(
   supabase: any, // Supabase query builder's chained filter/range type is inferred at each call site.
   audience: "admin" | "citizen",
@@ -209,12 +236,11 @@ Deno.serve(async (req: Request) => {
         if (!announcement || announcement.is_published !== true) {
           if (!recipientsSnapshotted) await snapshotRecipients(supabase, job, []);
           else {
-            const { data: pendingRows, error: pendingRowsError } = await supabase.from("push_outbox_deliveries")
-              .select("id").eq("event_id", job.id).eq("status", "pending");
-            if (pendingRowsError) throw new Error("Could not load pending deliveries for unpublished notice");
-            for (const row of pendingRows || []) {
-              await recordDelivery(supabase, job, row.id, "skipped", "Announcement unpublished before delivery", false);
-            }
+            await skipPendingDeliveries(
+              supabase,
+              job,
+              "Announcement unpublished before delivery",
+            );
           }
           await completeJob(supabase, job, true);
           processed++;
