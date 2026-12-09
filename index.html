@@ -768,6 +768,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         <button class="btn btn-primary btn-sm" onclick="openAdminModal('tasks')">+ Thêm việc</button>
       </div>
       <div id="adminTaskList"></div>
+      <div class="section-header" id="adminFeedbackSection" style="margin-top:20px;">
+        <h3>Phản ánh & kiến nghị</h3>
+        <span class="card-meta">Chỉ Ban điều hành được xem</span>
+      </div>
+      <div id="adminFeedbackList"></div>
       <div class="admin-footer-ribbon"><div class="footer-digital-mark"><svg class="digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false">
               <g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/>
@@ -881,9 +886,10 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       const card = (i) => `<div class="card"><span class="badge">${esc(i.category)}</span><div class="card-title">${esc(i.title)}</div><div class="card-meta">${new Date(i.created_at).toLocaleDateString('vi-VN')}</div><div class="card-body">${esc(i.content)}</div></div>`;
       document.getElementById('homeNewsList').innerHTML = state.news.slice(0,2).map(card).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
       document.getElementById('allNewsList').innerHTML = state.news.map(card).join('') || '<p class="card-meta">Chưa có thông báo.</p>';
-      document.getElementById('feedbackList').innerHTML = isAdmin()
-        ? (state.feedbacks.map(f => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge warning">${esc(f.type)}</span><span class="badge ${f.status==='Đã xử lý'?'success':''}">${esc(f.status||'Chưa xử lý')}</span></div><div class="card-title">${esc(f.author||'Người dân Ninh Xá')}</div><div class="card-meta">${f.created_at ? new Date(f.created_at).toLocaleDateString('vi-VN') : 'Chưa có ngày gửi'}</div><div class="card-body">${esc(f.content)}</div>${f.admin_reply ? `<div class="notice-box" style="margin-top:8px;">Phản hồi của Ban điều hành: ${esc(f.admin_reply)}</div>`:''}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;"><button class="btn btn-outline btn-sm" onclick="openFeedbackReply('${f.id}')">${f.admin_reply ? 'Sửa phản hồi' : 'Trả lời phản ánh'}</button>${f.status!=='Đã xử lý'? `<button class="btn btn-primary btn-sm" onclick="markFeedbackDone('${f.id}')">Đánh dấu đã xử lý</button>`:''}</div></div>`).join('') || '<p class="card-meta">Chưa có phản ánh nào.</p>')
-        : '<p class="card-meta">Các phản ánh được tiếp nhận và xử lý riêng bởi Ban điều hành. Anh/chị có thể gửi phản ánh mới tại đây.</p>';
+      const feedbackCards = state.feedbacks.map(f => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge warning">${esc(f.type)}</span><span class="badge ${f.status==='Đã xử lý'?'success':''}">${esc(f.status||'Chưa xử lý')}</span></div><div class="card-title">${esc(f.author||'Người dân Ninh Xá')}</div><div class="card-meta">${f.created_at ? new Date(f.created_at).toLocaleDateString('vi-VN') : 'Chưa có ngày gửi'}</div><div class="card-body">${esc(f.content)}</div>${f.admin_reply ? `<div class="notice-box" style="margin-top:8px;">Phản hồi của Ban điều hành: ${esc(f.admin_reply)}</div>`:''}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;"><button class="btn btn-outline btn-sm" onclick="openFeedbackReply('${f.id}')">${f.admin_reply ? 'Sửa phản hồi' : 'Trả lời phản ánh'}</button>${f.status!=='Đã xử lý'? `<button class="btn btn-primary btn-sm" onclick="markFeedbackDone('${f.id}')">Đánh dấu đã xử lý</button>`:''}</div></div>`).join('') || '<p class="card-meta">Chưa có phản ánh nào.</p>';
+      document.getElementById('feedbackList').innerHTML = '<p class="card-meta">Các phản ánh được tiếp nhận và xử lý riêng bởi Ban điều hành. Anh/chị có thể gửi phản ánh mới tại đây.</p>';
+      const adminFeedbackList = document.getElementById('adminFeedbackList');
+      if (adminFeedbackList) adminFeedbackList.innerHTML = isAdmin() ? feedbackCards : '';
       document.getElementById('adminTaskList').innerHTML = state.tasks.map(t => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge">${esc(t.status)}</span><span class="card-meta">Hạn: ${esc(t.deadline)}</span></div><div class="card-title">${esc(t.title)}</div><div class="card-meta">Phụ trách: ${esc(t.assignee)}</div><div style="margin-top:8px;display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="cycleTaskStatus('${t.id}','${esc(t.status)}')">Đổi trạng thái</button><button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">Xóa</button></div></div>`).join('');
       document.getElementById('statTasks').textContent = String(state.tasks.length).padStart(2,'0');
       document.getElementById('statFeedback').textContent = String(state.feedbacks.filter(f=>f.status!=='Đã xử lý').length).padStart(2,'0');
@@ -897,7 +903,13 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       const b = document.querySelector(`.nav-item[data-tab="${t}"]`); if(b) b.classList.add('active');
     }
     function applyNotificationDeepLink() {
-      const tab = new URLSearchParams(window.location.search).get('tab');
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      const section = params.get('section');
+      if (section === 'admin-feedback' && isAdmin()) {
+        document.getElementById('adminFeedbackSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       if (tab === 'news' || tab === 'feedback') switchTab(tab);
     }
     function switchRole(r) {
@@ -1144,6 +1156,7 @@ async function saveNewAdminPassword() {
       if (data && data.session) {
         if (data.session.user && data.session.user.id === ADMIN_UID) {
           state.user = data.session.user;
+          switchRole('admin');
         } else {
           await sb.auth.signOut();
           state.user = null;
