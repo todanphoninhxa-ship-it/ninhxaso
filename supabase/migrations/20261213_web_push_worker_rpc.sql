@@ -4,7 +4,8 @@ begin;
 
 alter table public.push_outbox
   add column if not exists locked_at timestamptz null,
-  add column if not exists next_attempt_at timestamptz not null default now(),\n  add column if not exists dead_lettered_at timestamptz null;
+  add column if not exists next_attempt_at timestamptz not null default now(),
+  add column if not exists dead_lettered_at timestamptz null;
 
 create or replace function public.nx_claim_push_outbox(p_limit integer default 20)
 returns table(id bigint, event_type text, feedback_id uuid, announcement_id uuid)
@@ -64,7 +65,8 @@ begin
           least(3600, (30 * power(2, greatest(attempts - 1, 0)))::integer)
         )
       end,
-      last_error = case when p_success then null else left(coalesce(p_error, 'Delivery failed'), 500) end,\n      dead_lettered_at = case when p_success then null when attempts >= 12 then now() else null end
+      last_error = case when p_success then null else left(coalesce(p_error, 'Delivery failed'), 500) end,
+      dead_lettered_at = case when p_success then null when attempts >= 12 then now() else null end
   where id = p_id and processed_at is null;
 
   if not found then
