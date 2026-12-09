@@ -11,14 +11,14 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 3. `20261212_announcement_push_events.sql`
 4. `20261213_web_push_worker_rpc.sql`
 5. `20261214_push_rate_limits.sql`
-6. `20261210_secure_rls_admin_uid.sql` (review policy names and test anon/admin/other-authenticated access)
-7. `20261216_feedback_resolution_push.sql` (adds the resolved-feedback event).
+6. `20261215000000_secure_rls_admin_uid.sql` (review policy names and test anon/admin/other-authenticated access)
+7. `20261216000000_feedback_resolution_push.sql` (adds the resolved-feedback event).
 8. Deploy and test Edge Functions with secrets in staging.
-9. `20261215_feedback_edge_only.sql` only after `feedback-create` is working; it removes direct anonymous INSERT from `feedbacks`.
+9. `20261217000000_feedback_edge_only.sql` only after `feedback-create` is working; it removes direct anonymous INSERT from `feedbacks`.
 
 These migrations are additive. They create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff.
 
-The migration `20261210_secure_rls_admin_uid.sql` is the dedicated draft intended to remove the public feedback SELECT exposure and restrict admin policies to the approved authenticated UID. Until that migration is reviewed and applied in staging, the existing `feedbacks` public SELECT policy remains a privacy risk. Do not treat the new push tables as fixing the existing feedback privacy policy.
+The migration `20261215000000_secure_rls_admin_uid.sql` is the dedicated draft intended to remove the public feedback SELECT exposure and restrict admin policies to the approved authenticated UID. Until that migration is reviewed and applied in staging, the existing `feedbacks` public SELECT policy remains a privacy risk. Do not treat the new push tables as fixing the existing feedback privacy policy.
 
 ## Edge Functions in this branch
 
@@ -104,7 +104,7 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 - Migration `20261214_push_rate_limits.sql` tạo bảng giới hạn tần suất và RPC chỉ cho `service_role`. Mức dự kiến: 5 phản ánh/10 phút/IP, 6 đăng ký citizen/giờ/IP, 10 đăng ký admin/giờ/IP.
 - Các Edge Function công khai dùng HMAC-SHA256 với secret `NX_RATE_LIMIT_SALT` để lưu hash IP; không lưu IP thô. Cần xác minh Supabase gateway đặt IP thật ở cuối `X-Forwarded-For`; nếu không có IP hợp lệ, function từ chối xử lý.
 - Đã giới hạn payload thực tế ở 16 KiB, kiểm tra object JSON và allow-list hostname của dịch vụ Push để giảm nguy cơ endpoint giả/SSRF.
-- Client nhánh thử nghiệm đã chuyển thao tác gửi phản ánh sang `feedback-create`. Migration `20261215_feedback_edge_only.sql` sẽ gỡ INSERT công khai trực tiếp, nhưng chỉ được chạy sau khi Edge Function và RPC hoạt động tốt ở staging.
+- Client nhánh thử nghiệm đã chuyển thao tác gửi phản ánh sang `feedback-create`. Migration `20261217000000_feedback_edge_only.sql` sẽ gỡ INSERT công khai trực tiếp, nhưng chỉ được chạy sau khi Edge Function và RPC hoạt động tốt ở staging.
 - Push payload của thông báo mới điều hướng đến tab Tin tức; phản ánh mới và phản hồi điều hướng đến tab Phản ánh. Client đã xử lý tham số `?tab=` sau đồng bộ dữ liệu.
 - Chưa tạo secret, chưa chạy migration và chưa deploy Edge Function. Các giới hạn trên chưa được kiểm chứng thực tế.
 
@@ -128,7 +128,7 @@ Không được bỏ các kiểm tra bên trong handler khi deploy. Cần kiểm
 
 ## Thông báo khi phản ánh đã được xử lý
 
-- Migration `20261216_feedback_resolution_push.sql` bổ sung event `feedback_resolved` khi cột `status` chuyển sang đúng giá trị `Đã xử lý`; đồng thời mở rộng `push_outbox_target_chk` để event này bắt buộc gắn `feedback_id` (không gắn `announcement_id`). Nếu chỉ mở rộng danh sách event mà không mở rộng constraint đích, trigger sẽ lỗi khi phản ánh được đánh dấu đã xử lý.
+- Migration `20261216000000_feedback_resolution_push.sql` bổ sung event `feedback_resolved` khi cột `status` chuyển sang đúng giá trị `Đã xử lý`; đồng thời mở rộng `push_outbox_target_chk` để event này bắt buộc gắn `feedback_id` (không gắn `announcement_id`). Nếu chỉ mở rộng danh sách event mà không mở rộng constraint đích, trigger sẽ lỗi khi phản ánh được đánh dấu đã xử lý.
 - Dispatcher gửi thông báo trạng thái đã xử lý tới đúng thiết bị liên kết với phản ánh; nội dung phản ánh không được đưa vào push payload.
 - Event `feedback_replied` vẫn được phát khi nội dung `admin_reply` thay đổi sang nội dung không rỗng.
 - Cả hai sự kiện mở tab Phản ánh của người dân khi chạm thông báo.
