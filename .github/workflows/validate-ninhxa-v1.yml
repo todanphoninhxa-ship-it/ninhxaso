@@ -1,0 +1,46 @@
+name: Validate NINH XA SO V1
+
+on:
+  push:
+    branches:
+      - feature/audit-push-notifications-2026-12-10
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check inline application JavaScript
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          if (scripts.length !== 1) throw new Error(`Expected one inline application script, found ${scripts.length}`);
+          fs.writeFileSync('/tmp/ninhxa-inline.js', scripts[0][1]);
+          NODE
+          node --check /tmp/ninhxa-inline.js
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check supabase/functions/feedback-create/index.ts
+          deno check supabase/functions/push-register-citizen/index.ts
+          deno check supabase/functions/push-register-admin/index.ts
+          deno check supabase/functions/push-unregister-citizen/index.ts
+          deno check supabase/functions/push-unregister-admin/index.ts
+          deno check supabase/functions/push-dispatch/index.ts
