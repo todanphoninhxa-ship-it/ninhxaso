@@ -77,6 +77,7 @@ Deno.serve(async (req: Request) => {
     || host.endsWith(".push.services.mozilla.com")
     || host.endsWith(".notify.windows.com");
   if (!allowedPushHost) return json({ error: "Unsupported push service endpoint" }, 400);
+  if (endpoint.port || endpoint.username || endpoint.password) return json({ error: "Invalid push service URL" }, 400);
   if (endpoint.protocol !== "https:" || endpoint.hostname.length > 253 ||
       sub.endpoint.length > 2048 || sub.keys.p256dh.length < 20 || sub.keys.p256dh.length > 256 ||
       sub.keys.auth.length < 10 || sub.keys.auth.length > 128) {
