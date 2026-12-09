@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NINH XÁ SỐ – Bản xem thử an toàn</title>
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --primary: #0f172a; --accent: #2563eb; --accent-light: #eff6ff;
+      --success: #16a34a; --warning: #d97706; --danger: #dc2626;
+      --bg: #f1f5f9; --card: #ffffff; --text: #1e293b; --muted: #64748b; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    header { background: var(--primary); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo-badge { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+    .brand-text h1 { font-size: 16px; font-weight: 700; line-height: 1.2; }
+    .brand-text span { font-size: 11px; color: #94a3b8; }
+    .mode-switch { display: flex; background: rgba(255,255,255,0.12); border-radius: 20px; padding: 3px; }
+    .mode-btn { border: none; background: transparent; color: #cbd5e1; padding: 5px 10px; border-radius: 16px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .mode-btn.active { background: #fff; color: var(--primary); }
+    .sync-bar { background: #dcfce7; color: #166534; font-size: 11.5px; font-weight: 600; text-align: center; padding: 5px 10px; border-bottom: 1px solid #bbf7d0; }
+    .sync-bar.offline { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .container { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+    .banner { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+    .banner h2 { font-size: 15px; margin-bottom: 4px; }
+    .banner p { font-size: 12px; opacity: 0.9; }
+    .grid-menu { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .menu-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; text-align: left; }
+    .menu-icon { font-size: 22px; line-height: 1; }
+    .menu-info h3 { font-size: 13.5px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+    .menu-info p { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; }
+    .section-header h3 { font-size: 15px; font-weight: 700; color: var(--primary); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; background: var(--accent-light); color: var(--accent); }
+    .badge.success { background: #dcfce7; color: var(--success); }
+    .badge.warning { background: #fef3c7; color: var(--warning); }
+    .card-title { font-size: 14.5px; font-weight: 700; margin: 6px 0 4px; }
+    .card-meta { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
+    .card-body { font-size: 13px; line-height: 1.45; color: #334155; white-space: pre-line; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .stat-box span { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .stat-box strong { font-size: 20px; color: var(--accent); }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+    .form-control { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; background: #fff; }
+    textarea.form-control { min-height: 80px; resize: vertical; }
+    .btn { border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-block { width: 100%; justify-content: center; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: flex; z-index: 50; height: 62px; }
+    .nav-item { flex: 1; border: none; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; }
+    .nav-item.active { color: var(--accent); }
+    .nav-item span.icon { font-size: 18px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto; padding: 16px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .close-btn { border: none; background: none; font-size: 18px; cursor: pointer; color: var(--muted); }
+    .notice-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; margin-bottom: 10px; }
+  
+    /* NINH XÁ SỐ – giao diện đã được duyệt */
+    :root { --primary:#123568; --accent:#2875D5; --accent-light:#EAF2FC; --bg:#F3F6FA; --border:#E2E8F0; --bronze:#C49A55; }
+    body { background:var(--bg); }
+    header { background:linear-gradient(115deg,#123568 0%,#19477F 100%); padding:13px 16px; box-shadow:0 3px 14px rgba(18,53,104,.18); }
+    .logo-badge { width:42px; height:42px; border-radius:13px; background:linear-gradient(145deg,#2875D5,#1B559D); border:1px solid rgba(255,255,255,.2); box-shadow:0 3px 9px rgba(0,0,0,.16); }
+    .brand-text h1 { font-size:17px; letter-spacing:.2px; }
+    .brand-text span { color:#D8E5F5; }
+    .mode-switch { background:rgba(255,255,255,.14); }
+    .mode-btn { padding:7px 11px; }
+    .mode-btn.active { color:var(--primary); box-shadow:0 1px 4px rgba(0,0,0,.12); }
+    .container { padding:16px 14px 22px; }
+    .hero-panel { overflow:hidden; background:#fff; border:1px solid #DCE5F0; border-radius:18px; margin-bottom:16px; box-shadow:0 7px 22px rgba(24,55,94,.09); }
+    .hero-image { min-height:178px; position:relative; display:flex; align-items:flex-end; padding:16px; color:#fff; background:linear-gradient(135deg,#173B6B 0%,#4D79A8 58%,#C49A55 100%); }
+    .hero-image::after { content:""; position:absolute; inset:0; background:linear-gradient(0deg,rgba(8,28,55,.72),rgba(8,28,55,.04) 78%); }
+    .hero-image-label { position:relative; z-index:1; font-size:12px; opacity:.92; }
+    .hero-copy { padding:15px 16px 16px; }
+    .hero-copy h2 { color:var(--primary); font-size:18px; line-height:1.3; margin-bottom:6px; }
+    .hero-copy p { color:#53657B; font-size:12.5px; line-height:1.5; }
+    .values-line { border-top:1px solid #E8EDF4; margin-top:12px; padding-top:11px; display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+    .values-line span { color:#23466F; font-size:10.5px; line-height:1.35; font-weight:800; letter-spacing:.25px; }
+    .values-line span::before { content:"◆"; color:var(--bronze); font-size:8px; margin-right:5px; vertical-align:1px; }
+    .grid-menu { gap:11px; margin-bottom:18px; }
+    .menu-card { min-height:78px; padding:13px 11px; align-items:center; border:1px solid #E1E8F1; border-radius:15px; box-shadow:0 3px 10px rgba(30,58,90,.045); transition:transform .16s ease,box-shadow .16s ease; }
+    .menu-card:active { transform:scale(.985); }
+    .menu-icon { width:40px; height:40px; flex:0 0 40px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:#EDF4FD; font-size:21px; }
+    .menu-info h3 { color:#193D68; font-size:13px; line-height:1.3; }
+    .menu-info p { font-size:10.8px; line-height:1.35; }
+    .section-header { margin:18px 2px 10px; }
+    .section-header h3 { color:var(--primary); font-size:15px; }
+    .card,.stat-box { border-color:#E1E8F1; border-radius:15px; box-shadow:0 3px 12px rgba(30,58,90,.045); }
+    .stat-box { padding:13px; }
+    .stat-box strong { color:var(--accent); }
+    .bottom-nav { height:68px; padding-bottom:env(safe-area-inset-bottom); border-top:1px solid #E4EAF2; box-shadow:0 -4px 16px rgba(18,53,104,.07); }
+    .nav-item { gap:4px; font-size:10.5px; }
+    .nav-item.active { color:var(--primary); }
+    .nav-item.active span.icon { transform:translateY(-1px); }
+    .nav-item span.icon { font-size:19px; }
+    .admin-intro { color:#fff; border-radius:17px; padding:16px; background:linear-gradient(125deg,#123568,#2875D5); box-shadow:0 6px 18px rgba(18,53,104,.17); margin-bottom:15px; }
+    .admin-intro h2 { font-size:17px; margin-bottom:6px; }
+    .admin-intro p { font-size:10.5px; line-height:1.45; color:#E2EDFA; font-weight:700; }
+    .admin-intro .admin-email { margin-top:8px; font-size:11px; font-weight:500; color:#fff; }
+    @media (min-width:560px) { .hero-image { min-height:230px; } .menu-card { min-height:84px; } }
+
+  
+    /* Rebuild visual hierarchy to match the approved two-screen reference */
+    .container{max-width:520px;padding:12px 12px 24px}
+    header{min-height:68px;padding:10px 13px;background:linear-gradient(120deg,#063B91,#0877D9)}
+    .logo-badge{width:48px;height:48px;border-radius:50%;border:2px solid #F4C85A;background:#0A3F94;color:#FFD86D;font-size:19px}
+    .brand-text h1{font-size:18px;color:#fff;font-weight:850}.brand-text span{color:#E6F2FF;font-size:11px}
+    .mode-switch{padding:3px;border:1px solid rgba(255,255,255,.25)}.mode-btn{font-size:10.5px;padding:6px 8px}.mode-btn.active{background:#F8D36B;color:#083B83}
+    .hero-panel{overflow:visible;background:transparent;border:0;border-radius:0;margin-bottom:14px;box-shadow:none}
+    .hero-slogan{position:relative;z-index:2;margin:0 10px -8px;padding:12px 8px 16px;text-align:center;border:2px solid #F4C85A;border-radius:24px;background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);box-shadow:0 5px 13px rgba(0,49,125,.2)}
+    .hero-slogan p{color:#FFE27A;font-size:clamp(11px,3.1vw,15px);line-height:1.4;font-weight:900;letter-spacing:.1px}
+    .hero-slogan span{display:inline-block;margin-top:7px;padding:5px 17px;border-radius:30px;color:#123568;background:linear-gradient(90deg,#F8D46D,#FFE9A5,#F8D46D);font-size:10px;font-weight:900}
+    .hero-image{min-height:190px;border-radius:0;padding:0;background:linear-gradient(180deg,#80C7F8,#D8EDFF 50%,#C49A55);position:relative;overflow:hidden}
+    .hero-image::before{content:"";position:absolute;left:8%;right:8%;bottom:16%;height:38%;border-top:5px solid rgba(255,255,255,.7);background:linear-gradient(#F4E6C9,#B97842);clip-path:polygon(0 28%,12% 16%,22% 18%,30% 0,70% 0,78% 18%,88% 16%,100% 28%,96% 100%,4% 100%);opacity:.55}
+    .hero-image::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,44,102,.22),transparent 55%)}
+    .hero-image-label{display:none}
+    .welcome-card{display:flex;align-items:center;gap:11px;margin:0 10px;padding:13px;border:1px solid #C9DDF8;border-radius:0 0 18px 18px;background:#fff;box-shadow:0 4px 12px rgba(31,87,158,.12)}
+    .welcome-symbol{flex:0 0 46px;width:46px;height:46px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#1685F5,#0754B8);border-radius:14px;font-size:25px}
+    .welcome-card h2{color:#0B3D8B;font-size:14px;margin-bottom:3px}.welcome-card p{color:#315987;font-size:11px;line-height:1.4}
+    #citizenArea>#tab-home>.grid-menu{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+    #citizenArea .menu-card{min-width:0;min-height:132px;padding:10px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;border:1px solid #D5E4FA;border-radius:19px;background:linear-gradient(#fff,#F7FAFF);box-shadow:0 4px 10px rgba(31,83,150,.1)}
+    #citizenArea .menu-icon{width:53px;height:53px;flex:0 0 53px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#39A6FF,#0873D8);font-size:26px}
+    #citizenArea .menu-card:nth-child(2) .menu-icon{background:linear-gradient(145deg,#FFC04C,#F07816)}
+    #citizenArea .menu-card:nth-child(3) .menu-icon{background:linear-gradient(145deg,#45D98B,#13A85B)}
+    #citizenArea .menu-card:nth-child(4) .menu-icon{background:linear-gradient(145deg,#B97BFA,#7843D8)}
+    #citizenArea .menu-card:nth-child(5) .menu-icon{background:linear-gradient(145deg,#37DDE1,#05A7B8)}
+    #citizenArea .menu-card:nth-child(6) .menu-icon{background:linear-gradient(145deg,#47B7FF,#1674D5)}
+    #citizenArea .menu-info{width:100%}#citizenArea .menu-info h3{color:#0C3474;font-size:11.5px;line-height:1.25;margin-bottom:3px}
+    #citizenArea .menu-info p{color:#315987;font-size:9.5px;line-height:1.25}
+    .admin-hero{position:relative;overflow:hidden;padding:25px 12px 22px;margin:0 -12px 0;text-align:center;color:#fff;background:linear-gradient(145deg,#06347F,#0758B8 72%,#087DDA);border-radius:0 0 29px 29px}
+    .admin-hero-kicker{color:#D9EAFE;font-size:9px;font-weight:800;letter-spacing:1.2px;margin-bottom:8px}
+    .admin-hero h2{font-size:23px;line-height:1.25;font-weight:900;letter-spacing:.3px;color:#fff}.admin-hero p{margin-top:5px;color:#E8F3FF;font-size:12px}
+    .admin-profile-card{display:flex;align-items:center;gap:12px;margin:-1px 0 13px;padding:13px;border:2px solid #F0D17A;border-radius:18px;background:linear-gradient(105deg,#FFF7D9,#fff 70%);box-shadow:0 4px 12px rgba(29,74,138,.1)}
+    .admin-profile-icon{flex:0 0 52px;width:52px;height:52px;display:grid;place-items:center;border-radius:15px;background:#FFE8A6;color:#0755B2;font-size:28px}
+    .admin-profile-copy h3{color:#0B3B83;font-size:14px;font-weight:900}.admin-profile-copy p{color:#294B79;font-size:10.5px;font-style:italic;margin:3px 0 7px}
+    .admin-status{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:4px 10px;color:#fff;background:#16A34A;font-size:10px;font-weight:800}.admin-status-dot{width:7px;height:7px;border-radius:50%;background:#fff}
+    #adminArea .stats-grid{gap:7px;margin:0 0 12px}#adminArea .stat-box{padding:9px 10px;border-radius:12px;background:#fff}
+    .admin-feature-bar{display:flex;align-items:center;gap:9px;padding:11px 13px;margin:12px 0 10px;border-radius:13px;color:#fff;background:linear-gradient(100deg,#063783,#087BDB);font-size:13px;font-weight:900}
+    .admin-feature-bar span{font-size:19px;color:#FFE17A}
+    #adminArea .admin-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:13px}
+    #adminArea .menu-card{min-width:0;min-height:76px;padding:9px 8px;display:flex;flex-direction:row;align-items:center;gap:8px;border:1px solid #D5E3FA;border-radius:15px;background:linear-gradient(#fff,#F7FAFF);box-shadow:0 3px 8px rgba(31,83,150,.09)}
+    #adminArea .menu-icon{width:41px;height:41px;flex:0 0 41px;display:grid;place-items:center;border-radius:12px;background:#EAF3FF;color:#0872D6;font-size:22px}
+    #adminArea .menu-info{flex:1;min-width:0}#adminArea .menu-info h3{color:#0C3474;font-size:10.8px;line-height:1.25}
+    #adminArea .menu-info p{color:#315987;font-size:9px;line-height:1.25}
+    .admin-footer-ribbon{display:flex;flex-direction:column;align-items:center;gap:2px;padding:13px 10px;margin:8px -4px 14px;border-radius:17px;color:#fff;text-align:center;background:linear-gradient(120deg,#06337C,#075CB5);border-top:3px solid #F0CA65}
+    .admin-footer-ribbon strong{color:#FFE28A;font-family:Georgia,serif;font-size:21px;font-style:italic}.admin-footer-ribbon span{font-family:Georgia,serif;font-size:12px;font-style:italic}
+    .bottom-nav{height:66px;background:linear-gradient(110deg,#062E75,#0752A9 55%,#06347E);border-top:2px solid #E5BD58;box-shadow:0 -5px 16px rgba(0,35,91,.18)}
+    .nav-item{color:#EAF3FF;font-size:10px}.nav-item.active{color:#FFE08A}.nav-item span.icon{font-size:20px}
+    @media(max-width:360px){#citizenArea>#tab-home>.grid-menu{gap:6px}#citizenArea .menu-card{min-height:120px;padding:8px 3px}#citizenArea .menu-icon{width:47px;height:47px;flex-basis:47px;font-size:23px}#adminArea .menu-card{padding:7px 5px;gap:5px}#adminArea .menu-icon{width:35px;height:35px;flex-basis:35px;font-size:19px}}
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo-badge">NX</div>
+      <div class="brand-text">
+        <h1>Ninh Xá Số</h1>
+        <span>Tổ dân phố Ninh Xá • P. Bắc An Phụ</span>
+      </div>
+    </div>
+    <div class="mode-switch">
+      <button id="btnModeCitizen" class="mode-btn active" onclick="switchRole('citizen')">Người dân</button>
+      <button id="btnModeAdmin" class="mode-btn" onclick="requestAdminAccess()">Quản lý</button>
+    </div>
+  </header>
+  <div id="syncBar" class="sync-bar offline">🧪 BẢN XEM THỬ • DỮ LIỆU MINH HỌA • KHÔNG KẾT NỐI MÁY CHỦ THẬT</div>
+
+  <main class="container">
+    <div id="citizenArea">
+      <section id="tab-home" class="tab-page active">
+        <section class="hero-panel" aria-label="Giới thiệu NINH XÁ SỐ">
+          <div class="hero-slogan">
+            <p>DÂN CHỦ TRONG ĐIỀU HÀNH<br>SỐ HÓA TRONG QUẢN LÝ<br>MINH BẠCH TRONG THU CHI<br>NHÂN DÂN ĐƯỢC THỤ HƯỞNG</p>
+            <span>TỔ DÂN PHỐ NINH XÁ</span>
+          </div>
+          <div class="hero-image" role="img" aria-label="Ảnh Đình Ninh Xá đã được duyệt sẽ được tích hợp ở bước tiếp theo">
+            <span class="hero-image-label" style="display:block;position:absolute;z-index:2;left:12px;bottom:10px;color:#fff;font-weight:800;text-shadow:0 1px 4px #123568">ẢNH ĐÌNH NINH XÁ ĐÃ DUYỆT – CHỜ TÍCH HỢP</span>
+          </div>
+          <div class="welcome-card">
+            <div class="welcome-symbol" aria-hidden="true">🤝</div>
+            <div><h2>Xin kính chào bà con nhân dân!</h2><p>Kết nối thông tin – Chung tay xây dựng Tổ dân phố văn minh.</p></div>
+          </div>
+        </section>
+        <div class="grid-menu">
+          <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon">📢</div><div class="menu-info"><h3>Thông báo</h3><p>Tin tức & Lịch họp</p></div></button>
+          <button class="menu-card" onclick="openFeedbackModal()"><div class="menu-icon">💬</div><div class="menu-info"><h3>Gửi phản ánh</h3><p>Báo cáo sự cố, hạ tầng</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('finance')"><div class="menu-icon">💰</div><div class="menu-info"><h3>Công khai thu chi</h3><p>Phí VS & Quỹ vận động</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('events')"><div class="menu-icon">📅</div><div class="menu-info"><h3>Lịch hoạt động</h3><p>Sự kiện & Đình Ninh Xá</p></div></button>
+          <button class="menu-card" onclick="openFeedbackModal('Góp ý cộng đồng')"><div class="menu-icon">💡</div><div class="menu-info"><h3>Góp ý cộng đồng</h3><p>Hiến kế xây dựng TDP</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('contacts')"><div class="menu-icon">📞</div><div class="menu-info"><h3>Liên hệ BĐH</h3><p>SĐT Tổ trưởng, An ninh</p></div></button>
+        </div>
+        <div class="section-header">
+          <h3>Thông báo mới nhất</h3>
+          <button class="btn btn-outline btn-sm" onclick="switchTab('news')">Xem tất cả</button>
+        </div>
+        <div id="homeNewsList"></div>
+      </section>
+      <section id="tab-news" class="tab-page">
+        <div class="section-header"><h3>Bảng tin Tổ dân phố</h3></div>
+        <div id="allNewsList"></div>
+      </section>
+
+      <section id="tab-feedback" class="tab-page">
+        <div class="section-header">
+          <h3>Phản ánh & Kiến nghị</h3>
+          <button class="btn btn-primary btn-sm" onclick="openFeedbackModal()">+ Gửi mới</button>
+        </div>
+        <div id="feedbackList"></div>
+      </section>
+
+      <section id="tab-profile" class="tab-page">
+        <div class="section-header"><h3>Thông tin hiển thị cơ bản</h3></div>
+        <div class="card">
+          <div class="notice-box"><strong>Bảo vệ dữ liệu cá nhân:</strong> Ứng dụng Ninh Xá Số V1 không yêu cầu và không lưu trữ Số CCCD hay hồ sơ hộ gia đình.</div>
+          <div class="form-group"><label>Tên hiển thị tự nguyện</label><input type="text" id="citizenName" class="form-control" placeholder="Ví dụ: Công dân Xóm 11" /></div>
+          <div class="form-group"><label>Khu vực / Xóm sinh sống</label>
+            <select id="citizenXom" class="form-control">
+              <option value="">-- Chọn khu vực --</option>
+              <option>Xóm 11</option><option>Xóm 12</option><option>Xóm 13</option><option>Xóm 14</option>
+              <option>Xóm 15</option><option>Xóm 16</option><option>Xóm 17</option><option>Xóm Tân Lập</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-block" onclick="saveCitizenPref()">Lưu tùy chọn hiển thị</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="adminArea" style="display:none;">
+      <div class="admin-hero">
+        <div class="admin-hero-kicker">NINH XÁ SỐ • QUẢN TRỊ CỘNG ĐỒNG</div>
+        <h2>▥ BẢNG ĐIỀU HÀNH</h2>
+        <p>Công cụ quản lý và điều hành Tổ dân phố</p>
+      </div>
+      <div class="admin-profile-card">
+        <div class="admin-profile-icon">👥</div>
+        <div class="admin-profile-copy">
+          <h3>TỔ DÂN PHỐ NINH XÁ</h3>
+          <p>Dân chủ trong điều hành – Số hóa trong quản lý</p>
+          <div class="admin-status"><span class="admin-status-dot"></span><span id="adminEmailLabel">Khu vực quản trị</span></div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box"><span>📋 Nhiệm vụ</span><strong id="statTasks">0</strong></div>
+        <div class="stat-box"><span>💬 Phản ánh chờ</span><strong id="statFeedback">0</strong></div>
+        <div class="stat-box"><span>📄 Thông báo</span><strong id="statNews">0</strong></div>
+        <div class="stat-box"><span>🛡️ Kết nối</span><strong style="font-size:13px;color:#16a34a;">Trực tuyến</strong></div>
+      </div>
+      <div class="section-header"><h3>Nghiệp vụ Tổ dân phố</h3></div>
+      <div class="grid-menu">
+        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon">📢</div><div class="menu-info"><h3>Đăng Thông báo</h3><p>Cập nhật bảng tin TDP</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('tasks')"><div class="menu-icon">📋</div><div class="menu-info"><h3>Điều hành việc</h3><p>Giao việc & theo dõi</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon">💵</div><div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Số tổng hợp theo xóm</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('pccc')"><div class="menu-icon">🧯</div><div class="menu-info"><h3>PCCC & An toàn</h3><p>Tuyên truyền an toàn</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('comms')"><div class="menu-icon">📣</div><div class="menu-info"><h3>Soạn tin Loa / Zalo</h3><p>Tạo mẫu & Copy nhanh</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon">📅</div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật thông tin chung</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon">👨‍👩‍👧‍👦</div><div class="menu-info"><h3>Dữ liệu Dân cư</h3><p>Phân hệ V2 độc lập</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon">⚙️</div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Xuất JSON / Thoát Admin</p></div></button>
+      </div>
+      <div class="section-header">
+        <h3>Công việc đang theo dõi</h3>
+        <button class="btn btn-primary btn-sm" onclick="openAdminModal('tasks')">+ Thêm việc</button>
+      </div>
+      <div id="adminTaskList"></div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-tab="home" onclick="switchTab('home')"><span class="icon">🏠</span>Trang chủ</button>
+    <button class="nav-item" data-tab="news" onclick="switchTab('news')"><span class="icon">📰</span>Tin tức</button>
+    <button class="nav-item" data-tab="feedback" onclick="switchTab('feedback')"><span class="icon">💬</span>Phản ánh</button>
+    <button class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="icon">👤</span>Cá nhân</button>
+  </nav>
+
+  <div id="appModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header"><h3 id="modalTitle">Chi tiết</h3><button class="close-btn" onclick="closeModal()">✕</button></div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <script>\n
+    // BẢN DEMO CÔ LẬP: không nạp Supabase, không đăng nhập thật,
+    // không đọc/ghi dữ liệu máy chủ hoặc dữ liệu trình duyệt thật.
+    const demoNews = [
+      {title:'Thông báo mẫu của Tổ dân phố',body:'Đây là nội dung minh họa để kiểm tra cách hiển thị thông báo.'},
+      {title:'Lịch sinh hoạt cộng đồng',body:'Thông tin mẫu – thời gian và địa điểm sẽ được cập nhật khi có thông báo chính thức.'}
+    ];
+    function switchTab(t){
+      document.querySelectorAll('.tab-page,.nav-item').forEach(e=>e.classList.remove('active'));
+      const page=document.getElementById('tab-'+t); if(page) page.classList.add('active');
+      const nav=document.querySelector('.nav-item[data-tab="'+t+'"]'); if(nav) nav.classList.add('active');
+    }
+    function switchRole(r){
+      const admin=r==='admin';
+      document.getElementById('citizenArea').style.display=admin?'none':'block';
+      document.getElementById('adminArea').style.display=admin?'block':'none';
+      document.getElementById('bottomNav').style.display=admin?'none':'flex';
+      document.getElementById('btnModeCitizen').classList.toggle('active',!admin);
+      document.getElementById('btnModeAdmin').classList.toggle('active',admin);
+      if(admin) document.getElementById('adminEmailLabel').textContent='CHẾ ĐỘ XEM THỬ';
+    }
+    function requestAdminAccess(){switchRole('admin');}
+    function openModal(title,body){document.getElementById('modalTitle').textContent=title;document.getElementById('modalBody').innerHTML=body;document.getElementById('appModal').classList.add('open');}
+    function closeModal(){document.getElementById('appModal').classList.remove('open');}
+    function openDetailModal(type){
+      const data={finance:['Công khai thu chi','Số liệu thu chi minh họa. Đây không phải số liệu chính thức.'],events:['Lịch hoạt động','Lịch hoạt động minh họa của Tổ dân phố.'],contacts:['Liên hệ Ban điều hành','Thông tin liên hệ sẽ được cập nhật khi có dữ liệu chính thức.']};
+      const d=data[type]||['Thông tin','Nội dung minh họa'];openModal(d[0],'<div class="notice-box">BẢN DEMO – không phải dữ liệu chính thức</div><p class="card-body">'+d[1]+'</p>');
+    }
+    function openFeedbackModal(type='Phản ánh sự cố'){
+      openModal('Gửi phản ánh / góp ý – bản demo','<div class="notice-box">Bản xem thử không gửi phản ánh đi đâu và không lưu dữ liệu.</div><div class="form-group"><label>Loại nội dung</label><select id="demoType" class="form-control"><option>Phản ánh sự cố</option><option>Góp ý cộng đồng</option></select></div><div class="form-group"><label>Nội dung</label><textarea id="demoFeedback" class="form-control" placeholder="Nhập thử nội dung..."></textarea></div><button class="btn btn-primary btn-block" onclick="demoSubmit()">Thử nút gửi</button>');
+      if(type==='Góp ý cộng đồng' && document.getElementById('demoType')) document.getElementById('demoType').value=type;
+    }
+    function demoSubmit(){alert('Đây là bản xem thử. Nội dung chưa được gửi hoặc lưu.');closeModal();}
+    function openAdminModal(type){
+      const titles={news:'Đăng thông báo',tasks:'Điều hành công việc',finance:'Thu phí vệ sinh & quỹ',pccc:'PCCC & an toàn',comms:'Soạn tin Loa / Zalo',events:'Sửa lịch & danh bạ',v2notice:'Dữ liệu dân cư V2',backup:'Sao lưu & đăng xuất'};
+      const desc={news:'Khu vực soạn thông báo (minh họa).',tasks:'Khu vực giao việc và theo dõi nhiệm vụ (minh họa).',finance:'Khu vực tổng hợp thu phí và quỹ (minh họa).',pccc:'Khu vực tuyên truyền PCCC và an toàn (minh họa).',comms:'Khu vực soạn nội dung loa truyền thanh / Zalo (minh họa).',events:'Khu vực cập nhật lịch và danh bạ (minh họa).',v2notice:'Phân hệ dữ liệu dân cư V2 độc lập, không nằm trong V1.',backup:'Chức năng sao lưu thật đã được vô hiệu hóa trong bản demo.'};
+      openModal(titles[type]||'Chức năng', '<div class="notice-box">CHẾ ĐỘ DEMO – thao tác không làm thay đổi dữ liệu thật.</div><p class="card-body">'+(desc[type]||'Nội dung minh họa.')+'</p>');
+    }
+    function saveCitizenPref(){alert('Bản demo không lưu thông tin cá nhân.');}
+    function renderDemo(){
+      document.getElementById('homeNewsList').innerHTML=demoNews.slice(0,1).map(n=>'<div class="card"><span class="badge">Thông báo mẫu</span><div class="card-title">'+n.title+'</div><div class="card-meta">Nội dung minh họa</div><div class="card-body">'+n.body+'</div></div>').join('');
+      document.getElementById('allNewsList').innerHTML=demoNews.map(n=>'<div class="card"><span class="badge">Thông báo mẫu</span><div class="card-title">'+n.title+'</div><div class="card-body">'+n.body+'</div></div>').join('');
+      document.getElementById('feedbackList').innerHTML='<div class="card"><p class="card-body">Chưa có phản ánh trong dữ liệu minh họa.</p></div>';
+      document.getElementById('adminTaskList').innerHTML='<div class="card"><p class="card-body">Danh sách công việc minh họa sẽ hiển thị tại đây.</p></div>';
+      document.getElementById('statTasks').textContent='02';document.getElementById('statFeedback').textContent='01';document.getElementById('statNews').textContent='02';
+    }
+    window.addEventListener('DOMContentLoaded',renderDemo);
+\n  </script>\n</body>
+</html>
