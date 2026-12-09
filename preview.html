@@ -258,6 +258,45 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 #adminArea .section-header,#adminArea #adminTaskList{display:none!important}
 @media(max-width:380px){.hero-image{height:190px;min-height:190px}.welcome-card{padding:10px 11px;gap:8px}.welcome-leaf{font-size:34px}.qr-fab{width:54px;height:54px}}
 
+
+/* Bộ chọn Người dân / Quản lý – điều khiển xem thử luôn hiển thị */
+.preview-rolebar{position:sticky;top:70px;z-index:45;display:flex;align-items:center;justify-content:center;gap:12px;padding:9px 12px;background:#fff;border-bottom:1px solid #DCE5F0;box-shadow:0 2px 8px rgba(18,53,104,.07)}
+.preview-rolebar-label{font-size:9px;letter-spacing:.8px;font-weight:900;color:#6B7E96;white-space:nowrap}
+.preview-role-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:#EAF0F8;border:1px solid #D8E2EF;width:min(100%,330px)}
+.preview-role-btn{min-height:37px;display:flex;align-items:center;justify-content:center;gap:7px;padding:7px 12px;border:0;border-radius:999px;background:transparent;color:#36516F;font-size:13px;font-weight:800;cursor:pointer;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
+.preview-role-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.preview-role-btn.is-active{background:#123568;color:#FFE08A;box-shadow:0 2px 7px rgba(18,53,104,.2)}
+.preview-role-btn:focus-visible{outline:3px solid #C49A55;outline-offset:2px}
+#adminArea{padding-top:0}
+#citizenArea,#adminArea{animation:roleFade .16s ease}
+@keyframes roleFade{from{opacity:.78}to{opacity:1}}
+@media(max-width:420px){.preview-rolebar{top:68px;gap:7px;padding:8px 9px}.preview-rolebar-label{font-size:8px;letter-spacing:.45px}.preview-role-switch{width:min(100%,280px)}.preview-role-btn{font-size:12px;padding:7px 8px}}
+@media(max-width:340px){.preview-rolebar{flex-wrap:wrap;gap:5px}.preview-rolebar-label{width:100%;text-align:center}}
+/* Căn chỉnh tổng thể theo ảnh mẫu đã duyệt */
+:root{--primary:#123568;--accent:#2875D5;--bronze:#C49A55}
+body{background:#F3F6FA;color:#24364B}
+header{min-height:68px}
+.container{max-width:520px;padding:12px 12px 24px}
+.hero-panel{margin:0 0 13px}
+.hero-slogan{margin-left:9px;margin-right:9px}
+.hero-image{height:205px;min-height:205px}
+.temple-art{width:100%;height:100%;display:block;object-fit:cover}
+.welcome-card{min-height:76px;margin:0 9px;padding:11px 13px;border:1px solid #D9E5F2;border-radius:0 0 17px 17px;box-shadow:0 4px 12px rgba(31,87,158,.1)}
+#citizenArea>#tab-home>.grid-menu{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+#citizenArea .menu-card{min-height:126px;padding:9px 5px;gap:6px;border-radius:16px}
+#citizenArea .menu-icon{width:49px;height:49px;flex-basis:49px}
+#citizenArea .menu-info h3{font-size:11px}
+#citizenArea .menu-info p{font-size:9.5px}
+.admin-hero{margin-left:-12px;margin-right:-12px;margin-top:0;padding-top:24px}
+.admin-profile-card{margin:12px 0 10px}
+.admin-feature-bar{margin:12px 0 10px}
+#adminArea .admin-menu-grid{gap:9px}
+#adminArea .menu-card{min-height:78px;padding:9px 8px}
+#adminArea .menu-info h3{font-size:10.8px}
+#adminArea .menu-info p{font-size:9px}
+.admin-footer-ribbon{margin-bottom:16px}
+@media(max-width:360px){.hero-image{height:185px;min-height:185px}#citizenArea .menu-card{min-height:116px}}
+
 </style>
 </head>
 <body>
@@ -275,6 +314,19 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     </div>
     <button class="header-action" id="headerAction" onclick="toggleDemoRole()" aria-label="Chuyển sang giao diện Quản lý" title="Chuyển giao diện xem thử"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" /></svg><span class="header-count">3</span></button>
   </header>
+  <div class="preview-rolebar" role="group" aria-label="Chuyển đổi giao diện">
+    <span class="preview-rolebar-label">CHỌN GIAO DIỆN</span>
+    <div class="preview-role-switch">
+      <button type="button" id="previewCitizenBtn" class="preview-role-btn is-active" aria-pressed="true" onclick="switchRole('citizen')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a4.5 4.5 0 0 0-4.5-4.5h-3A4.5 4.5 0 0 0 4 18.5V20M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7-5.5a3 3 0 0 1 0 5.8M18 14a4.2 4.2 0 0 1 2 3.6V20"/></svg>
+        Người dân
+      </button>
+      <button type="button" id="previewAdminBtn" class="preview-role-btn" aria-pressed="false" onclick="switchRole('admin')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+        Quản lý
+      </button>
+    </div>
+  </div>
   <div id="syncBar" class="sync-bar offline">🧪 BẢN XEM THỬ • DỮ LIỆU MINH HỌA • KHÔNG KẾT NỐI MÁY CHỦ THẬT</div>
 
   <main class="container">
@@ -449,6 +501,10 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       document.getElementById('bottomNav').style.display='flex';
       document.getElementById('btnModeCitizen').classList.toggle('active',!admin);
       document.getElementById('btnModeAdmin').classList.toggle('active',admin);
+      const citizenSwitch=document.getElementById('previewCitizenBtn');
+      const adminSwitch=document.getElementById('previewAdminBtn');
+      if(citizenSwitch){citizenSwitch.classList.toggle('is-active',!admin);citizenSwitch.setAttribute('aria-pressed',String(!admin));}
+      if(adminSwitch){adminSwitch.classList.toggle('is-active',admin);adminSwitch.setAttribute('aria-pressed',String(admin));}
       document.getElementById('brandSubtitle').textContent=admin?'Khu vực quản lý':'Ứng dụng Tổ dân phố Ninh Xá';
       const action=document.getElementById('headerAction');
       if(action){
