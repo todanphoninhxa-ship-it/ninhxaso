@@ -51,6 +51,9 @@ const deliveryLedger = read("20261219000000_outbox_delivery_ledger.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
 const runtimeAudit = fs.readFileSync("supabase/diagnostics/20261219_outbox_runtime_audit.sql", "utf8");
 const dispatcher = fs.readFileSync("supabase/functions/push-dispatch/index.ts", "utf8");
+const citizenRegister = fs.readFileSync("supabase/functions/push-register-citizen/index.ts", "utf8");
+const citizenUnregister = fs.readFileSync("supabase/functions/push-unregister-citizen/index.ts", "utf8");
+const feedbackCreate = fs.readFileSync("supabase/functions/feedback-create/index.ts", "utf8");
 
 function requireText(source, pattern, label) {
   if (!pattern.test(source)) throw new Error(`SQL static check failed: ${label}`);
@@ -113,6 +116,16 @@ requireText(deliveryLedger, /on conflict \(event_id, subscription_id\) do nothin
 requireText(deliveryLedger, /Cannot complete before recipient snapshot is recorded/i, "event completion requires a recipient snapshot");
 requireText(deliveryLedger, /Cannot complete while recipient deliveries remain pending/i, "event completion cannot abandon pending recipients");
 requireText(deliveryLedger, /p_lease_token uuid[\s\S]*?p_delivery_id bigint/i, "delivery ledger updates require an event lease");
+requireText(citizenRegister, /req\.headers\.get\("origin"\) !== allowedOrigin/i, "citizen registration enforces the exact app origin");
+requireText(citizenRegister, /VAPID_PUBLIC_KEY/i, "citizen registration requires the configured VAPID public key");
+requireText(citizenRegister, /crypto\.subtle\.digest\("SHA-256"/i, "citizen device token is hashed before storage");
+requireText(citizenRegister, /device_token_hash:\s*tokenHash/i, "only the device token hash is stored");
+requireText(citizenRegister, /allowedPushHost/i, "citizen registration restricts push endpoint providers");
+requireText(citizenUnregister, /device_token_hash", hash/i, "citizen unsubscribe is bound to the hashed device token");
+requireText(feedbackCreate, /nx_create_feedback_with_push_link/i, "feedback creation uses the atomic database RPC");
+requireText(feedbackCreate, /crypto\.subtle\.digest\("SHA-256"/i, "feedback endpoint hashes the device token before lookup");
+forbidText(citizenRegister + citizenUnregister + feedbackCreate, /console\.(log|info|warn|error)\([^\n]*(token|endpoint|private)/i, "device tokens and push secrets are never logged");
+
 requireText(dispatcher, /nx_snapshot_push_recipients/i, "dispatcher persists the recipient snapshot");
 requireText(dispatcher, /push_outbox_deliveries/i, "dispatcher consults the per-recipient delivery ledger");
 requireText(dispatcher, /const DELIVERY_PAGE_SIZE = 500/i, "recipient deliveries are processed in bounded pages");
