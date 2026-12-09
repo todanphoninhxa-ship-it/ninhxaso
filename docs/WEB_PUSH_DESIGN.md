@@ -163,3 +163,11 @@ Mã SQL/Edge Function mới chỉ được commit trên nhánh feature. Chưa c�
 - Đã bổ sung tài liệu `docs/WEB_PUSH_DEPLOYMENT_CHECKLIST.md`.
 
 Những phần chưa xong: tích hợp nút bật/tắt trong client, gọi `feedback-create` thay cho insert trực tiếp, giới hạn tốc độ endpoint công khai, kiểm tra tương thích runtime của `web-push`, và kiểm thử staging/iOS. Không được coi đây là bản sẵn sàng production.
+
+
+## 15. Các gia cố bổ sung
+
+- Đăng ký citizen/admin kiểm tra subscription endpoint đã tồn tại; không cho ghi đè subscription thuộc vai trò khác hoặc thay đổi nếu cặp khóa subscription không trùng. Điều này giảm nguy cơ chiếm quyền đăng ký khi endpoint bị lộ.
+- Migration worker có `dead_lettered_at`; sự kiện quá 12 lần thử sẽ dừng tự động claim, tránh lặp vô hạn. Cần quy trình quản trị xem xét dead-letter trước khi thử lại thủ công.
+- Dispatcher đã có nhánh xử lý `announcement_published`, gửi thông báo chung đến các subscription citizen đang hoạt động; không đưa nội dung phản ánh vào payload.
+- Đây vẫn là rà soát mã tĩnh. Chưa có kiểm thử runtime, SQL engine hoặc môi trường staging.
