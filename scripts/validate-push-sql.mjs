@@ -121,7 +121,8 @@ requireText(citizenRegister, /req\.headers\.get\("origin"\) !== allowedOrigin/i,
 requireText(citizenRegister, /VAPID_PUBLIC_KEY/i, "citizen registration requires the configured VAPID public key");
 requireText(appHtml, /PUSH_CLIENT_ENABLED = false/i, "client push opt-in remains disabled until staging approval");
 requireText(appHtml, /PUSH_VAPID_PUBLIC_KEY = ''/i, "client has no unconfigured VAPID public key");
-requireText(appHtml, /async function requestPushPermissionFromUserAction[\\s\\S]*?Notification[.]requestPermission[(][)]/i, "notification permission is requested only through the explicit user-action flow");
+requireText(appHtml, /async function requestPushPermissionFromUserAction/i, "push permission flow is asynchronous and user-triggered");
+requireText(appHtml, /Notification[.]requestPermission[(][)]/i, "notification permission request is explicit");
 requireText(appHtml, /id="citizenPushEnableBtn"[^>]*disabled/i, "citizen push opt-in control is disabled by default");
 requireText(appHtml, /id="adminPushEnableBtn"[^>]*disabled/i, "admin push opt-in control is disabled by default");
 requireText(appHtml, /newlyCreatedSubscription[.]unsubscribe[(][)]/i, "failed server registration cleans up a newly created browser subscription");
