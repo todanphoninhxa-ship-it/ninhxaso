@@ -896,6 +896,10 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       document.getElementById('tab-'+t).classList.add('active');
       const b = document.querySelector(`.nav-item[data-tab="${t}"]`); if(b) b.classList.add('active');
     }
+    function applyNotificationDeepLink() {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab === 'news' || tab === 'feedback') switchTab(tab);
+    }
     function switchRole(r) {
       const isA = r==='admin' && isAdmin();
       document.getElementById('citizenArea').style.display = isA?'none':'block';
@@ -1150,7 +1154,8 @@ async function saveNewAdminPassword() {
     console.error('Lỗi khởi tạo Supabase:', e);
   }
 
-  syncAllData();
+  await syncAllData();
+  applyNotificationDeepLink();
 });
   </script>
 </body>
