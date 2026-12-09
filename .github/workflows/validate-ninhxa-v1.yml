@@ -50,6 +50,9 @@ jobs:
       - name: Static checks for Web Push SQL migrations
         run: node scripts/validate-push-sql.mjs
 
+      - name: Fail-closed Web Push client checks
+        run: node scripts/validate-push-client.mjs
+
       - name: Execute Web Push migrations against PostgreSQL
         env:
           PGHOST: 127.0.0.1
