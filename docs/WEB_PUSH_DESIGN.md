@@ -80,17 +80,18 @@ Trước khi chạy migration, phải dùng truy vấn chỉ đọc tại:
 
 1. Chụp backup và xác nhận schema/policy hiện tại.
 2. Chạy preflight chỉ đọc; lưu kết quả làm bằng chứng trước thay đổi.
-3. Áp dụng lần lượt migration 1–7; sau mỗi migration xác minh schema, constraint, trigger và quyền.
-4. Test anon, admin UID đúng, authenticated UID khác, JWT giả/thiếu và forged device token.
-5. Xác minh anon không thể SELECT feedback hoặc bất kỳ bảng push nào; người dùng khác không thể thao tác dữ liệu quản trị.
-6. Test feedback-create thành công/thất bại, rate limit, IP header, liên kết đúng thiết bị và rollback nguyên tử.
-7. Test announcement publish/unpublish/republish; feedback reply/resolved và chuyển trạng thái lặp.
-8. Test worker chạy đồng thời: worker cũ không được complete sau khi lease bị thay; worker đang chạy được gia hạn; crash ở lần thử 12 phải thành dead-letter sau khi lease hết hạn; requeue phải yêu cầu lý do và tạo recovery log có lỗi cũ.
-9. Test delivery ledger: snapshot không đổi khi retry; worker cũ không thể ghi trạng thái ledger sau khi mất lease; thiết bị đã delivered không bị gửi lại khi thiết bị khác lỗi; 404/410 thành expired; unsubscribe thành skipped; worker chết giữa provider accept và ledger update được ghi nhận là tình huống at-least-once có thể trùng.
-10. Test recipient count trên 500 và kiểm tra snapshot giới hạn 10.000 thiết bị.
-9. Test iPhone đã cài Home Screen app: xin quyền sau thao tác người dùng, nhận foreground/background, chạm mở đúng màn hình, unsubscribe.
-10. Chỉ sau khi feedback-create đã kiểm thử end-to-end mới áp dụng migration 8 để gỡ INSERT công khai trực tiếp.
-11. Kiểm tra log không chứa token, endpoint, private key, nội dung phản ánh hoặc IP thô.
+3. Áp dụng migration 1–7; sau mỗi migration xác minh schema, constraint, trigger và quyền.
+4. Deploy các Edge Function cần cho đăng ký/hủy và `feedback-create`; chưa deploy hoặc gọi `push-dispatch` ở bước này.
+5. Test anon, admin UID đúng, authenticated UID khác, JWT giả/thiếu và forged device token.
+6. Test `feedback-create`: thành công/thất bại, rate limit, IP header, liên kết đúng thiết bị và rollback nguyên tử.
+7. Chỉ sau khi `feedback-create` đạt end-to-end mới áp dụng migration 8 (`feedback_edge_only`) để gỡ INSERT công khai trực tiếp. Kiểm tra lại anon không thể SELECT/INSERT trực tiếp phản ánh.
+8. Áp dụng migration 9 và 10 (lease/recovery, delivery ledger); xác minh RPC, RLS, grants và migration history.
+9. Deploy bản `push-dispatch` mới; chỉ gọi thủ công bằng secret staging sau khi xác nhận cả hai migration trên đã thành công.
+10. Test worker chạy đồng thời: worker cũ không được complete hoặc ghi ledger sau khi lease bị thay; worker đang chạy được gia hạn; crash ở lần thử 12 phải thành dead-letter sau khi lease hết hạn; requeue phải yêu cầu lý do và tạo recovery log có lỗi cũ.
+11. Test delivery ledger: snapshot không đổi khi retry; thiết bị đã delivered không bị gửi lại khi thiết bị khác lỗi; 404/410 thành expired; unsubscribe thành skipped; worker chết giữa provider accept và ledger update được ghi nhận là tình huống at-least-once có thể trùng. Test số lượng recipient trên 500 và giới hạn snapshot 10.000 thiết bị.
+12. Test announcement publish/unpublish/republish; feedback reply/resolved; không có recipient; lỗi tạm thời; retry/backoff; dead-letter và requeue.
+13. Chỉ sau khi hoàn thiện nút bật/tắt Push ở client mới kiểm thử iPhone Home Screen: xin quyền sau thao tác người dùng, nhận khi foreground/background, chạm mở đúng màn hình và unsubscribe.
+14. Kiểm tra log không chứa token, endpoint, private key, nội dung phản ánh hoặc IP thô.
 
 ## 7. Secrets và vận hành chưa cấu hình
 
@@ -101,7 +102,8 @@ Chưa có key pair hoặc secret nào được tạo/cấu hình trong Supabase.
 ## 8. Trạng thái được xác minh
 
 - Mã nguồn nằm trên feature branch, không phải production.
-- JavaScript, static SQL text checks và type-check 6 Edge Functions đã qua CI ở các commit trước; migration lease/recovery mới và dispatcher cập nhật phải qua CI lại trước khi xem là đạt.
+- JavaScript, static SQL checks và Deno type-check cho 6 Edge Functions đã qua GitHub Actions ở commit `9c91035bd66d8ce94003fe9d76215f5ae70d0eb3`.
+- CI chỉ xác nhận cú pháp JavaScript/TypeScript và các kiểm tra văn bản SQL; không thực thi PostgreSQL, không xác minh RLS runtime và không gửi Web Push thật.
 - Kiểm tra tĩnh không phải SQL parser, không thực thi migration và không chứng minh RLS runtime.
 - Chưa có Supabase staging access/runtime test, chưa chạy migration, chưa deploy function, chưa tạo secrets, chưa cấu hình scheduler, chưa kiểm thử iPhone.
 - Chưa merge hoặc deploy production.
