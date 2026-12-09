@@ -69,6 +69,50 @@
     .modal-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
     .close-btn { border: none; background: none; font-size: 18px; cursor: pointer; color: var(--muted); }
     .notice-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; margin-bottom: 10px; }
+  
+    /* NINH XÁ SỐ – giao diện đã được duyệt */
+    :root { --primary:#123568; --accent:#2875D5; --accent-light:#EAF2FC; --bg:#F3F6FA; --border:#E2E8F0; --bronze:#C49A55; }
+    body { background:var(--bg); }
+    header { background:linear-gradient(115deg,#123568 0%,#19477F 100%); padding:13px 16px; box-shadow:0 3px 14px rgba(18,53,104,.18); }
+    .logo-badge { width:42px; height:42px; border-radius:13px; background:linear-gradient(145deg,#2875D5,#1B559D); border:1px solid rgba(255,255,255,.2); box-shadow:0 3px 9px rgba(0,0,0,.16); }
+    .brand-text h1 { font-size:17px; letter-spacing:.2px; }
+    .brand-text span { color:#D8E5F5; }
+    .mode-switch { background:rgba(255,255,255,.14); }
+    .mode-btn { padding:7px 11px; }
+    .mode-btn.active { color:var(--primary); box-shadow:0 1px 4px rgba(0,0,0,.12); }
+    .container { padding:16px 14px 22px; }
+    .hero-panel { overflow:hidden; background:#fff; border:1px solid #DCE5F0; border-radius:18px; margin-bottom:16px; box-shadow:0 7px 22px rgba(24,55,94,.09); }
+    .hero-image { min-height:178px; position:relative; display:flex; align-items:flex-end; padding:16px; color:#fff; background:linear-gradient(135deg,#173B6B 0%,#4D79A8 58%,#C49A55 100%); }
+    .hero-image::after { content:""; position:absolute; inset:0; background:linear-gradient(0deg,rgba(8,28,55,.72),rgba(8,28,55,.04) 78%); }
+    .hero-image-label { position:relative; z-index:1; font-size:12px; opacity:.92; }
+    .hero-copy { padding:15px 16px 16px; }
+    .hero-copy h2 { color:var(--primary); font-size:18px; line-height:1.3; margin-bottom:6px; }
+    .hero-copy p { color:#53657B; font-size:12.5px; line-height:1.5; }
+    .values-line { border-top:1px solid #E8EDF4; margin-top:12px; padding-top:11px; display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+    .values-line span { color:#23466F; font-size:10.5px; line-height:1.35; font-weight:800; letter-spacing:.25px; }
+    .values-line span::before { content:"◆"; color:var(--bronze); font-size:8px; margin-right:5px; vertical-align:1px; }
+    .grid-menu { gap:11px; margin-bottom:18px; }
+    .menu-card { min-height:78px; padding:13px 11px; align-items:center; border:1px solid #E1E8F1; border-radius:15px; box-shadow:0 3px 10px rgba(30,58,90,.045); transition:transform .16s ease,box-shadow .16s ease; }
+    .menu-card:active { transform:scale(.985); }
+    .menu-icon { width:40px; height:40px; flex:0 0 40px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:#EDF4FD; font-size:21px; }
+    .menu-info h3 { color:#193D68; font-size:13px; line-height:1.3; }
+    .menu-info p { font-size:10.8px; line-height:1.35; }
+    .section-header { margin:18px 2px 10px; }
+    .section-header h3 { color:var(--primary); font-size:15px; }
+    .card,.stat-box { border-color:#E1E8F1; border-radius:15px; box-shadow:0 3px 12px rgba(30,58,90,.045); }
+    .stat-box { padding:13px; }
+    .stat-box strong { color:var(--accent); }
+    .bottom-nav { height:68px; padding-bottom:env(safe-area-inset-bottom); border-top:1px solid #E4EAF2; box-shadow:0 -4px 16px rgba(18,53,104,.07); }
+    .nav-item { gap:4px; font-size:10.5px; }
+    .nav-item.active { color:var(--primary); }
+    .nav-item.active span.icon { transform:translateY(-1px); }
+    .nav-item span.icon { font-size:19px; }
+    .admin-intro { color:#fff; border-radius:17px; padding:16px; background:linear-gradient(125deg,#123568,#2875D5); box-shadow:0 6px 18px rgba(18,53,104,.17); margin-bottom:15px; }
+    .admin-intro h2 { font-size:17px; margin-bottom:6px; }
+    .admin-intro p { font-size:10.5px; line-height:1.45; color:#E2EDFA; font-weight:700; }
+    .admin-intro .admin-email { margin-top:8px; font-size:11px; font-weight:500; color:#fff; }
+    @media (min-width:560px) { .hero-image { min-height:230px; } .menu-card { min-height:84px; } }
+
   </style>
 </head>
 <body>
@@ -90,10 +134,21 @@
   <main class="container">
     <div id="citizenArea">
       <section id="tab-home" class="tab-page active">
-        <div class="banner">
-          <h2>NINH XÁ SỐ – Kết nối cộng đồng</h2>
-          <p>Cổng thông tin điều hành, công khai minh bạch và tiếp nhận ý kiến nhân dân TDP Ninh Xá.</p>
-        </div>
+        <section class="hero-panel" aria-label="Giới thiệu NINH XÁ SỐ">
+          <div class="hero-image" role="img" aria-label="Vị trí ảnh Đình Ninh Xá đã được anh duyệt; sẽ bổ sung đúng tệp ảnh gốc trước khi phát hành">
+            <span class="hero-image-label">ĐÌNH NINH XÁ • NÉT ĐẸP VĂN HÓA QUÊ HƯƠNG</span>
+          </div>
+          <div class="hero-copy">
+            <h2>NINH XÁ SỐ – Kết nối cộng đồng</h2>
+            <p>Cổng thông tin điều hành, công khai minh bạch và tiếp nhận ý kiến nhân dân Tổ dân phố Ninh Xá.</p>
+            <div class="values-line" aria-label="Thông điệp hoạt động">
+              <span>DÂN CHỦ TRONG ĐIỀU HÀNH</span>
+              <span>SỐ HÓA TRONG QUẢN LÝ</span>
+              <span>MINH BẠCH TRONG THU CHI</span>
+              <span>NHÂN DÂN ĐƯỢC THỤ HƯỞNG</span>
+            </div>
+          </div>
+        </section>
         <div class="grid-menu">
           <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon">📢</div><div class="menu-info"><h3>Thông báo</h3><p>Tin tức & Lịch họp</p></div></button>
           <button class="menu-card" onclick="openFeedbackModal()"><div class="menu-icon">💬</div><div class="menu-info"><h3>Gửi phản ánh</h3><p>Báo cáo sự cố, hạ tầng</p></div></button>
@@ -139,9 +194,10 @@
     </div>
 
     <div id="adminArea" style="display:none;">
-      <div class="banner" style="background: linear-gradient(135deg, #0f172a, #334155);">
+      <div class="admin-intro">
         <h2>Chế độ Điều hành Tổ dân phố</h2>
-        <p id="adminEmailLabel">Đã xác thực máy chủ Supabase</p>
+        <p>DÂN CHỦ TRONG ĐIỀU HÀNH • SỐ HÓA TRONG QUẢN LÝ • MINH BẠCH TRONG THU CHI • NHÂN DÂN ĐƯỢC THỤ HƯỞNG</p>
+        <div class="admin-email" id="adminEmailLabel">Đã xác thực máy chủ Supabase</div>
       </div>
       <div class="stats-grid">
         <div class="stat-box"><span>📋 Nhiệm vụ</span><strong id="statTasks">0</strong></div>
