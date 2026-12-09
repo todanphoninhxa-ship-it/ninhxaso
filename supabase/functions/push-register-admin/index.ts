@@ -24,7 +24,8 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !anonKey || !serviceKey) return json({ error: "Server configuration is incomplete" }, 500);
+  const expectedPublicKey = Deno.env.get("VAPID_PUBLIC_KEY");
+  if (!url || !anonKey || !serviceKey || !expectedPublicKey) return json({ error: "Server configuration is incomplete" }, 500);
 
   const authClient = createClient(url, anonKey, {
     global: { headers: { Authorization: authorization } },
@@ -33,8 +34,13 @@ Deno.serve(async (req: Request) => {
   const { data: authData, error: authError } = await authClient.auth.getUser();
   if (authError || authData.user?.id !== ADMIN_UID) return json({ error: "Admin access required" }, 403);
 
-  let body: { subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } } };
+  let body: { applicationServerKey?: string; subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } } };
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+  const suppliedApplicationKey = typeof body.applicationServerKey === "string"
+    ? body.applicationServerKey.replace(/=+$/g, "") : "";
+  if (!suppliedApplicationKey || suppliedApplicationKey !== expectedPublicKey.replace(/=+$/g, "")) {
+    return json({ error: "Subscription was not created with this application's VAPID public key" }, 400);
+  }
   const sub = body.subscription;
   if (!sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) return json({ error: "Invalid subscription" }, 400);
   let endpoint: URL;
