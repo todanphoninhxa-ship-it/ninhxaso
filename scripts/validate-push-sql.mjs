@@ -59,9 +59,9 @@ const privateTables = [
   ["push_rate_limits", rate],
 ];
 for (const [table, sql] of privateTables) {
-  requireText(sql, new RegExp(`alter table public\.${table} enable row level security`, "i"), `${table}: RLS enabled`);
-  requireText(sql, new RegExp(`revoke all on public\.${table} from anon, authenticated`, "i"), `${table}: revoke client table access`);
-  requireText(sql, new RegExp(`grant all on public\.${table} to service_role`, "i"), `${table}: service role access`);
+  requireText(sql, new RegExp(`alter table public\\.${table} enable row level security`, "i"), `${table}: RLS enabled`);
+  requireText(sql, new RegExp(`revoke all on public\\.${table} from anon, authenticated`, "i"), `${table}: revoke client table access`);
+  requireText(sql, new RegExp(`grant all on public\\.${table} to service_role`, "i"), `${table}: service role access`);
 }
 
 // Validate each privileged RPC independently.
