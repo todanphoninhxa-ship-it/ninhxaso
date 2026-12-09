@@ -30,8 +30,12 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if new.is_published is true
-     and (tg_op = 'INSERT' or old.is_published is distinct from true) then
+  if tg_op = 'INSERT' then
+    if new.is_published is true then
+      insert into public.push_outbox(event_type, announcement_id)
+      values ('announcement_published', new.id);
+    end if;
+  elsif new.is_published is true and old.is_published is distinct from true then
     insert into public.push_outbox(event_type, announcement_id)
     values ('announcement_published', new.id);
   end if;
