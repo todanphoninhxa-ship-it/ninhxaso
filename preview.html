@@ -160,6 +160,11 @@
     .admin-footer-ribbon{display:flex;flex-direction:column;align-items:center;gap:2px;padding:13px 10px;margin:8px -4px 14px;border-radius:17px;color:#fff;text-align:center;background:linear-gradient(120deg,#06337C,#075CB5);border-top:3px solid #F0CA65}
     .admin-footer-ribbon strong{color:#FFE28A;font-family:Georgia,serif;font-size:21px;font-style:italic}.admin-footer-ribbon span{font-family:Georgia,serif;font-size:12px;font-style:italic}
     .bottom-nav{height:66px;background:linear-gradient(110deg,#062E75,#0752A9 55%,#06347E);border-top:2px solid #E5BD58;box-shadow:0 -5px 16px rgba(0,35,91,.18)}
+    .bottom-nav{position:fixed;isolation:isolate;overflow:hidden}
+    .nav-digital-watermark{position:absolute;z-index:0;pointer-events:none;width:260px;height:152px;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.22}
+    .bottom-nav .nav-item{position:relative;z-index:1}
+    .bottom-nav .nav-qr-item{z-index:2}
+
     .nav-item{color:#EAF3FF;font-size:10px}.nav-item.active{color:#FFE08A}.nav-item span.icon{font-size:20px}.nav-item span.icon svg{width:22px;height:22px}
     @media(max-width:360px){#citizenArea>#tab-home>.grid-menu{gap:6px}#citizenArea .menu-card{min-height:120px;padding:8px 3px}#citizenArea .menu-icon{width:47px;height:47px;flex-basis:47px;font-size:23px}#adminArea .menu-card{padding:7px 5px;gap:5px}#adminArea .menu-icon{width:35px;height:35px;flex-basis:35px;font-size:19px}}
 
@@ -739,6 +744,14 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
   </main>
 
   <nav class="bottom-nav" id="bottomNav">
+    <svg class="nav-digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/>
+        <path d="M180 56v98M131 105h98M145 70l70 70M215 70l-70 70M180 39v-17h-36M180 171v17h36M114 105H82V82H55M246 105h32v23h27M134 59l-20-20H88M226 59l20-20h26M134 151l-20 20H88M226 151l20 20h26M55 82h-15M307 128h14"/>
+      </g>
+      <g fill="#FFE39A"><circle cx="40" cy="82" r="3"/><circle cx="321" cy="128" r="3"/><circle cx="70" cy="39" r="2.7"/><circle cx="290" cy="39" r="2.7"/><circle cx="70" cy="171" r="2.7"/><circle cx="290" cy="171" r="2.7"/><circle cx="180" cy="22" r="3"/><circle cx="216" cy="188" r="3"/></g>
+      <g fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".98"><rect x="163" y="78" width="34" height="54" rx="6"/><path d="M173 86h14M174 122h12"/><circle cx="180" cy="105" r="7"/><path d="M180 98v14M173 105h14M163 91h-12v-9h-13M197 91h12v-9h13M163 119h-12v9h-13M197 119h12v9h13"/></g>
+    </svg>
     <button class="nav-item active" data-tab="home" onclick="switchTab('home')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg></span>Trang chủ</button>
     <button class="nav-item" data-tab="news" onclick="switchTab('news')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span>Tin tức</button>
     <button class="nav-item nav-qr-item" type="button" onclick="openQrDemo()" aria-label="Mã QR"><span class="qr-fab"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 14V7a2 2 0 0 1 2-2h7M26 5h7a2 2 0 0 1 2 2v7M35 26v7a2 2 0 0 1-2 2h-7M14 35H7a2 2 0 0 1-2-2v-7" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/><path d="M13 13h6v6h-6zM25 13h3v3h-3zM13 25h3v3h-3zM22 22h5v5h-5zM29 29h2v2h-2zM19 29h2v2h-2zM29 19h2v2h-2z" fill="currentColor"/><path d="M20 5v4m-2-2h4M5 20h4m-2-2v4M35 20h-4m2-2v4M20 35v-4m-2 2h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span></button>
