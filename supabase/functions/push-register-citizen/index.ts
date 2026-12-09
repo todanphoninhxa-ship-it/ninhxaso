@@ -22,8 +22,14 @@ Deno.serve(async (req: Request) => {
   const expectedPublicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   if (!url || !serviceKey || !expectedPublicKey) return json({ error: "Push registration is not configured" }, 503);
 
-  let body: { subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } } };
+  let body: { applicationServerKey?: string; subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } } };
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+  const suppliedApplicationKey = typeof body.applicationServerKey === "string"
+    ? body.applicationServerKey.replace(/=+$/g, "") : "";
+  const configuredApplicationKey = expectedPublicKey.replace(/=+$/g, "");
+  if (!suppliedApplicationKey || suppliedApplicationKey !== configuredApplicationKey) {
+    return json({ error: "Subscription was not created with this application's VAPID public key" }, 400);
+  }
   const sub = body.subscription;
   if (!sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) return json({ error: "Invalid subscription" }, 400);
 
