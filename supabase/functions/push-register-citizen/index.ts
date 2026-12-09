@@ -51,10 +51,11 @@ Deno.serve(async (req: Request) => {
   const tokenHash = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
 
   const { data: existing, error: lookupError } = await supabase
-    .from("push_subscriptions").select("id, audience").eq("endpoint", sub.endpoint).maybeSingle();
+    .from("push_subscriptions").select("id, audience, p256dh, auth_key").eq("endpoint", sub.endpoint).maybeSingle();
   if (lookupError) return json({ error: "Could not check existing subscription" }, 500);
-  if (existing && existing.audience !== "citizen") {
-    return json({ error: "This browser subscription is already assigned to another role" }, 409);
+  if (existing && (existing.audience !== "citizen" ||
+      existing.p256dh !== sub.keys.p256dh || existing.auth_key !== sub.keys.auth)) {
+    return json({ error: "Subscription already exists with different ownership data" }, 409);
   }
 
   const values = {
