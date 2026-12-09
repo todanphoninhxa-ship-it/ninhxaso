@@ -42,6 +42,25 @@ The registration endpoints compare the client-supplied PushSubscriptionOptions.a
 - `push-dispatch`: claims outbox jobs and sends announcement, new-feedback, feedback-reply and feedback-resolved notifications.
 
 
+## Client opt-in / opt-out acceptance tests
+
+The client contains the citizen and admin controls and the four Edge Function calls, but the feature flag remains disabled and the VAPID public key remains empty. Do not enable either until all staging checks below pass.
+
+- [ ] Confirm both enable controls are disabled on a clean browser and after reload while `PUSH_CLIENT_ENABLED = false`.
+- [ ] Confirm page load registers only the service worker; it never prompts for notification permission and never creates a PushSubscription.
+- [ ] Confirm permission is requested only after an explicit tap/click on the relevant enable button.
+- [ ] Confirm iPhone/iPad instructions block registration when the app is not launched from its Home Screen installation.
+- [ ] Confirm permission denied, unsupported browser, missing VAPID key, missing Supabase session/client and Edge Function errors fail closed with understandable Vietnamese messages.
+- [ ] Confirm a newly created browser subscription is unsubscribed if server-side registration fails; do not silently leave an orphan subscription.
+- [ ] Confirm citizen registration returns a one-time device token, stores it only in local storage, and sends only the token (never raw token in logs) with feedback creation.
+- [ ] Confirm admin registration and unregistration require the fixed admin UID at the Edge Function; a citizen session must be rejected.
+- [ ] Confirm one browser PushSubscription cannot be silently reassigned between citizen and admin audiences; show the server conflict and preserve the existing registration.
+- [ ] Confirm server-side unregistration succeeds before the browser subscription and local ownership token are cleared.
+- [ ] Confirm feedback submission still works when the citizen has not opted into push.
+- [ ] Confirm the notification payload contains no feedback body, author name, phone number, or other private feedback data.
+- [ ] On iPhone, test successful permission, registration, delivery in foreground/background, notification tap/deep-link routing, unsubscribe and re-subscribe.
+- [ ] Re-run all tests after staging secrets and endpoints are configured; only then review and explicitly approve changing the client feature flag.
+
 ## Outbox lease and recovery controls
 
 The latest draft adds a per-claim random `lease_token`. The claim RPC returns that token; completion and renewal require the same token. A worker that loses its lease cannot complete an event after another worker has reclaimed it. The lease expires after 15 minutes and the dispatcher renews it while processing large recipient lists.
