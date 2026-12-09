@@ -49,6 +49,7 @@ Deno.serve(async (req: Request) => {
       let title = "Ninh Xá Số";
       let body = "Bạn có thông tin mới từ Tổ dân phố Ninh Xá.";
       let tag = `ninhxa-${job.id}`;
+      let targetUrl = "./index.html";
 
       if (job.event_type === "feedback_created") {
         const { data: feedback, error } = await supabase.from("feedbacks")
@@ -63,6 +64,7 @@ Deno.serve(async (req: Request) => {
         recipients = data || [];
         body = "Có phản ánh mới gửi tới Ban điều hành.";
         tag = `feedback-${job.feedback_id}`;
+        targetUrl = "./index.html?tab=feedback";
       } else if (job.event_type === "feedback_replied") {
         const { data: feedback, error } = await supabase.from("feedbacks")
           .select("id").eq("id", job.feedback_id).maybeSingle();
@@ -81,6 +83,7 @@ Deno.serve(async (req: Request) => {
         }
         body = "Ban điều hành đã phản hồi phản ánh của bạn.";
         tag = `reply-${job.feedback_id}`;
+        targetUrl = "./index.html?tab=feedback";
       } else if (job.event_type === "announcement_published") {
         const { data: announcement, error } = await supabase.from("announcements")
           .select("id, title, is_published").eq("id", job.announcement_id).maybeSingle();
@@ -101,6 +104,7 @@ Deno.serve(async (req: Request) => {
         recipients = data || [];
         body = `Có thông báo mới: ${String(announcement.title || "Thông báo TDP").slice(0, 120)}`;
         tag = `announcement-${job.announcement_id}`;
+        targetUrl = "./index.html?tab=news";
       } else {
         throw new Error("Unknown push event type");
       }
@@ -115,7 +119,7 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      const payload = JSON.stringify({ title, body, url: "./index.html", tag });
+      const payload = JSON.stringify({ title, body, url: targetUrl, tag });
       let delivered = 0;
       const errors: string[] = [];
       for (const sub of recipients) {
