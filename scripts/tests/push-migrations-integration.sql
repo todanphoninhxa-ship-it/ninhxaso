@@ -550,20 +550,25 @@ declare
   v_announcement_job record;
   v_announcement_id uuid;
   v_ids uuid[];
-  v_wrong_admin_id uuid;
   v_unlinked_citizen_id uuid;
   v_linked_citizen_id uuid;
   v_count integer;
 begin
-  insert into public.push_subscriptions(endpoint, p256dh, auth_key, audience, admin_user_id)
-  values (
-    'https://fcm.googleapis.com/fcm/send/non-admin-device',
-    '01234567890123456789012345678901234567890',
-    'abcdefghijklmnop',
-    'admin',
-    '11111111-2222-4333-8444-555555555555'
-  )
-  returning id into v_wrong_admin_id;
+  -- The schema must reject an admin subscription owned by any other UID.
+  begin
+    insert into public.push_subscriptions(endpoint, p256dh, auth_key, audience, admin_user_id)
+    values (
+      'https://fcm.googleapis.com/fcm/send/non-admin-device',
+      '01234567890123456789012345678901234567890',
+      'abcdefghijklmnop',
+      'admin',
+      '11111111-2222-4333-8444-555555555555'
+    );
+    raise exception 'Non-approved admin UID unexpectedly passed the ownership constraint';
+  exception
+    when check_violation then
+      null;
+  end;
 
   insert into public.push_subscriptions(endpoint, p256dh, auth_key, audience, device_token_hash)
   values (
@@ -610,10 +615,12 @@ begin
       and admin_user_id = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid
       and is_active
   ) or exists (
-    select 1 from public.push_outbox_deliveries
-    where event_id = v_created_job.id and subscription_id = v_wrong_admin_id
+    select 1 from public.push_outbox_deliveries d
+    join public.push_subscriptions s on s.id = d.subscription_id
+    where d.event_id = v_created_job.id
+      and (s.audience <> 'admin' or s.admin_user_id <> '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid)
   ) then
-    raise exception 'Feedback-created event included a non-approved admin device or missed an approved admin device';
+    raise exception 'Feedback-created event included a citizen device or missed an approved admin device';
   end if;
 
   update public.feedbacks set admin_reply = 'Đã tiếp nhận phản ánh'
