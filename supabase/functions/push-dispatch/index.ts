@@ -204,7 +204,8 @@ Deno.serve(async (req: Request) => {
       } else if (job.event_type === "announcement_published") {
         const { data: announcement, error } = await supabase.from("announcements")
           .select("id, title, is_published").eq("id", job.announcement_id).maybeSingle();
-        if (error || !announcement || announcement.is_published !== true) {
+        if (error) throw new Error("Announcement record lookup failed");
+        if (!announcement || announcement.is_published !== true) {
           if (!recipientsSnapshotted) await snapshotRecipients(supabase, job, []);
           else {
             const { data: pendingRows, error: pendingRowsError } = await supabase.from("push_outbox_deliveries")
