@@ -548,7 +548,30 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 #adminArea .admin-profile-icon svg{width:43px;height:43px;stroke-width:2.1}
 .qr-fab svg{width:36px;height:36px;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:380px){#adminArea .admin-hero .admin-heading-chart{width:30px;height:30px;flex-basis:30px}}
-</style>
+
+/* Vòng 11: làm rõ biểu trưng số và tăng cỡ biểu tượng, chữ trong màn hình Quản lý */
+#adminArea .admin-hero .digital-watermark{
+  width:285px;height:166px;right:-10px;top:50%;
+  transform:translateY(-50%);opacity:.34;z-index:0;
+}
+#adminArea .admin-feature-bar{font-size:14.5px;min-height:48px;padding:12px 14px}
+#adminArea .admin-feature-bar>span{font-size:22px;flex-basis:27px}
+#adminArea .admin-menu-grid{gap:10px}
+#adminArea .admin-menu-grid .menu-card{min-height:88px;padding:10px 9px;gap:9px}
+#adminArea .admin-menu-grid .menu-icon{width:50px;height:50px;flex-basis:50px;border-radius:15px}
+#adminArea .admin-menu-grid .menu-icon svg{width:74%;height:74%}
+#adminArea .admin-menu-grid .menu-info h3{font-size:12.2px;line-height:1.3}
+#adminArea .admin-menu-grid .menu-info p{font-size:10.2px;line-height:1.32}
+@media(max-width:380px){
+  #adminArea .admin-menu-grid{gap:8px}
+  #adminArea .admin-menu-grid .menu-card{min-height:84px;padding:8px 6px;gap:6px}
+  #adminArea .admin-menu-grid .menu-icon{width:43px;height:43px;flex-basis:43px}
+  #adminArea .admin-menu-grid .menu-info h3{font-size:11.2px}
+  #adminArea .admin-menu-grid .menu-info p{font-size:9.5px}
+  #adminArea .admin-hero .digital-watermark{width:250px;height:146px;right:-24px;opacity:.32}
+}
+
+  </style>
 </head>
 <body>
   <header>
