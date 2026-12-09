@@ -1267,7 +1267,7 @@ async function saveNewAdminPassword() {
         <div class="notice-box">Tính năng thông báo đẩy chưa được bật. Ứng dụng sẽ không tự ý xin quyền hoặc gửi thông báo khi chưa có cấu hình an toàn.</div>
         <div class="card">
           <div class="card-title">Các điều kiện còn thiếu</div>
-          <div class="card-body">• Hoàn tất kiểm thử backend trên Supabase staging.<br>• Cấu hình VAPID public/private key và khóa gọi bộ gửi thông báo.<br>• Bổ sung giới hạn chống spam cho đăng ký thiết bị và gửi phản ánh.<br>• Kiểm thử RLS, nhận thông báo và hủy đăng ký trên iPhone.</div>
+          <div class="card-body">• Xác minh các migration, RLS và Edge Functions trên Supabase staging.<br>• Xác minh địa chỉ IP thật do Supabase gateway chuyển tiếp để bảo vệ giới hạn tần suất.<br>• Cấu hình VAPID public/private key, khóa gọi bộ gửi và lịch chạy worker.<br>• Gửi/nhận thử thông báo thực tế, kiểm tra đăng ký và hủy đăng ký trên iPhone đã thêm ứng dụng vào Màn hình chính.<br>• Chỉ mở khóa sau khi toàn bộ kiểm thử được nghiệm thu.</div>
         </div>
         <p class="card-meta">Khi các điều kiện trên đạt, nút bật/tắt thông báo mới được kích hoạt. Hiện tại chưa có quyền thông báo nào được yêu cầu từ thiết bị.</p>
       `);
