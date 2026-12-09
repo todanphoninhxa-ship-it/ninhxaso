@@ -13,6 +13,7 @@ const migrations = [
   "20261216000000_feedback_resolution_push.sql",
   "20261217000000_feedback_edge_only.sql",
   "20261218000000_outbox_lease_recovery.sql",
+  "20261219000000_outbox_delivery_ledger.sql",
 ];
 
 // Check every migration in the folder for a numeric, unique version.
@@ -46,6 +47,7 @@ const rls = read("20261215000000_secure_rls_admin_uid.sql");
 const resolution = read("20261216000000_feedback_resolution_push.sql");
 const edgeOnly = read("20261217000000_feedback_edge_only.sql");
 const recovery = read("20261218000000_outbox_lease_recovery.sql");
+const deliveryLedger = read("20261219000000_outbox_delivery_ledger.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
 const dispatcher = fs.readFileSync("supabase/functions/push-dispatch/index.ts", "utf8");
 
@@ -63,6 +65,7 @@ const privateTables = [
   ["push_outbox", base],
   ["push_rate_limits", rate],
   ["push_outbox_recovery_log", recovery],
+  ["push_outbox_deliveries", deliveryLedger],
 ];
 for (const [table, sql] of privateTables) {
   requireText(sql, new RegExp(`alter table public\\.${table} enable row level security`, "i"), `${table}: RLS enabled`);
@@ -71,8 +74,8 @@ for (const [table, sql] of privateTables) {
 }
 
 // Validate each privileged RPC independently.
-const rpcSources = [recovery, feedbackRpc, rate, worker];
-for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_renew_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit", "nx_requeue_dead_push_outbox"]) {
+const rpcSources = [recovery, deliveryLedger, feedbackRpc, rate, worker];
+for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_renew_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit", "nx_requeue_dead_push_outbox", "nx_snapshot_push_recipients"]) {
   const marker = `create or replace function public.${fn}`.toLowerCase();
   let functionBody = null;
   for (const sql of rpcSources) {
@@ -87,7 +90,7 @@ for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "
   requireText(functionBody, /security definer[\s\S]*?set search_path = ''/i, `${fn}: hardened definer search path`);
   requireText(functionBody, /auth\.role\(\)[\s\S]{0,100}service_role required/i, `${fn}: service role guard`);
 }
-for (const [name, sql] of [["feedback RPC", feedbackRpc], ["worker RPC", worker], ["rate RPC", rate], ["recovery RPC", recovery]]) {
+for (const [name, sql] of [["feedback RPC", feedbackRpc], ["worker RPC", worker], ["rate RPC", rate], ["recovery RPC", recovery], ["delivery ledger RPC", deliveryLedger]]) {
   requireText(sql, /revoke all on function[\s\S]*?from public, anon, authenticated/i, `${name}: revoke function execution`);
   requireText(sql, /grant execute on function[\s\S]*?to service_role/i, `${name}: grant service role execution`);
 }
@@ -104,6 +107,11 @@ requireText(recovery, /nx_renew_push_outbox/i, "long-running worker can renew it
 requireText(recovery, /dead_lettered_at = now\(\)[\s\S]*?attempts >= 12/i, "expired final attempt becomes dead-lettered");
 requireText(recovery, /push_outbox_recovery_log/i, "manual recovery is audited");
 requireText(recovery, /nx_requeue_dead_push_outbox/i, "dead-letter recovery RPC exists");
+requireText(deliveryLedger, /recipients_snapshotted_at/i, "recipient snapshot is immutable across retries");
+requireText(deliveryLedger, /on conflict \(event_id, subscription_id\) do nothing/i, "recipient snapshot insert is idempotent");
+requireText(dispatcher, /nx_snapshot_push_recipients/i, "dispatcher persists the recipient snapshot");
+requireText(dispatcher, /push_outbox_deliveries/i, "dispatcher consults the per-recipient delivery ledger");
+requireText(dispatcher, /status: "delivered"/i, "successful recipient delivery is recorded");
 requireText(dispatcher, /p_lease_token:\s*job\.lease_token/i, "dispatcher supplies lease token for renewal and completion");
 requireText(dispatcher, /nx_renew_push_outbox/i, "dispatcher renews long-running job leases");
 forbidText(dispatcher, /rpc\("nx_complete_push_outbox",\s*\{\s*p_id:\s*job\.id,\s*p_success/i, "dispatcher cannot complete without lease token");
@@ -117,7 +125,7 @@ requireText(resolution, /feedback_resolved/i, "resolved feedback event");
 requireText(resolution, /new\.status = 'Đã xử lý'/i, "resolved transition");
 requireText(resolution, /push_outbox_target_chk/i, "event target constraint updated");
 requireText(edgeOnly, /drop policy if exists "Dan gui phan anh"/i, "disable direct anonymous feedback insert only in final migration");
-forbidText(base + feedbackRpc + announcement + worker + rate + resolution + recovery, /grant\s+all\s+on\s+public\.[a-z_]+\s+to\s+(anon|authenticated)/i, "client role access to private push tables");
+forbidText(base + feedbackRpc + announcement + worker + rate + resolution + recovery + deliveryLedger, /grant\s+all\s+on\s+public\.[a-z_]+\s+to\s+(anon|authenticated)/i, "client role access to private push tables");
 
 
 requireText(diagnostics, /pg_catalog\.pg_policies/i, "read-only preflight lists every RLS policy");
