@@ -1152,6 +1152,7 @@ async function saveNewAdminPassword() {
     }
     async function requestPushPermissionFromUserAction() {
       if (!pushClientReady()) throw new Error('Thông báo đẩy chưa được mở trên máy chủ thử nghiệm.');
+      if (!sb) throw new Error('Ứng dụng chưa kết nối được máy chủ. Vui lòng thử lại sau.');
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
       if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && !isStandalone) {
         throw new Error('Trên iPhone/iPad, anh/chị cần mở NINH XÁ SỐ từ biểu tượng đã thêm vào Màn hình chính.');
