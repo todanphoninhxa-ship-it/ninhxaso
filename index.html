@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ninh Xá Số - Tổ dân phố Ninh Xá</title>
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#063A91" />
   <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
+  <style><style>
     :root {
       --primary: #0f172a; --accent: #2563eb; --accent-light: #eff6ff;
       --success: #16a34a; --warning: #d97706; --danger: #dc2626;
@@ -69,12 +69,558 @@
     .modal-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
     .close-btn { border: none; background: none; font-size: 18px; cursor: pointer; color: var(--muted); }
     .notice-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; margin-bottom: 10px; }
-  </style>
+  
+    /* NINH XÁ SỐ – giao diện đã được duyệt */
+    :root { --primary:#123568; --accent:#2875D5; --accent-light:#EAF2FC; --bg:#F3F6FA; --border:#E2E8F0; --bronze:#C49A55; }
+    body { background:var(--bg); }
+    header { background:linear-gradient(115deg,#123568 0%,#19477F 100%); padding:13px 16px; box-shadow:0 3px 14px rgba(18,53,104,.18); }
+    .logo-badge { width:42px; height:42px; border-radius:13px; background:linear-gradient(145deg,#2875D5,#1B559D); border:1px solid rgba(255,255,255,.2); box-shadow:0 3px 9px rgba(0,0,0,.16); }
+    .brand-text h1 { font-size:17px; letter-spacing:.2px; }
+    .brand-text span { color:#D8E5F5; }
+    .mode-switch { background:rgba(255,255,255,.14); }
+    .mode-btn { padding:7px 11px; }
+    .mode-btn.active { color:var(--primary); box-shadow:0 1px 4px rgba(0,0,0,.12); }
+    .container { padding:16px 14px 22px; }
+    .hero-panel { overflow:hidden; background:#fff; border:1px solid #DCE5F0; border-radius:18px; margin-bottom:16px; box-shadow:0 7px 22px rgba(24,55,94,.09); }
+    .hero-image { min-height:178px; position:relative; display:flex; align-items:flex-end; padding:16px; color:#fff; background:linear-gradient(135deg,#173B6B 0%,#4D79A8 58%,#C49A55 100%); }
+    .hero-image::after { content:""; position:absolute; inset:0; background:linear-gradient(0deg,rgba(8,28,55,.72),rgba(8,28,55,.04) 78%); }
+    .hero-image-label { position:relative; z-index:1; font-size:12px; opacity:.92; }
+    .hero-copy { padding:15px 16px 16px; }
+    .hero-copy h2 { color:var(--primary); font-size:18px; line-height:1.3; margin-bottom:6px; }
+    .hero-copy p { color:#53657B; font-size:12.5px; line-height:1.5; }
+    .values-line { border-top:1px solid #E8EDF4; margin-top:12px; padding-top:11px; display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+    .values-line span { color:#23466F; font-size:10.5px; line-height:1.35; font-weight:800; letter-spacing:.25px; }
+    .values-line span::before { content:"◆"; color:var(--bronze); font-size:8px; margin-right:5px; vertical-align:1px; }
+    .grid-menu { gap:11px; margin-bottom:18px; }
+    .menu-card { min-height:78px; padding:13px 11px; align-items:center; border:1px solid #E1E8F1; border-radius:15px; box-shadow:0 3px 10px rgba(30,58,90,.045); transition:transform .16s ease,box-shadow .16s ease; }
+    .menu-card:active { transform:scale(.985); }
+    .menu-icon { width:40px; height:40px; flex:0 0 40px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:#EDF4FD; font-size:21px; }
+    .menu-info h3 { color:#193D68; font-size:13px; line-height:1.3; }
+    .menu-info p { font-size:10.8px; line-height:1.35; }
+    .section-header { margin:18px 2px 10px; }
+    .section-header h3 { color:var(--primary); font-size:15px; }
+    .card,.stat-box { border-color:#E1E8F1; border-radius:15px; box-shadow:0 3px 12px rgba(30,58,90,.045); }
+    .stat-box { padding:13px; }
+    .stat-box strong { color:var(--accent); }
+    .bottom-nav { height:68px; padding-bottom:env(safe-area-inset-bottom); border-top:1px solid #E4EAF2; box-shadow:0 -4px 16px rgba(18,53,104,.07); }
+    .nav-item { gap:4px; font-size:10.5px; }
+    .nav-item.active { color:var(--primary); }
+    .nav-item.active span.icon { transform:translateY(-1px); }
+    .nav-item span.icon { font-size:19px; display:grid; place-items:center; }
+    .nav-item span.icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .admin-intro { color:#fff; border-radius:17px; padding:16px; background:linear-gradient(125deg,#123568,#2875D5); box-shadow:0 6px 18px rgba(18,53,104,.17); margin-bottom:15px; }
+    .admin-intro h2 { font-size:17px; margin-bottom:6px; }
+    .admin-intro p { font-size:10.5px; line-height:1.45; color:#E2EDFA; font-weight:700; }
+    .admin-intro .admin-email { margin-top:8px; font-size:11px; font-weight:500; color:#fff; }
+    @media (min-width:560px) { .hero-image { min-height:230px; } .menu-card { min-height:84px; } }
+
+  
+    /* Rebuild visual hierarchy to match the approved two-screen reference */
+    .container{max-width:520px;padding:12px 12px 24px}
+    header{min-height:68px;padding:10px 13px;background:linear-gradient(120deg,#063B91,#0877D9)}
+    .logo-badge{width:48px;height:48px;border-radius:50%;border:2px solid #F4C85A;background:#0A3F94;color:#FFD86D;font-size:19px}
+    .brand-text h1{font-size:18px;color:#fff;font-weight:850}.brand-text span{color:#E6F2FF;font-size:11px}
+    .mode-switch{padding:3px;border:1px solid rgba(255,255,255,.25)}.mode-btn{font-size:10.5px;padding:6px 8px}.mode-btn.active{background:#F8D36B;color:#083B83}
+    .hero-panel{overflow:visible;background:transparent;border:0;border-radius:0;margin-bottom:14px;box-shadow:none}
+    .hero-slogan{position:relative;z-index:2;margin:0 10px -8px;padding:12px 8px 16px;text-align:center;border:2px solid #F4C85A;border-radius:24px;background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);box-shadow:0 5px 13px rgba(0,49,125,.2)}
+    .hero-slogan p{color:#FFE27A;font-size:clamp(11px,3.1vw,15px);line-height:1.4;font-weight:900;letter-spacing:.1px}
+    .hero-slogan span{display:inline-block;margin-top:7px;padding:5px 17px;border-radius:30px;color:#123568;background:linear-gradient(90deg,#F8D46D,#FFE9A5,#F8D46D);font-size:10px;font-weight:900}
+    .hero-image{min-height:190px;border-radius:0;padding:0;background:linear-gradient(180deg,#80C7F8,#D8EDFF 50%,#C49A55);position:relative;overflow:hidden}
+    .hero-image::before{content:"";position:absolute;left:8%;right:8%;bottom:16%;height:38%;border-top:5px solid rgba(255,255,255,.7);background:linear-gradient(#F4E6C9,#B97842);clip-path:polygon(0 28%,12% 16%,22% 18%,30% 0,70% 0,78% 18%,88% 16%,100% 28%,96% 100%,4% 100%);opacity:.55}
+    .hero-image::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,44,102,.22),transparent 55%)}
+    .hero-image-label{display:none}
+    .welcome-card{display:flex;align-items:center;gap:11px;margin:0 10px;padding:13px;border:1px solid #C9DDF8;border-radius:0 0 18px 18px;background:#fff;box-shadow:0 4px 12px rgba(31,87,158,.12)}
+    .welcome-symbol{flex:0 0 46px;width:46px;height:46px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#1685F5,#0754B8);border-radius:14px;font-size:25px}
+    .welcome-card h2{color:#0B3D8B;font-size:14px;margin-bottom:3px}.welcome-card p{color:#315987;font-size:11px;line-height:1.4}
+    #citizenArea>#tab-home>.grid-menu{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+    #citizenArea .menu-card{min-width:0;min-height:132px;padding:10px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;border:1px solid #D5E4FA;border-radius:19px;background:linear-gradient(#fff,#F7FAFF);box-shadow:0 4px 10px rgba(31,83,150,.1)}
+    #citizenArea .menu-icon{width:53px;height:53px;flex:0 0 53px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#39A6FF,#0873D8);font-size:26px}
+    #citizenArea .menu-card:nth-child(2) .menu-icon{background:linear-gradient(145deg,#FFC04C,#F07816)}
+    #citizenArea .menu-card:nth-child(3) .menu-icon{background:linear-gradient(145deg,#45D98B,#13A85B)}
+    #citizenArea .menu-card:nth-child(4) .menu-icon{background:linear-gradient(145deg,#B97BFA,#7843D8)}
+    #citizenArea .menu-card:nth-child(5) .menu-icon{background:linear-gradient(145deg,#37DDE1,#05A7B8)}
+    #citizenArea .menu-card:nth-child(6) .menu-icon{background:linear-gradient(145deg,#47B7FF,#1674D5)}
+    #citizenArea .menu-info{width:100%}#citizenArea .menu-info h3{color:#0C3474;font-size:11.5px;line-height:1.25;margin-bottom:3px}
+    #citizenArea .menu-info p{color:#315987;font-size:9.5px;line-height:1.25}
+    .admin-hero{position:relative;overflow:hidden;padding:25px 12px 22px;margin:0 -12px 0;text-align:center;color:#fff;background:linear-gradient(145deg,#06347F,#0758B8 72%,#087DDA);border-radius:0 0 29px 29px}
+    .admin-hero-kicker{color:#D9EAFE;font-size:9px;font-weight:800;letter-spacing:1.2px;margin-bottom:8px}
+    .admin-hero h2{font-size:23px;line-height:1.25;font-weight:900;letter-spacing:.3px;color:#fff}.admin-hero p{margin-top:5px;color:#E8F3FF;font-size:12px}
+    .admin-profile-card{display:flex;align-items:center;gap:12px;margin:-1px 0 13px;padding:13px;border:2px solid #F0D17A;border-radius:18px;background:linear-gradient(105deg,#FFF7D9,#fff 70%);box-shadow:0 4px 12px rgba(29,74,138,.1)}
+    .admin-profile-icon{flex:0 0 52px;width:52px;height:52px;display:grid;place-items:center;border-radius:15px;background:#FFE8A6;color:#0755B2;font-size:28px}
+    .admin-profile-copy h3{color:#0B3B83;font-size:14px;font-weight:900}.admin-profile-copy p{color:#294B79;font-size:10.5px;font-style:italic;margin:3px 0 7px}
+    .admin-status{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:4px 10px;color:#fff;background:#16A34A;font-size:10px;font-weight:800}.admin-status-dot{width:7px;height:7px;border-radius:50%;background:#fff}
+    #adminArea .stats-grid{gap:7px;margin:0 0 12px}#adminArea .stat-box{padding:9px 10px;border-radius:12px;background:#fff}
+    .admin-feature-bar{display:flex;align-items:center;gap:9px;padding:11px 13px;margin:12px 0 10px;border-radius:13px;color:#fff;background:linear-gradient(100deg,#063783,#087BDB);font-size:13px;font-weight:900}
+    .admin-feature-bar span{font-size:19px;color:#FFE17A}
+    #adminArea .admin-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:13px}
+    #adminArea .menu-card{min-width:0;min-height:76px;padding:9px 8px;display:flex;flex-direction:row;align-items:center;gap:8px;border:1px solid #D5E3FA;border-radius:15px;background:linear-gradient(#fff,#F7FAFF);box-shadow:0 3px 8px rgba(31,83,150,.09)}
+    #adminArea .menu-icon{width:41px;height:41px;flex:0 0 41px;display:grid;place-items:center;border-radius:12px;background:#EAF3FF;color:#0872D6;font-size:22px}
+    #adminArea .menu-info{flex:1;min-width:0}#adminArea .menu-info h3{color:#0C3474;font-size:10.8px;line-height:1.25}
+    #adminArea .menu-info p{color:#315987;font-size:9px;line-height:1.25}
+    .admin-footer-ribbon{display:flex;flex-direction:column;align-items:center;gap:2px;padding:13px 10px;margin:8px -4px 14px;border-radius:17px;color:#fff;text-align:center;background:linear-gradient(120deg,#06337C,#075CB5);border-top:3px solid #F0CA65}
+    .admin-footer-ribbon strong{color:#FFE28A;font-family:Georgia,serif;font-size:21px;font-style:italic}.admin-footer-ribbon span{font-family:Georgia,serif;font-size:12px;font-style:italic}
+    .bottom-nav{height:66px;background:linear-gradient(110deg,#062E75,#0752A9 55%,#06347E);border-top:2px solid #E5BD58;box-shadow:0 -5px 16px rgba(0,35,91,.18)}
+    .bottom-nav{position:fixed;isolation:isolate;overflow:hidden}
+    .nav-digital-watermark{position:absolute;z-index:0;pointer-events:none;width:260px;height:152px;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.22}
+    .bottom-nav .nav-item{position:relative;z-index:1}
+    .bottom-nav .nav-qr-item{z-index:2}
+
+    .nav-item{color:#EAF3FF;font-size:10px}.nav-item.active{color:#FFE08A}.nav-item span.icon{font-size:20px}.nav-item span.icon svg{width:22px;height:22px}
+    @media(max-width:360px){#citizenArea>#tab-home>.grid-menu{gap:6px}#citizenArea .menu-card{min-height:120px;padding:8px 3px}#citizenArea .menu-icon{width:47px;height:47px;flex-basis:47px;font-size:23px}#adminArea .menu-card{padding:7px 5px;gap:5px}#adminArea .menu-icon{width:35px;height:35px;flex-basis:35px;font-size:19px}}
+
+  
+/* Hiệu chỉnh vòng 2: biểu tượng vector đồng bộ và thẻ khẩu hiệu thuôn đáy */
+.menu-icon svg,.welcome-symbol svg,.admin-profile-icon svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#citizenArea .menu-icon{border:1px solid rgba(255,255,255,.32);box-shadow:inset 0 1px 2px rgba(255,255,255,.24),0 2px 5px rgba(9,54,119,.12)}
+#adminArea .menu-icon{border:1px solid #D8E7FB}
+.welcome-symbol svg,.admin-profile-icon svg{width:62%;height:62%;stroke:currentColor}
+.hero-slogan{clip-path:polygon(0 0,100% 0,96% 83%,50% 100%,4% 83%);border:0;border-radius:0;padding:14px 12px 22px;margin:0 8px -7px;background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);position:relative;filter:drop-shadow(0 5px 5px rgba(0,49,125,.2))}
+.hero-slogan:before{content:"";position:absolute;inset:0;clip-path:polygon(0 0,100% 0,96% 83%,50% 100%,4% 83%);background:linear-gradient(110deg,#F4C85A,#FFE7A0,#D9A83E);z-index:-2}
+.hero-slogan:after{content:"";position:absolute;inset:2px 2px 3px;clip-path:polygon(0 0,100% 0,96% 82%,50% 100%,4% 82%);background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);z-index:-1}
+.hero-slogan p,.hero-slogan span{position:relative;z-index:1}
+.hero-slogan span{margin-top:6px}
+@media(max-width:360px){.hero-slogan{margin-left:5px;margin-right:5px;padding-left:8px;padding-right:8px}}
+
+  
+/* Chỉnh theo đúng mockup hai màn hình đã duyệt – vòng 3 */
+header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);min-height:70px;padding:10px 15px}
+.logo-badge{width:54px;height:54px;border-radius:50%;background:transparent;border:0;box-shadow:none;padding:0}
+.logo-badge svg{width:100%;height:100%;display:block}
+.brand{gap:10px}.brand-text h1{font-size:19px;color:#FFE17A;font-weight:900;letter-spacing:.3px}
+.brand-text span{font-size:11.5px;color:#fff;font-weight:600}
+.header-action{position:relative;width:42px;height:42px;display:grid;place-items:center;border:0;background:transparent;color:#fff;cursor:pointer}
+.header-action svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.header-count{position:absolute;right:-1px;top:-2px;min-width:19px;height:19px;padding:0 4px;border-radius:12px;background:#F32626;color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;border:1.5px solid #fff}
+.hero-slogan{clip-path:polygon(0 0,100% 0,98% 62%,91% 82%,79% 94%,50% 100%,21% 94%,9% 82%,2% 62%);border:0;border-radius:0;padding:14px 14px 22px;margin:0 9px -7px;background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);position:relative;filter:drop-shadow(0 5px 5px rgba(0,49,125,.22))}
+.hero-slogan:before{content:"";position:absolute;inset:0;clip-path:polygon(0 0,100% 0,98% 62%,91% 82%,79% 94%,50% 100%,21% 94%,9% 82%,2% 62%);background:linear-gradient(110deg,#F4C85A,#FFE7A0,#D9A83E);z-index:-2}
+.hero-slogan:after{content:"";position:absolute;inset:2px 2px 3px;clip-path:polygon(0 0,100% 0,98% 62%,91% 82%,79% 94%,50% 100%,21% 94%,9% 82%,2% 62%);background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);z-index:-1}
+.hero-slogan p{font-size:clamp(11px,3vw,14px);line-height:1.42}
+.hero-slogan span{padding:5px 18px;font-size:10.5px;box-shadow:0 2px 5px rgba(0,0,0,.1)}
+.hero-image{min-height:190px;background:linear-gradient(180deg,#75C1F4 0%,#D9EEFF 58%,#C8E1F6 100%);position:relative;overflow:hidden}
+.hero-image:before{display:none!important}
+.hero-image:after{background:linear-gradient(0deg,rgba(5,44,102,.08),transparent 55%)}
+#citizenArea .menu-card{min-height:116px;padding:9px 5px;gap:5px;border-radius:20px}
+#citizenArea .menu-icon{width:57px;height:57px;flex-basis:57px;font-size:27px;box-shadow:0 3px 7px rgba(15,72,145,.14)}
+#citizenArea .menu-icon svg{width:68%;height:68%;fill:currentColor;stroke:currentColor;stroke-width:0}
+#citizenArea .menu-info h3{font-size:12px;line-height:1.22}
+#citizenArea .menu-info p{font-size:10px;line-height:1.22}
+.welcome-symbol svg{fill:currentColor;stroke:none}
+.admin-hero{min-height:142px;padding:54px 14px 22px;margin:0 -12px 0;border-radius:0 0 30px 30px;background:linear-gradient(145deg,#06347F,#0758B8 72%,#087DDA)}
+.admin-hero:before{content:"";position:absolute;left:-6%;right:-6%;top:0;height:28px;background:linear-gradient(180deg,#fff 0%,#B5D8FA 55%,rgba(255,255,255,0) 100%);border-radius:0 0 50% 50%;opacity:.95}
+.admin-architecture{position:absolute;top:10px;right:6px;width:64%;height:86px;opacity:.72}
+.admin-hero-kicker{position:relative;z-index:1;margin-bottom:5px}
+.admin-hero h2{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;font-size:23px}
+.admin-hero h2 svg{width:27px;height:27px;flex:0 0 27px}
+.admin-hero p{position:relative;z-index:1;font-size:12.5px}
+.admin-profile-card{position:relative;z-index:2;margin:0 0 13px;padding:12px 15px;border-radius:20px;border:2px solid #F1D17B;background:linear-gradient(90deg,#FFE8A0 0%,#FFF9E4 27%,#fff 100%);box-shadow:0 4px 12px rgba(29,74,138,.11)}
+.admin-profile-icon{width:60px;height:60px;flex-basis:60px;border-radius:16px;background:linear-gradient(145deg,#FFE08A,#FFF2C4);color:#0962C4}
+.admin-profile-icon svg{fill:none;stroke:currentColor;stroke-width:2.2}
+#adminArea .stats-grid{display:none!important}
+.admin-feature-bar{min-height:44px;margin:12px 0 11px;padding:10px 15px;border-radius:14px;background:linear-gradient(100deg,#063783 0%,#0869CE 75%,#16A0ED 100%);box-shadow:0 3px 9px rgba(9,67,145,.15);font-size:13px;letter-spacing:.2px}
+.admin-feature-bar span{width:24px;height:24px;display:grid;place-items:center}
+.admin-feature-bar svg{width:22px;height:22px;fill:#fff}
+#adminArea .admin-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#adminArea .menu-card{min-height:84px;padding:9px 9px;border-radius:17px;gap:8px;background:linear-gradient(180deg,#fff,#F7FAFF);box-shadow:0 3px 9px rgba(31,83,150,.1)}
+#adminArea .menu-icon{width:46px;height:46px;flex:0 0 46px;border:0;border-radius:13px;background:#EAF3FF;color:#0872D6}
+#adminArea .menu-icon svg{width:80%;height:80%;fill:currentColor;stroke:currentColor;stroke-width:0}
+#adminArea .menu-card:nth-child(4) .menu-icon{background:#E5F8EE;color:#18A95B}
+#adminArea .menu-info h3{font-size:11.2px;line-height:1.25}
+#adminArea .menu-info p{font-size:9.4px;line-height:1.25}
+.card-chevron{flex:0 0 11px;color:#0755B5;font-size:28px;line-height:1;font-weight:500;margin-left:auto}
+.admin-footer-ribbon{position:relative;overflow:hidden;margin:14px -3px 14px;padding:14px 10px 16px;border-radius:20px 20px 16px 16px;border-top:3px solid #F0CA65;background:linear-gradient(120deg,#06337C,#075CB5);box-shadow:0 4px 12px rgba(0,35,91,.16)}
+.admin-footer-ribbon:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 12% 50%,rgba(77,178,255,.38),transparent 24%),radial-gradient(circle at 88% 50%,rgba(77,178,255,.35),transparent 24%);pointer-events:none}
+.admin-footer-ribbon strong,.admin-footer-ribbon span{position:relative;z-index:1}
+@media(max-width:360px){
+  .brand-text h1{font-size:17px}
+  .logo-badge{width:47px;height:47px}
+  .header-action{width:36px;height:40px}
+  .hero-slogan{margin-left:5px;margin-right:5px;padding-left:8px;padding-right:8px}
+  #citizenArea .menu-card{min-height:110px}
+  #citizenArea .menu-icon{width:49px;height:49px;flex-basis:49px}
+  #adminArea .menu-card{min-height:79px;padding:7px 5px;gap:5px}
+  #adminArea .menu-icon{width:37px;height:37px;flex-basis:37px}
+  .card-chevron{font-size:24px}
+}
+
+  
+/* Vòng 4 – căn chỉnh sát bản mẫu hai màn hình đã duyệt */
+.hero-image{height:220px;min-height:220px;padding:0;display:block;background:#9ed6ff;overflow:hidden}
+
+.hero-slogan{margin-left:9px;margin-right:9px;padding-top:15px;padding-bottom:22px;clip-path:polygon(0 0,100% 0,98% 61%,94% 77%,85% 91%,69% 97%,50% 100%,31% 97%,15% 91%,6% 77%,2% 61%)}
+.hero-slogan:before,.hero-slogan:after{clip-path:inherit}
+.welcome-card{position:relative;z-index:1;margin:0 10px;padding:12px 14px;min-height:74px;gap:10px;border-radius:18px;background:#fff}
+.welcome-symbol{width:48px;height:48px;flex-basis:48px;border-radius:13px}
+.welcome-copy{flex:1;min-width:0}
+.welcome-copy h2{font-size:14px;line-height:1.28;color:#0B3D8B;margin-bottom:3px}
+.welcome-copy p{font-size:11px;line-height:1.35;color:#315987}
+.welcome-leaf{font-size:42px;line-height:1;color:#45A84B;transform:rotate(-15deg);padding-right:2px}
+.bottom-nav{display:flex!important;justify-content:space-around;align-items:center;overflow:visible}
+.nav-item{flex:1;min-width:0}
+.nav-qr-item{position:relative;transform:translateY(-10px);overflow:visible}
+.qr-fab{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#F8D978,#C89436);border:3px solid #FFF2C6;box-shadow:0 3px 10px rgba(0,0,0,.22)}
+.qr-fab svg{width:29px;height:29px}
+.admin-footer-ribbon{margin-top:10px}
+#adminArea .section-header,#adminArea #adminTaskList{display:none!important}
+@media(max-width:380px){.hero-image{height:190px;min-height:190px}.welcome-card{padding:10px 11px;gap:8px}.welcome-leaf{font-size:34px}.qr-fab{width:54px;height:54px}}
+
+
+/* Vòng chỉnh 4: bộ chuyển đổi Người dân / Quản lý hiển thị thường trực */
+.role-switch-bar{max-width:520px;margin:10px auto 0;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.role-switch-label{font-size:9px;letter-spacing:1px;font-weight:900;color:#315987;white-space:nowrap}
+.role-switch-control{display:flex;gap:4px;padding:4px;border:1px solid #C9DDF8;border-radius:999px;background:#EAF2FC;box-shadow:0 2px 7px rgba(18,53,104,.09)}
+.role-switch-btn{min-width:112px;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 13px;border:0;border-radius:999px;background:transparent;color:#174777;font-size:12px;font-weight:800;cursor:pointer}
+.role-switch-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.role-switch-btn.active{color:#fff;background:linear-gradient(110deg,#073B91,#0877D9);box-shadow:0 2px 6px rgba(5,57,133,.22)}
+@media(max-width:360px){.role-switch-bar{gap:5px}.role-switch-label{font-size:8px}.role-switch-btn{min-width:96px;padding:8px 9px;font-size:11px}}
+
+
+/* Vòng 5: tối giản khu vực Quản lý, bỏ toàn bộ hình nền trang trí */
+#adminArea .admin-hero{background:linear-gradient(135deg,#073675 0%,#0B58A7 100%);background-image:none;min-height:132px;padding:30px 14px 22px;border-radius:0 0 22px 22px}
+#adminArea .admin-hero:before{display:none!important;content:none!important}
+#adminArea .admin-architecture{display:none!important}
+#adminArea .admin-hero-kicker{font-size:10px;letter-spacing:1.35px;color:#DDEBFA;margin-bottom:9px}
+#adminArea .admin-hero h2{gap:9px;font-size:22px;letter-spacing:.5px}
+#adminArea .admin-hero p{color:#E5F0FC;font-size:12px}
+.logo-badge svg{overflow:visible}
+
+
+
+/* Chỉnh theo góp ý: giữ nền xanh khu vực Quản lý, bỏ hình nhà; làm mới biểu trưng NX */
+.admin-hero{background:linear-gradient(145deg,#06347F 0%,#0758B8 72%,#087DDA 100%) !important;}
+.admin-hero:before{content:none !important;display:none !important;}
+.admin-architecture{display:none !important;}
+.logo-badge{width:54px;height:54px;flex:0 0 54px;border-radius:50%;background:transparent;border:0;box-shadow:none;padding:0;}
+.logo-badge svg{width:100%;height:100%;display:block;overflow:visible;}
+
+
+/* Vòng chỉnh: Người dân dùng nền xanh thay hình Đình; giữ nguyên nội dung slogan */
+#citizenArea .hero-panel{overflow:visible;background:transparent;border:0;border-radius:0;margin:0 0 15px;box-shadow:none}
+#citizenArea .hero-slogan{
+ position:relative;isolation:isolate;overflow:hidden;clip-path:none;
+ margin:0 2px;padding:22px 16px 20px;text-align:center;
+ border:1px solid rgba(246,211,125,.9);border-radius:22px;
+ background:linear-gradient(132deg,#062F70 0%,#0753A6 52%,#0876C8 100%);
+ box-shadow:0 9px 22px rgba(5,49,105,.2)
+}
+#citizenArea .hero-slogan:before{
+ content:"";position:absolute;z-index:-1;width:190px;height:190px;right:-82px;top:-105px;
+ border:1px solid rgba(255,255,255,.15);border-radius:50%;
+ box-shadow:0 0 0 18px rgba(255,255,255,.035),0 0 0 38px rgba(255,255,255,.025)
+}
+#citizenArea .hero-slogan:after{
+ content:"";position:absolute;z-index:-1;left:16%;right:16%;bottom:11px;height:1px;
+ background:linear-gradient(90deg,transparent,rgba(255,224,151,.75),transparent)
+}
+#citizenArea .hero-slogan p{
+ color:#FFF0B7;font-size:clamp(11px,3.05vw,14px);line-height:1.68;
+ font-weight:850;letter-spacing:.25px;text-shadow:0 1px 2px rgba(0,0,0,.14)
+}
+#citizenArea .hero-slogan span{
+ display:inline-flex;align-items:center;justify-content:center;
+ margin-top:14px;padding:7px 19px;border:1px solid rgba(255,235,181,.85);
+ border-radius:30px;color:#0B3974;
+ background:linear-gradient(100deg,#F7D77F,#FFF0C1,#EBC45E);
+ font-size:10px;font-weight:900;letter-spacing:1px
+}
+#citizenArea .welcome-card{margin:0 2px;border-radius:18px}
+.logo-badge{width:54px;height:54px;flex:0 0 54px;border-radius:17px;background:transparent;border:0;box-shadow:none;padding:0}
+.logo-badge svg{width:100%;height:100%;display:block;overflow:visible}
+
+
+/* Vòng chỉnh: toàn bộ khối chào Người dân dùng nền xanh; slogan có phân cấp rõ */
+#citizenArea .hero-panel{position:relative;overflow:hidden;margin:0 0 16px;padding:18px 13px 13px;border:1px solid rgba(235,202,119,.78);border-radius:23px;background:linear-gradient(145deg,#062E69 0%,#06458F 48%,#0873BE 100%);box-shadow:0 9px 23px rgba(5,43,96,.2)}
+#citizenArea .hero-panel:before{content:"";position:absolute;right:-95px;top:-110px;width:240px;height:240px;border:1px solid rgba(255,255,255,.13);border-radius:50%;box-shadow:0 0 0 17px rgba(255,255,255,.035),0 0 0 36px rgba(255,255,255,.025)}
+#citizenArea .hero-panel:after{content:"";position:absolute;left:-80px;bottom:-130px;width:220px;height:220px;border:1px solid rgba(255,226,166,.16);border-radius:50%;box-shadow:0 0 0 18px rgba(255,255,255,.025)}
+#citizenArea .hero-slogan{position:relative;z-index:1;overflow:visible;clip-path:none;margin:0;padding:5px 3px 14px;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:center}
+#citizenArea .hero-slogan:before,#citizenArea .hero-slogan:after{display:none}
+#citizenArea .slogan-lines{display:grid;grid-template-columns:1fr 1fr;gap:9px 8px;position:relative;padding:0 0 14px}
+#citizenArea .slogan-lines:after{content:"";position:absolute;left:20%;right:20%;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,222,153,.8),transparent)}
+#citizenArea .slogan-lines span{display:flex;flex-direction:column;justify-content:center;min-height:54px;padding:8px 5px;border:1px solid rgba(255,232,179,.28);border-radius:12px;background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.035));color:#FFE6A0;font-size:10px;line-height:1.35;font-weight:900;letter-spacing:.35px}
+#citizenArea .slogan-lines b{display:block;margin-top:3px;color:#fff;font-size:9px;font-weight:700;letter-spacing:.15px}
+#citizenArea .hero-slogan span{display:inline-flex;margin-top:12px;padding:7px 19px;border:1px solid #F6D88D;border-radius:30px;color:#103D78;background:linear-gradient(100deg,#F4D17B,#FFF0C1,#EBC15B);font-size:10px;font-weight:900;letter-spacing:1.1px}
+#citizenArea .welcome-card{position:relative;z-index:1;display:flex;align-items:center;gap:11px;margin:0;padding:12px 10px;border:1px solid rgba(220,237,255,.32);border-radius:16px;background:rgba(3,39,87,.35);box-shadow:none}
+#citizenArea .welcome-symbol{background:linear-gradient(145deg,#F3D17A,#DCA844);color:#123D77}
+#citizenArea .welcome-card h2{color:#FFF0C2}
+#citizenArea .welcome-card p{color:#E3F1FF}
+#citizenArea .welcome-leaf{color:#B9E5C4}
+.logo-badge{width:54px;height:54px;flex:0 0 54px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.logo-badge svg{width:100%;height:100%;display:block;overflow:visible}
+
+
+/* Chỉnh lần này: bỏ khung riêng slogan, tăng tương phản chữ; đồng bộ icon */
+#citizenArea .slogan-lines{gap:9px 8px;padding:0 0 14px}
+#citizenArea .slogan-lines span{
+ min-height:54px;padding:7px 4px;border:0;border-radius:0;
+ background:transparent;box-shadow:none;color:#FFE39A;
+ font-size:11px;font-weight:900;letter-spacing:.45px;text-shadow:0 1px 2px rgba(0,0,0,.22)
+}
+#citizenArea .slogan-lines b{margin-top:3px;color:#FFFFFF;font-size:10px;font-weight:750;letter-spacing:.12px;text-shadow:0 1px 2px rgba(0,0,0,.22)}
+#citizenArea .slogan-lines:after{left:20%;right:20%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent)}
+.logo-badge{width:54px;height:54px;flex:0 0 54px;padding:0;border:0;border-radius:16px;background:transparent;box-shadow:0 4px 12px rgba(0,0,0,.16)}
+.logo-badge svg{width:100%;height:100%;display:block}
+.welcome-symbol{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#F3D17A,#DCA844);color:#123D77}
+.welcome-symbol svg{width:27px;height:27px;display:block}
+.menu-icon{display:grid;place-items:center}
+.menu-icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+
+/* Vòng chỉnh tiếp theo: logo NX dạng huy hiệu, slogan cân đối và khung chào mới */
+#citizenArea .slogan-lines{gap:8px 10px;padding:0 1px 15px}
+#citizenArea .slogan-lines span{
+ min-height:66px;padding:8px 3px;font-size:13px;line-height:1.32;
+ font-weight:900;letter-spacing:.35px;color:#FFE39A;
+ text-shadow:0 2px 4px rgba(0,20,58,.34)
+}
+#citizenArea .slogan-lines b{
+ margin-top:4px;font-size:11.8px;line-height:1.3;font-weight:850;
+ color:#FFFFFF;letter-spacing:.18px;text-shadow:0 2px 4px rgba(0,20,58,.34)
+}
+#citizenArea .welcome-card{
+ position:relative;isolation:isolate;overflow:hidden;
+ display:flex;align-items:center;gap:13px;
+ margin:2px 0 0;padding:14px 14px 14px 16px;
+ border:1px solid rgba(255,226,158,.9);border-left:4px solid #E8BE61;
+ border-radius:17px;
+ background:linear-gradient(112deg,rgba(255,255,255,.98),rgba(239,247,255,.96));
+ box-shadow:0 7px 18px rgba(0,25,74,.2),inset 0 1px 0 #fff
+}
+#citizenArea .welcome-card:after{
+ content:"";position:absolute;z-index:-1;width:112px;height:112px;
+ right:-35px;top:-58px;border:1px solid rgba(196,154,85,.22);
+ border-radius:50%;box-shadow:0 0 0 12px rgba(196,154,85,.055),0 0 0 25px rgba(196,154,85,.035)
+}
+#citizenArea .welcome-symbol{
+ flex:0 0 48px;width:48px;height:48px;border-radius:15px;
+ display:grid;place-items:center;color:#FFFFFF;
+ background:linear-gradient(145deg,#287BD0,#103C7D);
+ border:1px solid rgba(255,255,255,.8);
+ box-shadow:0 4px 10px rgba(12,58,119,.22)
+}
+#citizenArea .welcome-symbol svg{width:29px;height:29px;display:block}
+#citizenArea .welcome-card h2{color:#123568;font-size:14.5px;font-weight:900;line-height:1.3;margin-bottom:4px}
+#citizenArea .welcome-card p{color:#425E7F;font-size:11.2px;line-height:1.45;font-weight:550}
+.logo-badge{width:56px;height:56px;flex:0 0 56px;border-radius:50%;background:transparent;border:0;box-shadow:0 3px 10px rgba(0,20,60,.18);padding:0}
+.logo-badge svg{width:100%;height:100%;display:block}
+@media(max-width:360px){
+ #citizenArea .slogan-lines{gap:6px 6px}
+ #citizenArea .slogan-lines span{min-height:62px;font-size:11.8px;padding:7px 1px}
+ #citizenArea .slogan-lines b{font-size:10.8px}
+ #citizenArea .welcome-card{gap:9px;padding:12px 10px 12px 12px}
+ #citizenArea .welcome-symbol{width:43px;height:43px;flex-basis:43px}
+ #citizenArea .welcome-card h2{font-size:13px}
+ #citizenArea .welcome-card p{font-size:10.5px}
+}
+
+
+/* Dấu nền chuyển đổi số: watermark mạch kết nối đặt sau nội dung slogan */
+#citizenArea .hero-slogan{position:relative;isolation:isolate}
+#citizenArea .digital-watermark{position:absolute;z-index:-1;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100%,360px);height:100%;min-height:172px;display:block;opacity:.19;pointer-events:none;overflow:visible}
+#citizenArea .slogan-lines,#citizenArea .hero-slogan>span{position:relative;z-index:1}
+
+
+/* Cân đối slogan và phân cấp biểu tượng theo hai nhóm sử dụng */
+#citizenArea .slogan-lines span{min-height:70px;font-size:14.1px;line-height:1.3;letter-spacing:.38px}
+#citizenArea .slogan-lines b{font-size:12.7px;line-height:1.28;margin-top:4px}
+#citizenArea .hero-slogan>span{font-size:11.8px;letter-spacing:1.05px;padding:8px 22px;margin-top:13px}
+#citizenArea .menu-icon{position:relative;box-shadow:0 5px 12px rgba(16,55,110,.16);border:2px solid rgba(255,255,255,.72)}
+#citizenArea .menu-icon svg{width:29px;height:29px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#adminArea .menu-icon{position:relative;overflow:hidden;border:1px solid #C7DDF7;border-radius:13px;background:linear-gradient(145deg,#F8FCFF,#E8F2FF);box-shadow:inset 0 1px 0 #fff,0 3px 9px rgba(21,76,145,.12);color:#1457A0}
+#adminArea .menu-icon:after{content:"";position:absolute;inset:4px;border:1px solid rgba(40,117,213,.13);border-radius:9px;pointer-events:none}
+#adminArea .menu-icon svg{position:relative;z-index:1;width:25px;height:25px;stroke:#1457A0;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#adminArea .menu-card:nth-child(odd) .menu-icon{background:linear-gradient(145deg,#F1F8FF,#DDEBFC)}
+#adminArea .menu-card:nth-child(even) .menu-icon{background:linear-gradient(145deg,#F8FBFF,#EAF0FA)}
+@media(max-width:360px){
+ #citizenArea .slogan-lines span{min-height:66px;font-size:12.8px}
+ #citizenArea .slogan-lines b{font-size:11.6px}
+ #citizenArea .hero-slogan>span{font-size:10.8px;padding:7px 17px}
+ #citizenArea .menu-icon svg{width:26px;height:26px}
+ #adminArea .menu-icon svg{width:23px;height:23px}
+}
+
+
+/* Vòng chỉnh tiếp theo – chỉ tác động giao diện Quản lý */
+#adminArea .admin-hero{padding-top:34px;padding-bottom:25px;min-height:150px}
+#adminArea .admin-hero h2{font-size:27px;line-height:1.2;letter-spacing:.65px;gap:11px}
+#adminArea .admin-hero h2 svg{width:30px;height:30px;flex-basis:30px}
+#adminArea .admin-footer-ribbon{padding:16px 10px 18px}
+#adminArea .admin-footer-ribbon strong{font-size:27px;line-height:1.15;letter-spacing:.3px}
+#adminArea .admin-footer-ribbon span{font-size:13px;line-height:1.35}
+#adminArea .menu-icon svg{width:76%;height:76%;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+#adminArea .menu-card:nth-child(1) .menu-icon{background:#E8F2FF;color:#1769C2}
+#adminArea .menu-card:nth-child(2) .menu-icon{background:#EAF7F2;color:#15966B}
+#adminArea .menu-card:nth-child(3) .menu-icon{background:#FFF4DF;color:#C58A25}
+#adminArea .menu-card:nth-child(4) .menu-icon{background:#E8F7F0;color:#15965C}
+#adminArea .menu-card:nth-child(5) .menu-icon{background:#F0EBFF;color:#7652C8}
+#adminArea .menu-card:nth-child(6) .menu-icon{background:#E7F5FC;color:#1685B8}
+#adminArea .menu-card:nth-child(7) .menu-icon{background:#EAF0FF;color:#425FC1}
+#adminArea .menu-card:nth-child(8) .menu-icon{background:#EDF1F6;color:#53677F}
+#adminArea .admin-profile-icon{background:linear-gradient(145deg,#FFE08A,#FFF4D0);color:#0755B5;border:1px solid rgba(196,154,85,.25);box-shadow:inset 0 1px 3px rgba(255,255,255,.8),0 3px 8px rgba(25,72,132,.12)}
+#adminArea .admin-profile-icon svg{width:72%;height:72%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:360px){#adminArea .admin-hero h2{font-size:24px}#adminArea .admin-footer-ribbon strong{font-size:24px}#adminArea .admin-footer-ribbon span{font-size:12px}}
+
+  
+/* Vong chinh sua tiep theo: rieng giao dien Quan ly */
+#adminArea .admin-hero{padding-top:29px;padding-bottom:26px}
+#adminArea .admin-hero-kicker{font-size:10.5px;letter-spacing:1.35px}
+#adminArea .admin-hero h2{font-size:26px;letter-spacing:.45px}
+#adminArea .admin-hero p{font-size:13px}
+#adminArea .admin-footer-ribbon{padding:15px 12px 16px}
+#adminArea .admin-footer-ribbon strong{font-size:25px;letter-spacing:.25px}
+#adminArea .admin-footer-ribbon span{font-size:13px}
+#adminArea .admin-profile-icon{width:56px;height:56px;flex-basis:56px;border-radius:17px;background:linear-gradient(145deg,#DCEBFF,#BBD8FF);color:#0755B5;border:1px solid #A9CCF5;box-shadow:inset 0 1px 3px rgba(255,255,255,.9),0 3px 8px rgba(15,73,145,.12)}
+#adminArea .admin-profile-icon svg{width:70%;height:70%;stroke-width:1.9}
+#adminArea .admin-menu-grid .menu-icon{width:44px;height:44px;flex-basis:44px;border-radius:14px;background:linear-gradient(145deg,#F0F7FF,#DCEBFF);color:#1265BE;border:1px solid #C8DDF7;box-shadow:inset 0 1px 3px rgba(255,255,255,.95),0 3px 7px rgba(13,75,145,.09)}
+#adminArea .admin-menu-grid .menu-icon svg{width:68%;height:68%;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#adminArea .admin-menu-grid .menu-card:nth-child(2) .menu-icon{color:#1876C9;background:linear-gradient(145deg,#EAF5FF,#D4E8FF)}
+#adminArea .admin-menu-grid .menu-card:nth-child(3) .menu-icon{color:#148A78;background:linear-gradient(145deg,#E5FAF4,#CFF1E7)}
+#adminArea .admin-menu-grid .menu-card:nth-child(4) .menu-icon{color:#5572C8;background:linear-gradient(145deg,#EEF0FF,#DDE2FF)}
+#adminArea .admin-menu-grid .menu-card:nth-child(5) .menu-icon{color:#B77920;background:linear-gradient(145deg,#FFF5DF,#FFE8B9)}
+#adminArea .admin-menu-grid .menu-card:nth-child(6) .menu-icon{color:#7657BD;background:linear-gradient(145deg,#F3EDFF,#E5D9FF)}
+#adminArea .admin-menu-grid .menu-card:nth-child(7) .menu-icon{color:#147E9A;background:linear-gradient(145deg,#E4F8FC,#CDEEF5)}
+#adminArea .admin-menu-grid .menu-card:nth-child(8) .menu-icon{color:#42658D;background:linear-gradient(145deg,#EDF3FA,#DCE7F4)}
+@media(max-width:360px){#adminArea .admin-menu-grid .menu-icon{width:39px;height:39px;flex-basis:39px}#adminArea .admin-hero h2{font-size:24px}#adminArea .admin-footer-ribbon strong{font-size:23px}}
+
+
+/* Vòng 6: tinh chỉnh riêng khu vực Quản lý theo góp ý */
+#adminArea .admin-hero-kicker{font-size:11px;letter-spacing:1.25px}
+#adminArea .admin-hero h2{font-size:26px;line-height:1.2;letter-spacing:.55px}
+#adminArea .admin-hero p{font-size:13px}
+#adminArea .admin-profile-icon{background:linear-gradient(145deg,#FFE9A8,#FFD36A);color:#0755B2;box-shadow:inset 0 0 0 1px rgba(190,137,35,.18)}
+#adminArea .admin-profile-icon svg{width:68%;height:68%;stroke-width:1.9}
+#adminArea .menu-icon svg{width:64%;height:64%;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+#adminArea .menu-icon{background:linear-gradient(145deg,#EAF4FF,#DCEBFF);border:1px solid #D0E3FB;box-shadow:inset 0 1px 2px rgba(255,255,255,.95),0 2px 5px rgba(30,92,160,.08)}
+#adminArea .menu-card:nth-child(1) .menu-icon{color:#176CC5}
+#adminArea .menu-card:nth-child(2) .menu-icon{color:#167C9A}
+#adminArea .menu-card:nth-child(3) .menu-icon{color:#B47A19}
+#adminArea .menu-card:nth-child(4) .menu-icon{color:#16866D}
+#adminArea .menu-card:nth-child(5) .menu-icon{color:#7656C8}
+#adminArea .menu-card:nth-child(6) .menu-icon{color:#2875B8}
+#adminArea .menu-card:nth-child(7) .menu-icon{color:#168A8A}
+#adminArea .menu-card:nth-child(8) .menu-icon{color:#536B91}
+#adminArea .admin-footer-ribbon strong{font-size:25px;letter-spacing:.35px}
+#adminArea .admin-footer-ribbon span{font-size:14px}
+#btnModeAdmin svg{width:18px;height:18px;stroke-width:1.9}
+@media(max-width:380px){#adminArea .admin-hero h2{font-size:24px}#adminArea .admin-footer-ribbon strong{font-size:23px}#adminArea .admin-footer-ribbon span{font-size:13px}}
+
+
+/* Vòng 7: nhận diện chuyển đổi số cho khu vực Quản lý */
+#adminArea .admin-hero h2{display:flex;align-items:center;justify-content:center;gap:11px}
+#adminArea .admin-hero .digital-mark{width:29px;height:29px;flex:0 0 29px;fill:none;stroke:#FFE08A;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
+#adminArea .admin-footer-ribbon{position:relative}
+#adminArea .footer-digital-mark{display:grid;place-items:center;width:36px;height:36px;margin:0 auto 3px;border:1px solid rgba(255,224,138,.6);border-radius:11px;background:rgba(255,255,255,.09)}
+#adminArea .footer-digital-mark .digital-mark{width:25px;height:25px;fill:none;stroke:#FFE08A;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.qr-fab svg{width:32px;height:32px;stroke-linecap:round;stroke-linejoin:round}
+#adminArea .menu-card:nth-child(5) .menu-icon svg{width:67%;height:67%;stroke-width:1.75}
+
+
+/* Vòng 8: đồng bộ họa tiết chuyển đổi số với màn hình Người dân */
+#adminArea .admin-hero{position:relative;isolation:isolate;overflow:hidden}
+#adminArea .admin-hero .digital-watermark{position:absolute;width:230px;height:134px;right:-22px;top:50%;transform:translateY(-50%);opacity:.22;pointer-events:none;z-index:-1}
+#adminArea .admin-hero h2{position:relative;z-index:1}
+#adminArea .admin-footer-ribbon{position:relative;isolation:isolate;overflow:hidden}
+#adminArea .footer-digital-mark{position:absolute;inset:0;display:block;width:auto;height:auto;margin:0;border:0;border-radius:0;background:transparent;pointer-events:none;z-index:-1;opacity:.24}
+#adminArea .footer-digital-mark .digital-watermark{position:absolute;width:240px;height:140px;left:50%;top:50%;transform:translate(-50%,-50%)}
+#adminArea .admin-profile-icon{display:grid;place-items:center}
+#adminArea .admin-profile-icon svg{width:43px;height:43px;fill:none;stroke:#0755B2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#adminArea .menu-card:nth-child(5) .menu-icon svg{width:72%;height:72%;stroke-width:1.9}
+.qr-fab svg{width:34px;height:34px;stroke-linecap:round;stroke-linejoin:round}
+
+
+/* Vòng 9: tăng nhận diện chuyển đổi số và độ rõ các thành phần */
+#citizenArea .hero-slogan .digital-watermark{width:min(100%,390px);min-height:190px;opacity:.31}
+#citizenArea .slogan-lines{gap:10px 9px;padding-bottom:16px}
+#citizenArea .slogan-lines span{min-height:76px;padding:10px 6px;font-size:15.2px;line-height:1.32;letter-spacing:.45px}
+#citizenArea .slogan-lines b{font-size:13.6px;line-height:1.3;margin-top:5px}
+#citizenArea .hero-slogan>span{font-size:13px;letter-spacing:1.15px;padding:9px 24px;margin-top:14px}
+#adminArea .admin-hero h2{gap:12px;font-size:23px}
+#adminArea .admin-hero .admin-heading-people{width:34px;height:34px;flex:0 0 34px;fill:none;stroke:#FFE08A;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
+.qr-fab svg{width:36px;height:36px;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:380px){
+ #citizenArea .slogan-lines span{min-height:70px;font-size:13.5px;padding:8px 4px}
+ #citizenArea .slogan-lines b{font-size:12.2px}
+ #citizenArea .hero-slogan>span{font-size:11.8px;padding:8px 18px}
+ #adminArea .admin-hero .admin-heading-people{width:30px;height:30px;flex-basis:30px}
+}
+
+/* Vòng 10: đồng bộ biểu trưng chuyển đổi số trên các dải xanh Quản lý */
+#adminArea .admin-hero .digital-watermark{position:absolute;width:230px;height:134px;right:-22px;top:50%;transform:translateY(-50%);opacity:.27;pointer-events:none;z-index:0}
+#adminArea .admin-hero h2,#adminArea .admin-hero .admin-hero-kicker,#adminArea .admin-hero p{position:relative;z-index:1}
+#adminArea .admin-feature-bar{position:relative;isolation:isolate;overflow:hidden}
+#adminArea .admin-feature-bar>span{position:relative;z-index:2;flex:0 0 24px}
+#adminArea .admin-feature-bar .digital-watermark{position:absolute;width:230px;height:134px;right:-20px;top:50%;transform:translateY(-50%);opacity:.22;pointer-events:none;z-index:-1}
+#adminArea .admin-footer-ribbon .footer-digital-mark{opacity:.28}
+#adminArea .admin-hero .admin-heading-chart{width:34px;height:34px;flex:0 0 34px;fill:none;stroke:#FFE08A;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
+#adminArea .admin-profile-icon svg{width:43px;height:43px;stroke-width:2.1}
+.qr-fab svg{width:36px;height:36px;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:380px){#adminArea .admin-hero .admin-heading-chart{width:30px;height:30px;flex-basis:30px}}
+
+/* Vòng 11: làm rõ biểu trưng số và tăng cỡ biểu tượng, chữ trong màn hình Quản lý */
+#adminArea .admin-hero .digital-watermark{
+  width:285px;height:166px;right:-10px;top:50%;
+  transform:translateY(-50%);opacity:.34;z-index:0;
+}
+#adminArea .admin-feature-bar{font-size:14.5px;min-height:48px;padding:12px 14px}
+#adminArea .admin-feature-bar>span{font-size:22px;flex-basis:27px}
+#adminArea .admin-menu-grid{gap:10px}
+#adminArea .admin-menu-grid .menu-card{min-height:88px;padding:10px 9px;gap:9px}
+#adminArea .admin-menu-grid .menu-icon{width:50px;height:50px;flex-basis:50px;border-radius:15px}
+#adminArea .admin-menu-grid .menu-icon svg{width:74%;height:74%}
+#adminArea .admin-menu-grid .menu-info h3{font-size:12.2px;line-height:1.3}
+#adminArea .admin-menu-grid .menu-info p{font-size:10.2px;line-height:1.32}
+@media(max-width:380px){
+  #adminArea .admin-menu-grid{gap:8px}
+  #adminArea .admin-menu-grid .menu-card{min-height:84px;padding:8px 6px;gap:6px}
+  #adminArea .admin-menu-grid .menu-icon{width:43px;height:43px;flex-basis:43px}
+  #adminArea .admin-menu-grid .menu-info h3{font-size:11.2px}
+  #adminArea .admin-menu-grid .menu-info p{font-size:9.5px}
+  #adminArea .admin-hero .digital-watermark{width:250px;height:146px;right:-24px;opacity:.32}
+}
+
+  
+/* Vòng chỉnh tiếp: dời biểu trưng khỏi vùng QR và tăng độ rõ thanh điều hướng */
+.bottom-nav .nav-digital-watermark{
+  left:32%;
+  width:236px;
+  height:138px;
+  opacity:.25;
+}
+.bottom-nav .nav-item{
+  font-size:11.5px;
+  gap:4px;
+}
+.bottom-nav .nav-item span.icon{
+  font-size:23px;
+}
+.bottom-nav .nav-item span.icon svg{
+  width:25px;
+  height:25px;
+}
+
+  
+/* QR trung tâm – biểu tượng quét mã phong cách công nghệ tương lai */
+.bottom-nav .qr-fab{width:62px;height:62px;color:#EAF8FF;background:radial-gradient(circle at 32% 25%,#39BDF7 0%,#0879D5 48%,#073A91 100%);border:2px solid #F4D477;box-shadow:0 0 0 3px rgba(255,226,138,.16),0 0 16px rgba(39,174,255,.48),0 4px 12px rgba(0,20,65,.35)}
+.bottom-nav .qr-fab svg{width:34px;height:34px;filter:drop-shadow(0 0 3px rgba(120,225,255,.55))}
+@media(max-width:380px){.bottom-nav .qr-fab{width:58px;height:58px}}
+
+
+/* Giữ công tắc Người dân/Quản lý của app thật, không dùng nút chuyển vai trò mô phỏng. */
+.mode-switch{flex:0 0 auto;gap:2px;max-width:145px}.mode-btn{white-space:nowrap;font-size:10px;padding:6px 8px}.mode-btn.active{background:#F8D36B;color:#083B83}
+@media(max-width:380px){header{padding:8px 9px;gap:6px}.logo-badge{width:44px;height:44px;flex:0 0 44px}.brand{gap:7px;min-width:0}.brand-text h1{font-size:15px}.brand-text span{font-size:9px}.mode-switch{max-width:126px}.mode-btn{font-size:9px;padding:5px 6px}}
+</style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <div class="logo-badge">NX</div>
+      <div class="logo-badge" aria-label="Biểu trưng NX Ninh Xá"><svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="nxSeal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1267B7"/><stop offset="1" stop-color="#062C68"/></linearGradient>
+    <linearGradient id="nxGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF0B0"/><stop offset="1" stop-color="#D9A83F"/></linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="url(#nxSeal)" stroke="url(#nxGold)" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="25.3" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+  <path d="M13.5 43V21.5L26 43V21.5" fill="none" stroke="#FFFFFF" stroke-width="4.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M34 22 49 42M49 22 34 42" fill="none" stroke="url(#nxGold)" stroke-width="4.4" stroke-linecap="round"/>
+</svg></div>
       <div class="brand-text">
         <h1>Ninh Xá Số</h1>
         <span>Tổ dân phố Ninh Xá • P. Bắc An Phụ</span>
@@ -90,17 +636,48 @@
   <main class="container">
     <div id="citizenArea">
       <section id="tab-home" class="tab-page active">
-        <div class="banner">
-          <h2>NINH XÁ SỐ – Kết nối cộng đồng</h2>
-          <p>Cổng thông tin điều hành, công khai minh bạch và tiếp nhận ý kiến nhân dân TDP Ninh Xá.</p>
-        </div>
+        <section class="hero-panel" aria-label="Giới thiệu NINH XÁ SỐ">
+          <div class="hero-slogan">
+            <svg class="digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false">
+              <g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/>
+                <path d="M180 56v98M131 105h98M145 70l70 70M215 70l-70 70"/>
+                <path d="M180 39v-17h-36M180 171v17h36M114 105H82V82H55M246 105h32v23h27M134 59l-20-20H88M226 59l20-20h26M134 151l-20 20H88M226 151l20 20h26"/>
+                <path d="M55 82h-15M307 128h14M88 39H70M272 39h18M88 171H70M272 171h18"/>
+              </g>
+              <g fill="#FFE39A">
+                <circle cx="40" cy="82" r="3"/><circle cx="321" cy="128" r="3"/><circle cx="70" cy="39" r="2.7"/><circle cx="290" cy="39" r="2.7"/><circle cx="70" cy="171" r="2.7"/><circle cx="290" cy="171" r="2.7"/><circle cx="180" cy="22" r="3"/><circle cx="216" cy="188" r="3"/>
+              </g>
+              <g fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".98">
+                <rect x="163" y="78" width="34" height="54" rx="6"/><path d="M173 86h14M174 122h12"/>
+                <circle cx="180" cy="105" r="7"/><path d="M180 98v14M173 105h14"/>
+                <path d="M163 91h-12v-9h-13M197 91h12v-9h13M163 119h-12v9h-13M197 119h12v9h13"/>
+                <circle cx="138" cy="82" r="3" fill="#FFE39A"/><circle cx="222" cy="82" r="3" fill="#FFE39A"/><circle cx="138" cy="128" r="3" fill="#FFE39A"/><circle cx="222" cy="128" r="3" fill="#FFE39A"/>
+              </g>
+            </svg>
+            <div class="slogan-lines" aria-label="Dân chủ trong điều hành; Số hóa trong quản lý; Minh bạch trong thu chi; Nhân dân được thụ hưởng">
+              <span>DÂN CHỦ <b>TRONG ĐIỀU HÀNH</b></span>
+              <span>SỐ HÓA <b>TRONG QUẢN LÝ</b></span>
+              <span>MINH BẠCH <b>TRONG THU CHI</b></span>
+              <span>NHÂN DÂN <b>ĐƯỢC THỤ HƯỞNG</b></span>
+            </div>
+            <span>TỔ DÂN PHỐ NINH XÁ</span>
+          </div>
+          <div class="welcome-card">
+            <div class="welcome-symbol" aria-hidden="true"><svg viewBox="0 0 32 32" role="img" aria-hidden="true">
+  <path d="M4 14.2 16 4.8l12 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7.5 13.2v13h17v-13M13 26.2v-8h6v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></div>
+            <div><h2>Xin kính chào bà con nhân dân!</h2><p>Kết nối thông tin – Chung tay xây dựng Tổ dân phố văn minh.</p></div>
+          </div>
+        </section>
         <div class="grid-menu">
-          <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon">📢</div><div class="menu-info"><h3>Thông báo</h3><p>Tin tức & Lịch họp</p></div></button>
-          <button class="menu-card" onclick="openFeedbackModal()"><div class="menu-icon">💬</div><div class="menu-info"><h3>Gửi phản ánh</h3><p>Báo cáo sự cố, hạ tầng</p></div></button>
-          <button class="menu-card" onclick="openDetailModal('finance')"><div class="menu-icon">💰</div><div class="menu-info"><h3>Công khai thu chi</h3><p>Phí VS & Quỹ vận động</p></div></button>
-          <button class="menu-card" onclick="openDetailModal('events')"><div class="menu-icon">📅</div><div class="menu-info"><h3>Lịch hoạt động</h3><p>Sự kiện & Đình Ninh Xá</p></div></button>
-          <button class="menu-card" onclick="openFeedbackModal('Góp ý cộng đồng')"><div class="menu-icon">💡</div><div class="menu-info"><h3>Góp ý cộng đồng</h3><p>Hiến kế xây dựng TDP</p></div></button>
-          <button class="menu-card" onclick="openDetailModal('contacts')"><div class="menu-icon">📞</div><div class="menu-info"><h3>Liên hệ BĐH</h3><p>SĐT Tổ trưởng, An ninh</p></div></button>
+          <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8.5h22v16H5z"/><path d="M5 12h22M10 5v7m12-7v7M10 17h5m-5 4h12"/></svg></div><div class="menu-info"><h3>Thông báo</h3><p>Cập nhật tin tức</p></div></button>
+          <button class="menu-card" onclick="openFeedbackModal()"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6.5h22a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1-2.5 2.5H14l-7 4v-4H5A2.5 2.5 0 0 1 2.5 21V9A2.5 2.5 0 0 1 5 6.5Z"/><path d="M9 13h14M9 18h9"/></svg></div><div class="menu-info"><h3>Gửi phản ánh</h3><p>Phản ánh nhanh</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('finance')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3.5" y="7" width="25" height="18" rx="4"/><path d="M4 12h24M9 19h5m7-2h4v5h-4a2.5 2.5 0 0 1 0-5Z"/></svg></div><div class="menu-info"><h3>Công khai thu chi</h3><p>Minh bạch tài chính</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('events')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6.5" width="24" height="22" rx="4"/><path d="M10 3.5v6m12-6v6M4 13h24M10 18h4m4 0h4m-12 5h4"/></svg></div><div class="menu-info"><h3>Lịch hoạt động</h3><p>Theo dõi sự kiện</p></div></button>
+          <button class="menu-card" onclick="openFeedbackModal('Góp ý cộng đồng')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="11" r="4"/><circle cx="22" cy="12" r="3.2"/><path d="M3.5 27v-2a7.5 7.5 0 0 1 15 0v2Zm15.5-6a6 6 0 0 1 10 4v2h-7"/></svg></div><div class="menu-info"><h3>Góp ý cộng đồng</h3><p>Chung tay xây dựng</p></div></button>
+          <button class="menu-card" onclick="openDetailModal('contacts')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="3.5" width="18" height="25" rx="4"/><path d="M12 8h8m-8 5h8m-8 5h5m-5 5h8"/></svg></div><div class="menu-info"><h3>Liên hệ BĐH</h3><p>Kết nối dễ dàng</p></div></button>
         </div>
         <div class="section-header">
           <h3>Thông báo mới nhất</h3>
@@ -139,40 +716,72 @@
     </div>
 
     <div id="adminArea" style="display:none;">
-      <div class="banner" style="background: linear-gradient(135deg, #0f172a, #334155);">
-        <h2>Chế độ Điều hành Tổ dân phố</h2>
-        <p id="adminEmailLabel">Đã xác thực máy chủ Supabase</p>
+      <div class="admin-hero"><svg class="digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false"><g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/><path d="M180 56v98M131 105h98M145 70l70 70M215 70l-70 70M180 39v-17h-36M180 171v17h36M114 105H82V82H55M246 105h32v23h27M134 59l-20-20H88M226 59l20-20h26M134 151l-20 20H88M226 151l20 20h26M55 82h-15M307 128h14"/></g><g fill="#FFE39A"><circle cx="40" cy="82" r="3"/><circle cx="321" cy="128" r="3"/><circle cx="70" cy="39" r="2.7"/><circle cx="290" cy="39" r="2.7"/><circle cx="70" cy="171" r="2.7"/><circle cx="290" cy="171" r="2.7"/><circle cx="180" cy="22" r="3"/><circle cx="216" cy="188" r="3"/></g><g fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".98"><rect x="163" y="78" width="34" height="54" rx="6"/><path d="M173 86h14M174 122h12"/><circle cx="180" cy="105" r="7"/><path d="M180 98v14M173 105h14M163 91h-12v-9h-13M197 91h12v-9h13M163 119h-12v9h-13M197 119h12v9h13"/></g></svg>
+        <div class="admin-hero-kicker">NINH XÁ SỐ • QUẢN TRỊ CỘNG ĐỒNG</div>
+        <h2><svg class="admin-heading-chart" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="5" y="5" width="38" height="38" rx="9" fill="none"/><path d="M12 35h25" fill="none"/><rect x="13" y="24" width="5.5" height="11" rx="1.5"/><rect x="22" y="17" width="5.5" height="18" rx="1.5"/><rect x="31" y="10" width="5.5" height="25" rx="1.5"/></svg>BẢNG ĐIỀU HÀNH</h2>
+        <p>Công cụ quản lý và điều hành Tổ dân phố</p>
       </div>
-      <div class="stats-grid">
+      <div class="admin-profile-card">
+        <div class="admin-profile-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 14.2 16 4.8l12 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 13.2v13h17v-13M13 26.2v-8h6v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="admin-profile-copy">
+          <h3>TỔ DÂN PHỐ NINH XÁ</h3>
+          <p>Dân chủ trong điều hành – Số hóa trong quản lý</p>
+          <div class="admin-status"><span class="admin-status-dot"></span><span id="adminEmailLabel">Khu vực quản trị</span></div>
+        </div>
+      </div>
+      <div class="stats-grid" style="display:none" aria-hidden="true">
         <div class="stat-box"><span>📋 Nhiệm vụ</span><strong id="statTasks">0</strong></div>
         <div class="stat-box"><span>💬 Phản ánh chờ</span><strong id="statFeedback">0</strong></div>
         <div class="stat-box"><span>📄 Thông báo</span><strong id="statNews">0</strong></div>
         <div class="stat-box"><span>🛡️ Kết nối</span><strong style="font-size:13px;color:#16a34a;">Trực tuyến</strong></div>
       </div>
-      <div class="section-header"><h3>Nghiệp vụ Tổ dân phố</h3></div>
-      <div class="grid-menu">
-        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon">📢</div><div class="menu-info"><h3>Đăng Thông báo</h3><p>Cập nhật bảng tin TDP</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('tasks')"><div class="menu-icon">📋</div><div class="menu-info"><h3>Điều hành việc</h3><p>Giao việc & theo dõi</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon">💵</div><div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Số tổng hợp theo xóm</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('pccc')"><div class="menu-icon">🧯</div><div class="menu-info"><h3>PCCC & An toàn</h3><p>Tuyên truyền an toàn</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('comms')"><div class="menu-icon">📣</div><div class="menu-info"><h3>Soạn tin Loa / Zalo</h3><p>Tạo mẫu & Copy nhanh</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon">📅</div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật thông tin chung</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon">👨‍👩‍👧‍👦</div><div class="menu-info"><h3>Dữ liệu Dân cư</h3><p>Phân hệ V2 độc lập</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon">⚙️</div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Xuất JSON / Thoát Admin</p></div></button>
+      <div class="admin-feature-bar"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="14" width="7" height="7" rx="1" fill="currentColor"/></svg></span>CÁC CHỨC NĂNG ĐIỀU HÀNH<svg class="digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false"><g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/><path d="M180 56v98M131 105h98M145 70l70 70M215 70l-70 70M180 39v-17h-36M180 171v17h36M114 105H82V82H55M246 105h32v23h27M134 59l-20-20H88M226 59l20-20h26M134 151l-20 20H88M226 151l20 20h26M55 82h-15M307 128h14"/></g><g fill="#FFE39A"><circle cx="40" cy="82" r="3"/><circle cx="321" cy="128" r="3"/><circle cx="70" cy="39" r="2.7"/><circle cx="290" cy="39" r="2.7"/><circle cx="70" cy="171" r="2.7"/><circle cx="290" cy="171" r="2.7"/><circle cx="180" cy="22" r="3"/><circle cx="216" cy="188" r="3"/></g><g fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".98"><rect x="163" y="78" width="34" height="54" rx="6"/><path d="M173 86h14M174 122h12"/><circle cx="180" cy="105" r="7"/><path d="M180 98v14M173 105h14M163 91h-12v-9h-13M197 91h12v-9h13M163 119h-12v9h-13M197 119h12v9h13"/></g></svg></div>
+      <div class="grid-menu admin-menu-grid">
+        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 8h8M8 12h5M15.5 16.5l2 2 4-4"/></svg></div><div class="menu-info"><h3>Đăng Thông báo</h3><p>Cập nhật bảng tin TDP</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('tasks')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="m8 9 1.5 1.5L12 8M14 10h3M8 15l1.5 1.5L12 14M14 16h3"/></svg></div><div class="menu-info"><h3>Điều hành việc</h3><p>Giao việc & theo dõi</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4M16 15h1"/><path d="M8 3v4M16 3v4"/></svg></div><div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Số tổng hợp theo xóm</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('pccc')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5.5c0 4.7-3.2 7.8-8 9.5-4.8-1.7-8-4.8-8-9.5V6l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></div><div class="menu-info"><h3>PCCC & An toàn</h3><p>Tuyên truyền an toàn</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('comms')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5a1.5 1.5 0 0 0 1.5 1.5H9l6 4V4l-6 4H5.5A1.5 1.5 0 0 0 4 9.5Z"/><path d="M18 9a4.2 4.2 0 0 1 0 6M19.8 6.5a7.5 7.5 0 0 1 0 11"/></svg></div><div class="menu-info"><h3>Soạn tin Loa / Zalo</h3><p>Tạo mẫu & Copy nhanh</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M7 2.5v4M17 2.5v4M3 9h18M7 13h3M14 13h3M7 17h3"/></svg></div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật thông tin chung</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17.5" cy="9.5" r="2.3"/><path d="M3.5 20v-1.2A5.5 5.5 0 0 1 9 13.3a5.5 5.5 0 0 1 5.5 5.5V20ZM15 14a4.7 4.7 0 0 1 5.5 4.6v1.2"/></svg></div><div class="menu-info"><h3>Dữ liệu Dân cư</h3><p>Phân hệ V2 độc lập</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14 4l2.4-.1 1.1 2.1 2.1 1.1-.1 2.4 1.2 2-1.2 2 .1 2.4-2.1 1.1-1.1 2.1L14 19.2l-2 1.2-2-1.2-2.4.1-1.1-2.1-2.1-1.1.1-2.4-1.2-2 1.2-2-.1-2.4 2.1-1.1 1.1-2.1L10 4l2-1.2Z"/><circle cx="12" cy="12" r="3.2"/></svg></div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Xuất JSON / Thoát Admin</p></div></button>
       </div>
       <div class="section-header">
         <h3>Công việc đang theo dõi</h3>
         <button class="btn btn-primary btn-sm" onclick="openAdminModal('tasks')">+ Thêm việc</button>
       </div>
       <div id="adminTaskList"></div>
+      <div class="admin-footer-ribbon"><div class="footer-digital-mark"><svg class="digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false">
+              <g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/>
+                <path d="M180 56v98M131 105h98M145 70l70 70M215 70l-70 70"/>
+                <path d="M180 39v-17h-36M180 171v17h36M114 105H82V82H55M246 105h32v23h27M134 59l-20-20H88M226 59l20-20h26M134 151l-20 20H88M226 151l20 20h26"/>
+                <path d="M55 82h-15M307 128h14M88 39H70M272 39h18M88 171H70M272 171h18"/>
+              </g>
+              <g fill="#FFE39A">
+                <circle cx="40" cy="82" r="3"/><circle cx="321" cy="128" r="3"/><circle cx="70" cy="39" r="2.7"/><circle cx="290" cy="39" r="2.7"/><circle cx="70" cy="171" r="2.7"/><circle cx="290" cy="171" r="2.7"/><circle cx="180" cy="22" r="3"/><circle cx="216" cy="188" r="3"/>
+              </g>
+              <g fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity=".9">
+                <path d="M166 91h28v28h-28zM172 85v-8h16v8M172 125v8h16v-8"/><path d="M180 96v18M171 105h18"/>
+              </g>
+            </svg></div><strong>Ninh Xá</strong><span>Đoàn kết – Văn minh – Phát triển</span></div>
     </div>
   </main>
 
   <nav class="bottom-nav" id="bottomNav">
-    <button class="nav-item active" data-tab="home" onclick="switchTab('home')"><span class="icon">🏠</span>Trang chủ</button>
-    <button class="nav-item" data-tab="news" onclick="switchTab('news')"><span class="icon">📰</span>Tin tức</button>
-    <button class="nav-item" data-tab="feedback" onclick="switchTab('feedback')"><span class="icon">💬</span>Phản ánh</button>
-    <button class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="icon">👤</span>Cá nhân</button>
+    <svg class="nav-digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/>
+        <path d="M180 56v98M131 105h98M145 70l70 70M215 70l-70 70M180 39v-17h-36M180 171v17h36M114 105H82V82H55M246 105h32v23h27M134 59l-20-20H88M226 59l20-20h26M134 151l-20 20H88M226 151l20 20h26M55 82h-15M307 128h14"/>
+      </g>
+      <g fill="#FFE39A"><circle cx="40" cy="82" r="3"/><circle cx="321" cy="128" r="3"/><circle cx="70" cy="39" r="2.7"/><circle cx="290" cy="39" r="2.7"/><circle cx="70" cy="171" r="2.7"/><circle cx="290" cy="171" r="2.7"/><circle cx="180" cy="22" r="3"/><circle cx="216" cy="188" r="3"/></g>
+      <g fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".98"><rect x="163" y="78" width="34" height="54" rx="6"/><path d="M173 86h14M174 122h12"/><circle cx="180" cy="105" r="7"/><path d="M180 98v14M173 105h14M163 91h-12v-9h-13M197 91h12v-9h13M163 119h-12v9h-13M197 119h12v9h13"/></g>
+    </svg>
+    <button class="nav-item active" data-tab="home" onclick="switchTab('home')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg></span>Trang chủ</button>
+    <button class="nav-item" data-tab="news" onclick="switchTab('news')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span>Tin tức</button>
+    <button class="nav-item nav-qr-item" type="button" onclick="openQrDemo()" aria-label="Mã QR"><span class="qr-fab"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18V10a2 2 0 0 1 2-2h8M30 8h8a2 2 0 0 1 2 2v8M40 30v8a2 2 0 0 1-2 2h-8M18 40h-8a2 2 0 0 1-2-2v-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="15" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="26" y="15" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15" y="26" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M27 27h4v4h-4zM34 27h3v3h-3zM27 34h3v3h-3zM34 34h3v3h-3zM22 8V4m-2 2h4M40 22h4m-2-2v4M26 40v4m-2-2h4M8 26H4m2-2v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></button>
+    <button class="nav-item" data-tab="feedback" onclick="switchTab('feedback')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-4-.9L4 20l1.2-3.4A7 7 0 0 1 4 12c0-4.1 3.6-7 8-7s8 2.4 8 6.5Z"/><path d="M8 11h8M8 14h5"/></svg></span>Phản ánh</button>
+    <button class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Cá nhân</button>
   </nav>
 
   <div id="appModal" class="modal-backdrop">
@@ -377,6 +986,8 @@ async function saveNewAdminPassword() {
     }
     function genComms() { document.getElementById('commsOut').value = `📢 THÔNG BÁO TDP NINH XÁ\nKính gửi nhân dân các xóm 11–17 và Tân Lập:\nBan điều hành thông báo: ${document.getElementById('commsTopic').value.trim()||'[CẦN BỔ SUNG]'}.\n- Thời gian, địa điểm: ${document.getElementById('commsTime').value.trim()||'[CẦN BỔ SUNG]'}.\nTrân trọng!`; }
     function exportBackupJSON() { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download=`NINH_XA_SO_V1_${new Date().toISOString().slice(0,10)}.json`; a.click(); }
+
+    function openQrDemo(){openModal('Mã QR – chức năng đang hoàn thiện','<div class="notice-box">Nút quét mã QR đã được bố trí theo giao diện đã duyệt. Chức năng mở camera và xử lý mã QR sẽ được tích hợp ở bước chức năng riêng.</div><p class="card-body">Hiện tại ứng dụng chưa thực hiện quét mã QR.</p>');}
     function openModal(t, h) { document.getElementById('modalTitle').textContent=t; document.getElementById('modalBody').innerHTML=h; document.getElementById('appModal').classList.add('open'); }
     function closeModal() { document.getElementById('appModal').classList.remove('open'); }
     window.addEventListener('DOMContentLoaded', async () => {
