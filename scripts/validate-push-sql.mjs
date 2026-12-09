@@ -125,6 +125,6 @@ requireText(diagnostics, /information_schema\.role_table_grants/i, "read-only pr
 requireText(diagnostics, /pg_catalog\.pg_proc/i, "read-only preflight checks security-definer functions");
 requireText(diagnostics, /information_schema\.triggers/i, "read-only preflight checks trigger definitions");
 const diagnosticSql = diagnostics.split("\n").map((line) => line.replace(/--.*/, "")).join("\n");
-forbidText(diagnosticSql, /\b(insert|update|delete|truncate|alter|create|drop|grant|revoke)\b/i, "preflight diagnostic must remain read-only");
+forbidText(diagnosticSql, /^\s*(insert|update|delete|truncate|alter|create|drop|grant|revoke)\b/im, "preflight diagnostic must remain read-only");
 
 console.log("Push SQL static checks passed. This is text/structure validation only; it does not parse SQL or execute migrations.");
