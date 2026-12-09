@@ -92,7 +92,7 @@ Sau khi áp dụng migration 18–19, dùng báo cáo vận hành chỉ đọc `
 10. Test worker chạy đồng thời: worker cũ không được complete hoặc ghi ledger sau khi lease bị thay; worker đang chạy được gia hạn; crash ở lần thử 12 phải thành dead-letter sau khi lease hết hạn; requeue phải yêu cầu lý do và tạo recovery log có lỗi cũ.
 11. Test delivery ledger: snapshot không đổi khi retry; thiết bị đã delivered không bị gửi lại khi thiết bị khác lỗi; 404/410 thành expired; unsubscribe thành skipped; worker chết giữa provider accept và ledger update được ghi nhận là tình huống at-least-once có thể trùng. Test số lượng recipient trên 500, worker đọc delivery theo lô 500 bằng cursor ID ổn định đến hết, và giới hạn snapshot 10.000 thiết bị.
 12. Test announcement publish/unpublish/republish; feedback reply/resolved; không có recipient; lỗi tạm thời; retry/backoff; dead-letter và requeue.
-13. Chỉ sau khi hoàn thiện nút bật/tắt Push ở client mới kiểm thử iPhone Home Screen: xin quyền sau thao tác người dùng, nhận khi foreground/background, chạm mở đúng màn hình và unsubscribe.
+13. Client đã có nút bật/tắt và luồng subscribe/unsubscribe cho người dân/quản trị, nhưng feature flag vẫn tắt (`PUSH_CLIENT_ENABLED = false`, chưa có VAPID public key). Chỉ bật flag sau khi backend staging và secrets đã được xác minh; sau đó kiểm thử iPhone Home Screen: xin quyền trực tiếp từ thao tác người dùng, đăng ký/hủy, nhận khi foreground/background và chạm mở đúng màn hình.
 14. Kiểm tra log không chứa token, endpoint, private key, nội dung phản ánh hoặc IP thô.
 
 ## 7. Secrets và vận hành chưa cấu hình
@@ -109,7 +109,7 @@ Chưa có key pair hoặc secret nào được tạo/cấu hình trong Supabase.
 - Bài kiểm thử PostgreSQL fixture mô phỏng schema và vai trò Supabase; đây không phải kiểm thử trên dự án Supabase thật, không xác minh policy/runtime đang tồn tại trên production và không gửi Web Push đến nhà cung cấp.
 - Đã làm rõ: giá trị `PushSubscriptionOptions.applicationServerKey` do client gửi chỉ là assertion để phát hiện cấu hình sai, không phải bằng chứng mật mã về VAPID binding. Phản hồi của push service trong staging mới là xác minh thực tế.
 - Đã bổ sung điều kiện bắt buộc xác minh semantics của `X-Forwarded-For`/`X-Real-IP` tại Supabase gateway. Chưa coi IP rate-limit là đã an toàn cho production trước khi kiểm chứng được nguồn IP đáng tin cậy.
-- Chưa có Supabase staging runtime test, chưa chạy migration lên Supabase, chưa deploy Edge Functions, chưa tạo/cấu hình secrets, chưa cấu hình scheduler, chưa nối nút bật/tắt Push vào client và chưa kiểm thử iPhone.
+- Client đã có nút bật/tắt và helper subscribe/unsubscribe, nhưng bị khóa an toàn bằng feature flag; chưa có VAPID public key và chưa gọi các Edge Functions từ giao diện trong trạng thái hiện tại. Chưa có Supabase staging runtime test, chưa chạy migration lên Supabase, chưa deploy Edge Functions, chưa tạo/cấu hình secrets, chưa cấu hình scheduler và chưa kiểm thử iPhone.
 - Chưa merge hoặc deploy production.
 
 **Kết luận:** bộ mã và kiểm thử tự động trên nhánh phát triển đã tiến bộ và đạt CI PostgreSQL fixture; vẫn chưa đủ điều kiện nghiệm thu hoặc vận hành Push thật.
