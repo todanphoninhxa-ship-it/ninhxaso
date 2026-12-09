@@ -61,6 +61,7 @@ where n.nspname = 'public'
     'nx_renew_push_outbox',
     'nx_requeue_dead_push_outbox',
     'nx_snapshot_push_recipients',
+    'nx_record_push_delivery',
     'nx_check_push_rate_limit'
   )
 order by p.proname;
