@@ -240,7 +240,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
   
 /* Vòng 4 – căn chỉnh sát bản mẫu hai màn hình đã duyệt */
 .hero-image{height:220px;min-height:220px;padding:0;display:block;background:#9ed6ff;overflow:hidden}
-.temple-art{display:block;width:100%;height:100%;object-fit:cover}
+
 .hero-slogan{margin-left:9px;margin-right:9px;padding-top:15px;padding-bottom:22px;clip-path:polygon(0 0,100% 0,98% 61%,94% 77%,85% 91%,69% 97%,50% 100%,31% 97%,15% 91%,6% 77%,2% 61%)}
 .hero-slogan:before,.hero-slogan:after{clip-path:inherit}
 .welcome-card{position:relative;z-index:1;margin:0 10px;padding:12px 14px;min-height:74px;gap:10px;border-radius:18px;background:#fff}
@@ -321,17 +321,37 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 .logo-badge{width:54px;height:54px;flex:0 0 54px;border-radius:17px;background:transparent;border:0;box-shadow:none;padding:0}
 .logo-badge svg{width:100%;height:100%;display:block;overflow:visible}
 
+
+/* Vòng chỉnh: toàn bộ khối chào Người dân dùng nền xanh; slogan có phân cấp rõ */
+#citizenArea .hero-panel{position:relative;overflow:hidden;margin:0 0 16px;padding:18px 13px 13px;border:1px solid rgba(235,202,119,.78);border-radius:23px;background:linear-gradient(145deg,#062E69 0%,#06458F 48%,#0873BE 100%);box-shadow:0 9px 23px rgba(5,43,96,.2)}
+#citizenArea .hero-panel:before{content:"";position:absolute;right:-95px;top:-110px;width:240px;height:240px;border:1px solid rgba(255,255,255,.13);border-radius:50%;box-shadow:0 0 0 17px rgba(255,255,255,.035),0 0 0 36px rgba(255,255,255,.025)}
+#citizenArea .hero-panel:after{content:"";position:absolute;left:-80px;bottom:-130px;width:220px;height:220px;border:1px solid rgba(255,226,166,.16);border-radius:50%;box-shadow:0 0 0 18px rgba(255,255,255,.025)}
+#citizenArea .hero-slogan{position:relative;z-index:1;overflow:visible;clip-path:none;margin:0;padding:5px 3px 14px;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:center}
+#citizenArea .hero-slogan:before,#citizenArea .hero-slogan:after{display:none}
+#citizenArea .slogan-lines{display:grid;grid-template-columns:1fr 1fr;gap:9px 8px;position:relative;padding:0 0 14px}
+#citizenArea .slogan-lines:after{content:"";position:absolute;left:20%;right:20%;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,222,153,.8),transparent)}
+#citizenArea .slogan-lines span{display:flex;flex-direction:column;justify-content:center;min-height:54px;padding:8px 5px;border:1px solid rgba(255,232,179,.28);border-radius:12px;background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.035));color:#FFE6A0;font-size:10px;line-height:1.35;font-weight:900;letter-spacing:.35px}
+#citizenArea .slogan-lines b{display:block;margin-top:3px;color:#fff;font-size:9px;font-weight:700;letter-spacing:.15px}
+#citizenArea .hero-slogan span{display:inline-flex;margin-top:12px;padding:7px 19px;border:1px solid #F6D88D;border-radius:30px;color:#103D78;background:linear-gradient(100deg,#F4D17B,#FFF0C1,#EBC15B);font-size:10px;font-weight:900;letter-spacing:1.1px}
+#citizenArea .welcome-card{position:relative;z-index:1;display:flex;align-items:center;gap:11px;margin:0;padding:12px 10px;border:1px solid rgba(220,237,255,.32);border-radius:16px;background:rgba(3,39,87,.35);box-shadow:none}
+#citizenArea .welcome-symbol{background:linear-gradient(145deg,#F3D17A,#DCA844);color:#123D77}
+#citizenArea .welcome-card h2{color:#FFF0C2}
+#citizenArea .welcome-card p{color:#E3F1FF}
+#citizenArea .welcome-leaf{color:#B9E5C4}
+.logo-badge{width:54px;height:54px;flex:0 0 54px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.logo-badge svg{width:100%;height:100%;display:block;overflow:visible}
+
 </style>
 </head>
 <body>
   <header>
     <div class="brand">
       <div class="logo-badge" aria-label="Biểu trưng NX Ninh Xá"><svg viewBox="0 0 64 64" role="img" aria-hidden="true">
-        <defs><linearGradient id="nxGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF0B1"/><stop offset="1" stop-color="#D9A83F"/></linearGradient></defs>
-        <rect x="3.5" y="3.5" width="57" height="57" rx="17" fill="#08458F" stroke="url(#nxGold)" stroke-width="2"/>
-        <path d="M16 46V18L31 46V18" fill="none" stroke="#FFF0B1" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M36 18L51 46M51 18L36 46" fill="none" stroke="#64C8F5" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M12 52H52" stroke="#F2CE75" stroke-width="1.2" stroke-linecap="round" opacity=".85"/>
+        <defs><linearGradient id="nxFrame" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFE9A1"/><stop offset=".52" stop-color="#D7A642"/><stop offset="1" stop-color="#FFF0BD"/></linearGradient><linearGradient id="nxN" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFF3C8"/><stop offset="1" stop-color="#E6B94F"/></linearGradient></defs>
+        <path d="M32 3.8 55.5 17v30L32 60.2 8.5 47V17L32 3.8Z" fill="#073B80" stroke="url(#nxFrame)" stroke-width="2.1" stroke-linejoin="round"/>
+        <path d="M17 43V21L31 43V21" fill="none" stroke="url(#nxN)" stroke-width="4.4" stroke-linecap="square" stroke-linejoin="miter"/>
+        <path d="M36 21 50 43M50 21 36 43" fill="none" stroke="#74D3F4" stroke-width="4.4" stroke-linecap="square"/>
+        <path d="M12.5 16.5 32 5.5 51.5 16.5" fill="none" stroke="#FFFFFF" stroke-opacity=".22" stroke-width="1"/>
       </svg></div>
       <div class="brand-text">
         <h1>NINH XÁ SỐ</h1>
@@ -355,7 +375,12 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       <section id="tab-home" class="tab-page active">
         <section class="hero-panel" aria-label="Giới thiệu NINH XÁ SỐ">
           <div class="hero-slogan">
-            <p>DÂN CHỦ TRONG ĐIỀU HÀNH<br>SỐ HÓA TRONG QUẢN LÝ<br>MINH BẠCH TRONG THU CHI<br>NHÂN DÂN ĐƯỢC THỤ HƯỞNG</p>
+            <div class="slogan-lines" aria-label="Dân chủ trong điều hành; Số hóa trong quản lý; Minh bạch trong thu chi; Nhân dân được thụ hưởng">
+              <span>DÂN CHỦ <b>TRONG ĐIỀU HÀNH</b></span>
+              <span>SỐ HÓA <b>TRONG QUẢN LÝ</b></span>
+              <span>MINH BẠCH <b>TRONG THU CHI</b></span>
+              <span>NHÂN DÂN <b>ĐƯỢC THỤ HƯỞNG</b></span>
+            </div>
             <span>TỔ DÂN PHỐ NINH XÁ</span>
           </div>
           <div class="welcome-card">
