@@ -49,6 +49,7 @@ const edgeOnly = read("20261217000000_feedback_edge_only.sql");
 const recovery = read("20261218000000_outbox_lease_recovery.sql");
 const deliveryLedger = read("20261219000000_outbox_delivery_ledger.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
+const runtimeAudit = fs.readFileSync("supabase/diagnostics/20261219_outbox_runtime_audit.sql", "utf8");
 const dispatcher = fs.readFileSync("supabase/functions/push-dispatch/index.ts", "utf8");
 
 function requireText(source, pattern, label) {
