@@ -267,12 +267,17 @@ Deno.serve(async (req: Request) => {
           continue;
         }
 
+        let providerError: unknown = null;
         try {
           await webpush.sendNotification({
             endpoint: subscription.endpoint,
             keys: { p256dh: subscription.p256dh, auth: subscription.auth_key },
           }, JSON.stringify({ title, body, url: targetUrl, tag }), { TTL: 86400 });
+        } catch (err) {
+          providerError = err;
+        }
 
+        if (providerError === null) {
           await updateDelivery(supabase, delivery.id, {
             status: "delivered",
             attempts: delivery.attempts + 1,
@@ -280,8 +285,8 @@ Deno.serve(async (req: Request) => {
             delivered_at: new Date().toISOString(),
             last_error: null,
           });
-        } catch (err) {
-          const status = Number((err as { statusCode?: number })?.statusCode || 0);
+        } else {
+          const status = Number((providerError as { statusCode?: number })?.statusCode || 0);
           const attemptUpdate = {
             attempts: delivery.attempts + 1,
             last_attempt_at: new Date().toISOString(),
