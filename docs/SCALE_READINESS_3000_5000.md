@@ -62,14 +62,14 @@ Không dùng tổng nhân khẩu làm đại diện cho concurrency hoặc số 
 
 | Kịch bản | Quy mô kiểm thử | Mục tiêu |
 |---|---:|---|
-| Dữ liệu nền | 5.000 nhân khẩu, nhiều TDP | Kiểm tra truy vấn, phân trang, cách ly tenant |
+| Dữ liệu nền | 3.000–5.000 nhân khẩu của TDP Ninh Xá | Kiểm tra truy vấn, phân trang và dữ liệu tăng trưởng |
 | Người dùng hoạt động | 1.000 phiên giả lập theo đợt | Đo API latency, lỗi và tài nguyên |
 | Đỉnh truy cập | 250–500 request đồng thời có kiểm soát | Tìm điểm nghẽn, không mặc định là năng lực cam kết |
 | Gửi thông báo | 5.000 thiết bị đăng ký giả lập | Đo fan-out, queue drain, retry và thời gian hoàn tất |
 | Phản ánh | 50–100 lượt gửi/phút trong đợt kiểm thử | Kiểm tra ghi đồng thời, chống spam và không mất bản ghi |
 | Tải hỗn hợp | Đọc tin + gửi phản ánh + quản trị + push cùng lúc | Đảm bảo tác vụ nền không làm treo luồng người dùng |
 | Sự cố | Provider 429/500, timeout, worker crash, DB chậm | Kiểm tra backoff, lease recovery, dead-letter |
-| Cách ly | Hai TDP và nhiều vai trò | Không đọc/ghi/gửi chéo tenant |
+| Phân quyền | Tài khoản quản trị và người dân trong TDP Ninh Xá | Không vượt quyền, không lộ dữ liệu quản trị |
 
 Các con số concurrency ở bảng là kịch bản thử tải để tìm giới hạn, không phải cam kết 250–500 người đồng thời. Chỉ công bố năng lực sau khi có số liệu staging, cấu hình Supabase cụ thể và biên an toàn.
 
