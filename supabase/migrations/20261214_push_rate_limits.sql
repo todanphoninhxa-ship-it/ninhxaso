@@ -4,7 +4,7 @@ begin;
 
 create table if not exists public.push_rate_limits (
   ip_hash text not null,
-  action text not null check (action in ('citizen_register', 'admin_register', 'feedback_create')),
+  action text not null check (action in ('citizen_register', 'admin_register', 'feedback_create', 'citizen_unregister')),
   window_started_at timestamptz not null,
   request_count integer not null check (request_count >= 0),
   updated_at timestamptz not null default now(),
