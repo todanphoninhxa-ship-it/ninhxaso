@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = "supabase/migrations";
+const diagnosticsPath = "supabase/diagnostics/20261210_push_security_preflight.sql";
 const migrations = [
   "20261210000000_web_push_tables.sql",
   "20261211000000_feedback_push_atomic_rpc.sql",
@@ -43,6 +44,7 @@ const rate = read("20261214000000_push_rate_limits.sql");
 const rls = read("20261215000000_secure_rls_admin_uid.sql");
 const resolution = read("20261216000000_feedback_resolution_push.sql");
 const edgeOnly = read("20261217000000_feedback_edge_only.sql");
+const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
 
 function requireText(source, pattern, label) {
   if (!pattern.test(source)) throw new Error(`SQL static check failed: ${label}`);
@@ -103,5 +105,13 @@ requireText(resolution, /new\.status = 'Đã xử lý'/i, "resolved transition")
 requireText(resolution, /push_outbox_target_chk/i, "event target constraint updated");
 requireText(edgeOnly, /drop policy if exists "Dan gui phan anh"/i, "disable direct anonymous feedback insert only in final migration");
 forbidText(base + feedbackRpc + announcement + worker + rate + resolution, /grant\s+all\s+on\s+public\.[a-z_]+\s+to\s+(anon|authenticated)/i, "client role access to private push tables");
+
+
+requireText(diagnostics, /pg_catalog\\.pg_policies/i, "read-only preflight lists every RLS policy");
+requireText(diagnostics, /information_schema\\.role_table_grants/i, "read-only preflight checks explicit table grants");
+requireText(diagnostics, /pg_catalog\\.pg_proc/i, "read-only preflight checks security-definer functions");
+requireText(diagnostics, /information_schema\\.triggers/i, "read-only preflight checks trigger definitions");
+const diagnosticSql = diagnostics.replace(/--[^\\n]*/g, "").replace(/\\/\\*[\\s\\S]*?\\*\\//g, "");
+forbidText(diagnosticSql, /\\b(insert|update|delete|truncate|alter|create|drop|grant|revoke)\\b/i, "preflight diagnostic must remain read-only");
 
 console.log("Push SQL static checks passed. This is text/structure validation only; it does not parse SQL or execute migrations.");
