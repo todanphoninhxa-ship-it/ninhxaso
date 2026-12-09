@@ -12,6 +12,30 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
 
+function getTrustedClientIp(req: Request): string | null {
+  // Supabase gateway should append the connecting client as the final X-Forwarded-For value.
+  const forwarded = req.headers.get("x-forwarded-for") || "";
+  const candidate = forwarded.split(",").map((part) => part.trim()).filter(Boolean).at(-1)
+    || req.headers.get("x-real-ip")?.trim() || "";
+  if (!candidate || candidate.length > 64 || /[\\s,]/.test(candidate)) return null;
+  return candidate;
+}
+
+async function checkRateLimit(db: ReturnType<typeof createClient>, req: Request): Promise<boolean> {
+  const ip = getTrustedClientIp(req);
+  if (!ip) return false;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+  const ipHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  const { data, error } = await db.rpc("nx_check_push_rate_limit", {
+    p_ip_hash: ipHash,
+    p_action: "citizen_register",
+    p_limit: 6,
+    p_window_seconds: 3600,
+  });
+  if (error) throw new Error("Rate limit service unavailable");
+  return data === true;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -35,8 +59,16 @@ Deno.serve(async (req: Request) => {
 
   let endpoint: URL;
   try { endpoint = new URL(sub.endpoint); } catch { return json({ error: "Invalid endpoint" }, 400); }
+  const host = endpoint.hostname.toLowerCase();
+  const allowedPushHost = host === "fcm.googleapis.com"
+    || host === "web.push.apple.com"
+    || host === "updates.push.services.mozilla.com"
+    || host.endsWith(".push.services.mozilla.com")
+    || host.endsWith(".notify.windows.com");
+  if (!allowedPushHost) return json({ error: "Unsupported push service endpoint" }, 400);
   if (endpoint.protocol !== "https:" || endpoint.hostname.length > 253 ||
-      sub.endpoint.length > 2048 || sub.keys.p256dh.length > 256 || sub.keys.auth.length > 128) {
+      sub.endpoint.length > 2048 || sub.keys.p256dh.length < 20 || sub.keys.p256dh.length > 256 ||
+      sub.keys.auth.length < 10 || sub.keys.auth.length > 128) {
     return json({ error: "Subscription fields are invalid" }, 400);
   }
 
@@ -45,6 +77,9 @@ Deno.serve(async (req: Request) => {
   // The server validates endpoint/key structure and binds the generated device token.
 
   const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
+  try {
+    if (!(await checkRateLimit(supabase, req))) return json({ error: "Quá nhiều yêu cầu. Vui lòng thử lại sau." }, 429);
+  } catch { return json({ error: "Rate limit service unavailable" }, 503); }
   const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
   const token = Array.from(tokenBytes, (b) => b.toString(16).padStart(2, "0")).join("");
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
