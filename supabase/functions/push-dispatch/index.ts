@@ -65,7 +65,7 @@ Deno.serve(async (req: Request) => {
         body = "Có phản ánh mới gửi tới Ban điều hành.";
         tag = `feedback-${job.feedback_id}`;
         targetUrl = "./index.html?section=admin-feedback";
-      } else if (job.event_type === "feedback_replied") {
+      } else if (job.event_type === "feedback_replied" || job.event_type === "feedback_resolved") {
         const { data: feedback, error } = await supabase.from("feedbacks")
           .select("id").eq("id", job.feedback_id).maybeSingle();
         if (error || !feedback) throw new Error("Feedback record unavailable");
@@ -81,8 +81,10 @@ Deno.serve(async (req: Request) => {
           if (recipientError) throw new Error("Citizen subscription lookup failed");
           if (data) recipients = [data];
         }
-        body = "Ban điều hành đã phản hồi phản ánh của bạn.";
-        tag = `reply-${job.feedback_id}`;
+        body = job.event_type === "feedback_resolved"
+          ? "Phản ánh của bạn đã được đánh dấu là đã xử lý."
+          : "Ban điều hành đã phản hồi phản ánh của bạn.";
+        tag = `${job.event_type}-${job.feedback_id}`;
         targetUrl = "./index.html?tab=feedback";
       } else if (job.event_type === "announcement_published") {
         const { data: announcement, error } = await supabase.from("announcements")
