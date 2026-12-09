@@ -1,0 +1,131 @@
+\set ON_ERROR_STOP on
+set request.jwt.claim.role = 'service_role';
+
+-- Seed one admin device and one citizen device.
+insert into public.push_subscriptions(endpoint, p256dh, auth_key, audience, admin_user_id)
+values (
+  'https://fcm.googleapis.com/fcm/send/admin-test',
+  '01234567890123456789012345678901234567890',
+  'abcdefghijklmnop',
+  'admin',
+  '96770e00-51d0-494e-91f9-12d2f2dd58fa'
+);
+insert into public.push_subscriptions(endpoint, p256dh, auth_key, audience, device_token_hash)
+values (
+  'https://fcm.googleapis.com/fcm/send/citizen-test',
+  '01234567890123456789012345678901234567890',
+  'abcdefghijklmnop',
+  'citizen',
+  repeat('a', 64)
+);
+
+do $feedback_test$
+declare
+  v_feedback_id uuid;
+begin
+  v_feedback_id := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Người dân thử nghiệm', 'Nội dung phản ánh thử nghiệm hợp lệ',
+    repeat('a', 64)
+  );
+  if not exists (select 1 from public.feedback_push_links where feedback_id = v_feedback_id) then
+    raise exception 'Feedback device link was not created';
+  end if;
+  if not exists (select 1 from public.push_outbox where feedback_id = v_feedback_id and event_type = 'feedback_created') then
+    raise exception 'Feedback-created outbox event was not enqueued';
+  end if;
+
+  update public.feedbacks set admin_reply = 'Đã tiếp nhận phản ánh', status = 'Đã xử lý'
+  where id = v_feedback_id;
+
+  if not exists (select 1 from public.push_outbox where feedback_id = v_feedback_id and event_type = 'feedback_replied') then
+    raise exception 'Feedback-replied outbox event was not enqueued';
+  end if;
+  if not exists (select 1 from public.push_outbox where feedback_id = v_feedback_id and event_type = 'feedback_resolved') then
+    raise exception 'Feedback-resolved outbox event was not enqueued';
+  end if;
+end
+$feedback_test$;
+
+insert into public.announcements(title, category, content, is_published)
+values ('Thông báo thử nghiệm', 'Chung', 'Nội dung thử nghiệm', true);
+
+do $announcement_test$
+begin
+  if not exists (select 1 from public.push_outbox where event_type = 'announcement_published') then
+    raise exception 'Announcement-published outbox event was not enqueued';
+  end if;
+end
+$announcement_test$;
+
+do $rate_limit_test$
+declare
+  v_hash text := repeat('b', 64);
+begin
+  if public.nx_check_push_rate_limit(v_hash, 'feedback_create', 2, 600) is not true then
+    raise exception 'First rate-limit request should pass';
+  end if;
+  if public.nx_check_push_rate_limit(v_hash, 'feedback_create', 2, 600) is not true then
+    raise exception 'Second rate-limit request should pass';
+  end if;
+  if public.nx_check_push_rate_limit(v_hash, 'feedback_create', 2, 600) is not false then
+    raise exception 'Third rate-limit request should be blocked';
+  end if;
+end
+$rate_limit_test$;
+
+create temporary table test_claimed_jobs as
+select * from public.nx_claim_push_outbox(20);
+
+do $delivery_test$
+declare
+  job record;
+  v_ids uuid[];
+  v_delivery_id bigint;
+  v_status text;
+begin
+  for job in select * from test_claimed_jobs loop
+    if job.event_type = 'feedback_created' then
+      select array_agg(id) into v_ids from public.push_subscriptions where audience = 'admin' and is_active;
+    elsif job.event_type = 'announcement_published' then
+      select array_agg(id) into v_ids from public.push_subscriptions where audience = 'citizen' and is_active;
+    else
+      select array_agg(subscription_id) into v_ids
+      from public.feedback_push_links where feedback_id = job.feedback_id;
+    end if;
+
+    perform public.nx_snapshot_push_recipients(job.id, job.lease_token, coalesce(v_ids, '{}'::uuid[]));
+
+    if not exists (select 1 from public.push_outbox_deliveries where event_id = job.id) then
+      raise exception 'Expected recipient snapshot rows for event %', job.id;
+    end if;
+
+    select id, status into v_delivery_id, v_status
+    from public.push_outbox_deliveries where event_id = job.id limit 1;
+    if v_status <> 'pending' then
+      raise exception 'New recipient delivery must start pending';
+    end if;
+
+    perform public.nx_record_push_delivery(job.id, job.lease_token, v_delivery_id, 'delivered', null, true);
+    perform public.nx_complete_push_outbox(job.id, job.lease_token, true, null);
+  end loop;
+end
+$delivery_test$;
+
+do $assertions$
+begin
+  if exists (select 1 from public.push_outbox where processed_at is null) then
+    raise exception 'All seeded outbox events should be processed';
+  end if;
+  if exists (select 1 from public.push_outbox_deliveries where status = 'pending') then
+    raise exception 'No pending deliveries should remain after completion';
+  end if;
+  if exists (select 1 from public.push_outbox where processed_at is not null and recipients_snapshotted_at is null) then
+    raise exception 'Processed events must have a recipient snapshot';
+  end if;
+  if exists (select 1 from pg_catalog.pg_policies where schemaname = 'public' and tablename = 'feedbacks' and policyname = 'Dan gui phan anh') then
+    raise exception 'Direct public feedback INSERT policy should be removed by final migration';
+  end if;
+end
+$assertions$;
+
+select 'push migration integration tests passed' as result;
