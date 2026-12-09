@@ -106,7 +106,8 @@
     .nav-item { gap:4px; font-size:10.5px; }
     .nav-item.active { color:var(--primary); }
     .nav-item.active span.icon { transform:translateY(-1px); }
-    .nav-item span.icon { font-size:19px; display:grid; place-items:center; }\n    .nav-item span.icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .nav-item span.icon { font-size:19px; display:grid; place-items:center; }
+    .nav-item span.icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     .admin-intro { color:#fff; border-radius:17px; padding:16px; background:linear-gradient(125deg,#123568,#2875D5); box-shadow:0 6px 18px rgba(18,53,104,.17); margin-bottom:15px; }
     .admin-intro h2 { font-size:17px; margin-bottom:6px; }
     .admin-intro p { font-size:10.5px; line-height:1.45; color:#E2EDFA; font-weight:700; }
@@ -305,7 +306,8 @@
       <div id="modalBody"></div>
     </div>
   </div>
-  <script>\n
+  <script>
+
     // BẢN DEMO CÔ LẬP: không nạp Supabase, không đăng nhập thật,
     // không đọc/ghi dữ liệu máy chủ hoặc dữ liệu trình duyệt thật.
     const demoNews = [
@@ -352,5 +354,7 @@
       document.getElementById('statTasks').textContent='02';document.getElementById('statFeedback').textContent='01';document.getElementById('statNews').textContent='02';
     }
     window.addEventListener('DOMContentLoaded',renderDemo);
-\n  </script>\n</body>
+
+  </script>
+</body>
 </html>
