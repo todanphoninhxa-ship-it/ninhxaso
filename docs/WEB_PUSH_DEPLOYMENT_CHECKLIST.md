@@ -77,3 +77,5 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 - Đã bổ sung hàm `isAdmin()` / `requireAdmin()` và chặn thêm các thao tác mở khu vực quản trị, đăng thông báo, thêm/sửa/xóa công việc, cập nhật thông tin công khai, xử lý/trả lời phản ánh và xuất backup nếu UID phiên không trùng UID quản trị đã duyệt.
 - Việc kiểm tra UID ở trình duyệt chỉ là lớp bảo vệ giao diện; không thay thế RLS. Các policy hiện tại vẫn phải được sửa/kiểm thử ở Supabase trước khi đưa bản mới vào production.
 - Luồng gửi phản ánh hiện hành vẫn dùng insert trực tiếp từ client; chưa chuyển sang Edge Function vì Edge Function và migration chưa được triển khai. Không bật tính năng push riêng cho người gửi trước khi hoàn thành staging.
+
+- Đã bổ sung đồng bộ trạng thái phiên đăng nhập: khi Supabase báo đăng xuất từ tab/thiết bị khác hoặc xuất hiện phiên không thuộc UID quản trị, giao diện xóa dữ liệu phản ánh/công việc khỏi bộ nhớ và chuyển về chế độ người dân. Đây là bảo vệ trạng thái phía client; quyền dữ liệu vẫn phụ thuộc RLS.
