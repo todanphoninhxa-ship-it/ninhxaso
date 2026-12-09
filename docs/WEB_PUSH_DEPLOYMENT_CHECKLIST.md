@@ -55,9 +55,9 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 
 ## Operational and security gates before production
 
-- Atomic server-side rate limits are drafted: citizen registration 6/hour/IP, admin registration 10/hour/IP, feedback creation 5/10 minutes/IP. Confirm the Supabase gateway appends the actual client IP as the final `X-Forwarded-For` value; the functions fail closed if no usable IP is present.
+- Atomic server-side rate limits are drafted: citizen registration 6/hour/IP, admin registration 10/hour/IP, citizen unsubscribe 10/hour/IP, feedback creation 5/10 minutes/IP. Confirm the Supabase gateway appends the actual client IP as the final `X-Forwarded-For` value; the functions fail closed if no usable IP is present.
 - IPs are HMAC-SHA256 hashed with `NX_RATE_LIMIT_SALT`; raw IPs are not stored by the rate-limit table.
-- Push subscription endpoints are restricted to known browser push-provider hosts; test the actual iOS Safari endpoint against the allow-list before enabling.
+- Push subscription endpoints are restricted to known browser push-provider hosts, HTTPS, without custom ports or URL credentials; test the actual iOS Safari endpoint against the allow-list before enabling.
 - Edge Functions reject malformed JSON and request bodies over 16 KiB.
 - Confirm the `web-push` npm package works in Supabase Edge Runtime; run lint/type-check and integration tests.
 - Confirm outbox retry and duplicate behavior, including partial delivery and provider 404/410 responses.
@@ -100,7 +100,7 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 ## Bổ sung bảo vệ API và điều hướng thông báo
 
 - Migration `20261214_push_rate_limits.sql` tạo bảng giới hạn tần suất và RPC chỉ cho `service_role`. Mức dự kiến: 5 phản ánh/10 phút/IP, 6 đăng ký citizen/giờ/IP, 10 đăng ký admin/giờ/IP.
-- Ba Edge Function dùng HMAC-SHA256 với secret `NX_RATE_LIMIT_SALT` để lưu hash IP; không lưu IP thô. Cần xác minh Supabase gateway đặt IP thật ở cuối `X-Forwarded-For`; nếu không có IP hợp lệ, function từ chối xử lý.
+- Các Edge Function công khai dùng HMAC-SHA256 với secret `NX_RATE_LIMIT_SALT` để lưu hash IP; không lưu IP thô. Cần xác minh Supabase gateway đặt IP thật ở cuối `X-Forwarded-For`; nếu không có IP hợp lệ, function từ chối xử lý.
 - Đã giới hạn payload thực tế ở 16 KiB, kiểm tra object JSON và allow-list hostname của dịch vụ Push để giảm nguy cơ endpoint giả/SSRF.
 - Client nhánh thử nghiệm đã chuyển thao tác gửi phản ánh sang `feedback-create`. Migration `20261215_feedback_edge_only.sql` sẽ gỡ INSERT công khai trực tiếp, nhưng chỉ được chạy sau khi Edge Function và RPC hoạt động tốt ở staging.
 - Push payload của thông báo mới điều hướng đến tab Tin tức; phản ánh mới và phản hồi điều hướng đến tab Phản ánh. Client đã xử lý tham số `?tab=` sau đồng bộ dữ liệu.
