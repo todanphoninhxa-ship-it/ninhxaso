@@ -115,6 +115,8 @@ requireText(deliveryLedger, /Cannot complete while recipient deliveries remain p
 requireText(deliveryLedger, /p_lease_token uuid[\s\S]*?p_delivery_id bigint/i, "delivery ledger updates require an event lease");
 requireText(dispatcher, /nx_snapshot_push_recipients/i, "dispatcher persists the recipient snapshot");
 requireText(dispatcher, /push_outbox_deliveries/i, "dispatcher consults the per-recipient delivery ledger");
+requireText(dispatcher, /const DELIVERY_PAGE_SIZE = 500/i, "recipient deliveries are processed in bounded pages");
+requireText(dispatcher, /\.gt\("id", lastDeliveryId\)[\s\S]*?\.order\("id", \{ ascending: true \}\)[\s\S]*?\.range\(0, DELIVERY_PAGE_SIZE - 1\)/i, "recipient delivery pagination uses a stable ID cursor");
 requireText(dispatcher, /recordDelivery\(supabase, job, delivery\.id, "delivered"/i, "successful recipient delivery is recorded");
 requireText(dispatcher, /nx_record_push_delivery/i, "recipient state changes use the lease-checked RPC");
 requireText(dispatcher, /if \(error\) throw new Error\("Announcement record lookup failed"\)/i, "announcement lookup errors remain retryable");
