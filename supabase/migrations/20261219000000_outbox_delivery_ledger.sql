@@ -44,6 +44,8 @@ set search_path = ''
 as $function$
 declare
   v_snapshot_at timestamptz;
+  v_event_type text;
+  v_feedback_id uuid;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
     raise exception 'service_role required';
@@ -53,7 +55,8 @@ begin
     raise exception 'Invalid recipient snapshot parameters';
   end if;
 
-  select recipients_snapshotted_at into v_snapshot_at
+  select recipients_snapshotted_at, event_type, feedback_id
+  into v_snapshot_at, v_event_type, v_feedback_id
   from public.push_outbox
   where id = p_id
     and lease_token = p_lease_token
@@ -76,6 +79,18 @@ begin
   select p_id, ps.id
   from unnest(coalesce(p_subscription_ids, '{}'::uuid[])) as requested(id)
   join public.push_subscriptions ps on ps.id = requested.id and ps.is_active = true
+  where
+    (v_event_type = 'feedback_created'
+      and ps.audience = 'admin'
+      and ps.admin_user_id = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid)
+    or (v_event_type = 'announcement_published' and ps.audience = 'citizen')
+    or (v_event_type in ('feedback_replied', 'feedback_resolved')
+      and ps.audience = 'citizen'
+      and exists (
+        select 1 from public.feedback_push_links fpl
+        where fpl.feedback_id = v_feedback_id
+          and fpl.subscription_id = ps.id
+      ))
   on conflict (event_id, subscription_id) do nothing;
 
   update public.push_outbox
@@ -103,6 +118,7 @@ begin
     raise exception 'service_role required';
   end if;
   if p_event_id is null or p_lease_token is null or p_delivery_id is null
+     or p_status is null
      or p_status not in ('pending', 'delivered', 'expired', 'skipped')
      or p_attempted is null then
     raise exception 'Invalid recipient delivery update';
