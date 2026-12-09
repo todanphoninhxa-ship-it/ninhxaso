@@ -88,5 +88,7 @@ create policy "Quan tri toan quyen cong viec" on public.tasks
 
 grant usage on schema public, auth to anon, authenticated, service_role;
 grant select on public.announcements, public.public_info to anon, authenticated;
+grant select, insert on public.feedbacks to anon;
+grant all on public.feedbacks to authenticated;
 grant all on all tables in schema public to service_role;
 grant usage on schema supabase_migrations to postgres;
