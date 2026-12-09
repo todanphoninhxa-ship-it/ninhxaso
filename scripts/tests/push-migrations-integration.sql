@@ -361,4 +361,85 @@ begin
 end
 $large_fanout_test$;
 
+
+-- Verify dead-letter recovery is atomic, audited, and claimable again.
+do $dead_letter_recovery_test$
+declare
+  v_feedback_id uuid;
+  v_event_id bigint;
+  v_job record;
+  v_logged_attempts integer;
+  v_logged_error text;
+  v_attempts integer;
+  v_dead_lettered_at timestamptz;
+begin
+  v_feedback_id := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Người dân thử nghiệm', 'Kiểm thử phục hồi sự kiện dead-letter', null
+  );
+
+  select id into v_event_id
+  from public.push_outbox
+  where feedback_id = v_feedback_id and event_type = 'feedback_created';
+
+  update public.push_outbox
+  set attempts = 12,
+      dead_lettered_at = now(),
+      locked_at = null,
+      lease_token = null,
+      last_error = 'Simulated terminal delivery failure'
+  where id = v_event_id;
+
+  perform public.nx_requeue_dead_push_outbox(
+    v_event_id,
+    'Đã kiểm tra nguyên nhân và xác nhận có thể thử lại'
+  );
+
+  select prior_attempts, prior_error
+  into v_logged_attempts, v_logged_error
+  from public.push_outbox_recovery_log
+  where event_id = v_event_id
+  order by id desc
+  limit 1;
+
+  if v_logged_attempts <> 12 or v_logged_error <> 'Simulated terminal delivery failure' then
+    raise exception 'Dead-letter recovery did not preserve the prior attempt count and error';
+  end if;
+
+  select attempts, dead_lettered_at
+  into v_attempts, v_dead_lettered_at
+  from public.push_outbox
+  where id = v_event_id;
+
+  if v_attempts <> 0 or v_dead_lettered_at is not null then
+    raise exception 'Dead-letter event was not reset to a claimable state';
+  end if;
+
+  create temporary table recovery_claimed_jobs as
+  select * from public.nx_claim_push_outbox(50);
+
+  select * into v_job
+  from recovery_claimed_jobs
+  where id = v_event_id;
+
+  if v_job.id is null or v_job.lease_token is null then
+    raise exception 'Recovered event was not claimable';
+  end if;
+
+  perform public.nx_complete_push_outbox(
+    v_job.id, v_job.lease_token, false, 'Simulated retry scheduled by integration test'
+  );
+
+  if not exists (
+    select 1 from public.push_outbox
+    where id = v_event_id
+      and processed_at is null
+      and locked_at is null
+      and next_attempt_at > now()
+      and dead_lettered_at is null
+  ) then
+    raise exception 'Failed retry did not release its lease and schedule backoff';
+  end if;
+end
+$dead_letter_recovery_test$;
+
 select 'push migration integration tests passed' as result;
