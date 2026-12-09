@@ -9,6 +9,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 const ADMIN_UID = "96770e00-51d0-494e-91f9-12d2f2dd58fa";
 const SUBSCRIPTION_PAGE_SIZE = 500;
+const DELIVERY_PAGE_SIZE = 500;
 
 type OutboxJob = {
   id: number;
@@ -230,85 +231,90 @@ Deno.serve(async (req: Request) => {
 
       if (!recipientsSnapshotted) await snapshotRecipients(supabase, job, recipients);
 
-      const { data: deliveries, error: deliveryError } = await supabase.from("push_outbox_deliveries")
-        .select("id, subscription_id, attempts")
-        .eq("event_id", job.id)
-        .eq("status", "pending");
-      if (deliveryError) throw new Error("Could not load pending recipient deliveries");
-      const pendingDeliveries = (deliveries || []) as DeliveryRow[];
-
-      if (!pendingDeliveries.length) {
-        await completeJob(supabase, job, true);
-        processed++;
-        continue;
-      }
-
-      const subscriptionIds = pendingDeliveries
-        .map((delivery) => delivery.subscription_id)
-        .filter((id): id is string => Boolean(id));
-      const subscriptionsResult = subscriptionIds.length
-        ? await supabase.from("push_subscriptions")
-          .select("id, endpoint, p256dh, auth_key, is_active")
-          .in("id", subscriptionIds)
-        : { data: [], error: null };
-      if (subscriptionsResult.error) throw new Error("Could not load snapshotted subscriptions");
-
-      const subscriptionById = new Map<string, PushSubscriptionRow>(
-        ((subscriptionsResult.data || []) as PushSubscriptionRow[]).map((subscription) => [subscription.id, subscription]),
-      );
       const errors: string[] = [];
+      let lastDeliveryId = 0;
 
-      for (const delivery of pendingDeliveries) {
-        await renewJobLease(supabase, job);
+      // Process every pending recipient in bounded, stable ID pages. Successful
+      // rows leave the pending set; retries restart at ID 0 and only revisit
+      // recipients that have not reached a terminal state.
+      while (true) {
+        const { data: deliveries, error: deliveryError } = await supabase.from("push_outbox_deliveries")
+          .select("id, subscription_id, attempts")
+          .eq("event_id", job.id)
+          .eq("status", "pending")
+          .gt("id", lastDeliveryId)
+          .order("id", { ascending: true })
+          .range(0, DELIVERY_PAGE_SIZE - 1);
+        if (deliveryError) throw new Error("Could not load pending recipient delivery page");
 
-        const subscription = delivery.subscription_id
-          ? subscriptionById.get(delivery.subscription_id)
-          : undefined;
+        const pendingDeliveries = (deliveries || []) as DeliveryRow[];
+        if (!pendingDeliveries.length) break;
+        lastDeliveryId = pendingDeliveries[pendingDeliveries.length - 1].id;
 
-        if (!subscription || !subscription.is_active) {
-          await recordDelivery(supabase, job, delivery.id, "skipped", "Subscription is no longer active", false);
-          continue;
-        }
+        const subscriptionIds = pendingDeliveries
+          .map((delivery) => delivery.subscription_id)
+          .filter((id): id is string => Boolean(id));
+        const subscriptionsResult = subscriptionIds.length
+          ? await supabase.from("push_subscriptions")
+            .select("id, endpoint, p256dh, auth_key, is_active")
+            .in("id", subscriptionIds)
+          : { data: [], error: null };
+        if (subscriptionsResult.error) throw new Error("Could not load snapshotted subscriptions");
 
-        let providerError: unknown = null;
-        try {
-          await webpush.sendNotification({
-            endpoint: subscription.endpoint,
-            keys: { p256dh: subscription.p256dh, auth: subscription.auth_key },
-          }, JSON.stringify({ title, body, url: targetUrl, tag }), { TTL: 86400 });
-        } catch (err) {
-          providerError = err;
-        }
+        const subscriptionById = new Map<string, PushSubscriptionRow>(
+          ((subscriptionsResult.data || []) as PushSubscriptionRow[]).map((subscription) => [subscription.id, subscription]),
+        );
 
-        if (providerError === null) {
-          await recordDelivery(supabase, job, delivery.id, "delivered", null, true);
-        } else {
-          const status = Number((providerError as { statusCode?: number })?.statusCode || 0);
-          const attemptUpdate = {
-            attempts: delivery.attempts + 1,
-            last_attempt_at: new Date().toISOString(),
-            last_error: `HTTP ${status || "error"}`,
-          };
+        for (const delivery of pendingDeliveries) {
+          await renewJobLease(supabase, job);
 
-          if (status === 404 || status === 410) {
-            await renewJobLease(supabase, job);
-            const { data: disabled, error: disableError } = await supabase.from("push_subscriptions")
-              .update({ is_active: false, updated_at: new Date().toISOString() })
-              .eq("id", subscription.id)
-              .select("id")
-              .maybeSingle();
+          const subscription = delivery.subscription_id
+            ? subscriptionById.get(delivery.subscription_id)
+            : undefined;
 
-            if (!disableError && disabled) {
-              await recordDelivery(supabase, job, delivery.id, "expired", attemptUpdate.last_error, true);
-            } else {
-              await recordDelivery(supabase, job, delivery.id, "pending", "Could not deactivate expired endpoint", true);
-              errors.push("Could not deactivate expired endpoint");
-            }
+          if (!subscription || !subscription.is_active) {
+            await recordDelivery(supabase, job, delivery.id, "skipped", "Subscription is no longer active", false);
+            continue;
+          }
+
+          let providerError: unknown = null;
+          try {
+            await webpush.sendNotification({
+              endpoint: subscription.endpoint,
+              keys: { p256dh: subscription.p256dh, auth: subscription.auth_key },
+            }, JSON.stringify({ title, body, url: targetUrl, tag }), { TTL: 86400 });
+          } catch (err) {
+            providerError = err;
+          }
+
+          if (providerError === null) {
+            await recordDelivery(supabase, job, delivery.id, "delivered", null, true);
           } else {
-            await recordDelivery(supabase, job, delivery.id, "pending", attemptUpdate.last_error, true);
-            errors.push(`HTTP ${status || "error"}`);
+            const status = Number((providerError as { statusCode?: number })?.statusCode || 0);
+            const attemptError = `HTTP ${status || "error"}`;
+
+            if (status === 404 || status === 410) {
+              await renewJobLease(supabase, job);
+              const { data: disabled, error: disableError } = await supabase.from("push_subscriptions")
+                .update({ is_active: false, updated_at: new Date().toISOString() })
+                .eq("id", subscription.id)
+                .select("id")
+                .maybeSingle();
+
+              if (!disableError && disabled) {
+                await recordDelivery(supabase, job, delivery.id, "expired", attemptError, true);
+              } else {
+                await recordDelivery(supabase, job, delivery.id, "pending", "Could not deactivate expired endpoint", true);
+                errors.push("Could not deactivate expired endpoint");
+              }
+            } else {
+              await recordDelivery(supabase, job, delivery.id, "pending", attemptError, true);
+              errors.push(attemptError);
+            }
           }
         }
+
+        if (pendingDeliveries.length < DELIVERY_PAGE_SIZE) break;
       }
 
       const { count: pendingCount, error: pendingCountError } = await supabase.from("push_outbox_deliveries")
