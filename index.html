@@ -1024,7 +1024,7 @@ async function saveNewAdminPassword() {
     }
     async function addNews() {
       const t=document.getElementById('newsTitle').value.trim(), c=document.getElementById('newsBody').value.trim(); if(!t||!c) return alert('Nhập đủ thông tin.');
-      const { error } = await sb.from('announcements').insert([{ category: document.getElementById('newsCat').value, title: t, content: c }]);
+      const { error } = await sb.from('announcements').insert([{ category: document.getElementById('newsCat').value, title: t, content: c, is_published: true }]);
       if(error) return alert(error.message); await logAudit('DANG_THONG_BAO', t); closeModal(); syncAllData();
     }
     async function addTask() {
