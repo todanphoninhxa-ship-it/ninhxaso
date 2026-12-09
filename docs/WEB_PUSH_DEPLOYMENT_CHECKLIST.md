@@ -97,8 +97,9 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 ## Known limitations
 
 - No Edge Function has been deployed.
-- The new lease/recovery and per-recipient ledger code has passed static checks and Deno type-check in CI, but neither SQL nor the worker has been runtime-tested.
-- No SQL migration has been executed.
+- All 10 SQL migrations have been applied in CI to a clean PostgreSQL 16 fixture. Integration tests cover event triggers, atomic feedback/device linking, rate limiting, recipient snapshot immutability, pending-delivery completion guard, stale-lease rejection, and anonymous/admin feedback RLS.
+- This PostgreSQL fixture is not the live Supabase project: no migration has been applied to Supabase staging or production, and the Edge Functions/dispatcher have not been runtime-tested against Supabase or real push providers.
+- Deno type-check and inline JavaScript checks pass in CI.
 - No VAPID keys or dispatch secret have been generated or configured.
 - The feature-branch client now sends feedback through `feedback-create`; it does not yet register push subscriptions or store a device token.
 - Rate limiting is implemented in draft code but depends on applying the rate-limit migration and setting `NX_RATE_LIMIT_SALT`; it has not been runtime-tested.
