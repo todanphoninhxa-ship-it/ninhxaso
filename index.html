@@ -858,7 +858,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       document.getElementById('homeNewsList').innerHTML = state.news.slice(0,2).map(card).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
       document.getElementById('allNewsList').innerHTML = state.news.map(card).join('') || '<p class="card-meta">Chưa có thông báo.</p>';
       document.getElementById('feedbackList').innerHTML = state.user
-        ? (state.feedbacks.map(f => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge warning">${esc(f.type)}</span><span class="badge ${f.status==='Đã xử lý'?'success':''}">${esc(f.status)}</span></div><div class="card-title">${esc(f.author)}</div><div class="card-meta">${new Date(f.created_at).toLocaleDateString('vi-VN')}</div><div class="card-body">${esc(f.content)}</div>${f.admin_reply ? `<div class="notice-box" style="margin-top:8px;">Phản hồi của Ban điều hành: ${esc(f.admin_reply)}</div>`:''}${f.status!=='Đã xử lý'? `<button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="markFeedbackDone('${f.id}')">Đánh dấu đã xử lý</button>`:''}</div>`).join('') || '<p class="card-meta">Chưa có phản ánh nào.</p>')
+        ? (state.feedbacks.map(f => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge warning">${esc(f.type)}</span><span class="badge ${f.status==='Đã xử lý'?'success':''}">${esc(f.status||'Chưa xử lý')}</span></div><div class="card-title">${esc(f.author||'Người dân Ninh Xá')}</div><div class="card-meta">${f.created_at ? new Date(f.created_at).toLocaleDateString('vi-VN') : 'Chưa có ngày gửi'}</div><div class="card-body">${esc(f.content)}</div>${f.admin_reply ? `<div class="notice-box" style="margin-top:8px;">Phản hồi của Ban điều hành: ${esc(f.admin_reply)}</div>`:''}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;"><button class="btn btn-outline btn-sm" onclick="openFeedbackReply('${f.id}')">${f.admin_reply ? 'Sửa phản hồi' : 'Trả lời phản ánh'}</button>${f.status!=='Đã xử lý'? `<button class="btn btn-primary btn-sm" onclick="markFeedbackDone('${f.id}')">Đánh dấu đã xử lý</button>`:''}</div></div>`).join('') || '<p class="card-meta">Chưa có phản ánh nào.</p>')
         : '<p class="card-meta">Các phản ánh được tiếp nhận và xử lý riêng bởi Ban điều hành. Anh/chị có thể gửi phản ánh mới tại đây.</p>';
       document.getElementById('adminTaskList').innerHTML = state.tasks.map(t => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge">${esc(t.status)}</span><span class="card-meta">Hạn: ${esc(t.deadline)}</span></div><div class="card-title">${esc(t.title)}</div><div class="card-meta">Phụ trách: ${esc(t.assignee)}</div><div style="margin-top:8px;display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="cycleTaskStatus('${t.id}','${esc(t.status)}')">Đổi trạng thái</button><button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">Xóa</button></div></div>`).join('');
       document.getElementById('statTasks').textContent = String(state.tasks.length).padStart(2,'0');
@@ -986,6 +986,23 @@ async function saveNewAdminPassword() {
       const c = document.getElementById('fbContent').value.trim(); if(c.length<5) return alert('Tối thiểu 5 ký tự.');
       const { error } = await sb.from('feedbacks').insert([{ type: document.getElementById('fbType').value, author: document.getElementById('fbAuthor').value.trim()||'Người dân Ninh Xá', content: c }]);
       if(error) return alert(error.message); closeModal(); switchTab('feedback'); await syncAllData(); alert('Đã gửi thành công!');
+    }
+    function openFeedbackReply(id) {
+      if (!state.user || state.user.id !== ADMIN_UID) return alert('Anh cần đăng nhập bằng tài khoản quản trị.');
+      const item = state.feedbacks.find(f => f.id === id);
+      if (!item) return alert('Không tìm thấy phản ánh cần trả lời.');
+      openModal('Trả lời phản ánh', `<div class="card-meta" style="margin-bottom:8px;">Người gửi: ${esc(item.author || 'Người dân Ninh Xá')}</div><div class="card-body" style="margin-bottom:10px;">${esc(item.content)}</div><div class="form-group"><label>Nội dung trả lời của Ban điều hành</label><textarea id="feedbackReplyText" class="form-control" maxlength="2000" style="min-height:120px;" placeholder="Nhập nội dung phản hồi...">${esc(item.admin_reply || '')}</textarea></div><button class="btn btn-primary btn-block" onclick="saveFeedbackReply('${id}')">Lưu phản hồi</button>`);
+    }
+    async function saveFeedbackReply(id) {
+      if (!state.user || state.user.id !== ADMIN_UID) return alert('Không đủ quyền thực hiện thao tác này.');
+      const reply = document.getElementById('feedbackReplyText').value.trim();
+      if (reply.length < 2 || reply.length > 2000) return alert('Nội dung phản hồi phải từ 2 đến 2.000 ký tự.');
+      const { error } = await sb.from('feedbacks').update({ admin_reply: reply }).eq('id', id);
+      if (error) return alert('Không lưu được phản hồi: ' + error.message);
+      await logAudit('TRA_LOI_PHAN_ANH', id);
+      closeModal();
+      await syncAllData();
+      alert('Đã lưu phản hồi. Hiện tại nội dung được lưu trong hệ thống; thông báo đến đúng người gửi sẽ được bổ sung sau khi hoàn thiện định danh người nhận.');
     }
     async function markFeedbackDone(id) {
       const { error } = await sb.from('feedbacks').update({ status:'Đã xử lý' }).eq('id', id);
