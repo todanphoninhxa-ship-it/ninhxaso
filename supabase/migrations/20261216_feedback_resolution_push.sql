@@ -8,6 +8,17 @@ alter table public.push_outbox
   add constraint push_outbox_event_type_check
   check (event_type in ('feedback_created', 'feedback_replied', 'feedback_resolved', 'announcement_published'));
 
+alter table public.push_outbox
+  drop constraint if exists push_outbox_target_chk;
+alter table public.push_outbox
+  add constraint push_outbox_target_chk check (
+    (event_type in ('feedback_created', 'feedback_replied', 'feedback_resolved')
+      and feedback_id is not null and announcement_id is null)
+    or
+    (event_type = 'announcement_published'
+      and announcement_id is not null and feedback_id is null)
+  );
+
 create or replace function public.nx_enqueue_feedback_replied()
 returns trigger
 language plpgsql
