@@ -95,6 +95,16 @@ if (!source.includes('tag = `feedback-${job.feedback_id}`') ||
     !serviceWorker.includes("renotify: false")) {
   throw new Error("Push retries must retain stable event tags and avoid re-alerting an existing notification");
 }
+if (!serviceWorker.includes("notification-icon.svg") ||
+    !serviceWorker.includes("notification-badge.svg") ||
+    serviceWorker.includes("new URL('manifest.json', scopeUrl).href")) {
+  throw new Error("Push notifications must use real image assets, not the JSON web manifest");
+}
+if (!serviceWorker.includes("e.request.mode === 'navigate'") ||
+    !serviceWorker.includes("requestUrl.pathname === appShellUrl.pathname") ||
+    !serviceWorker.includes("caches.match(appShellUrl.href)")) {
+  throw new Error("Offline deep links must fall back to the cached index.html app shell");
+}
 if (!source.includes("Promise<boolean>")) {
   throw new Error("Large unpublished-announcement cleanup must also be sliced");
 }

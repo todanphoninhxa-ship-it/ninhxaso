@@ -41,11 +41,14 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+          const scripts = [...html.matchAll(/<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
           if (scripts.length !== 1) throw new Error(`Expected one inline application script, found ${scripts.length}`);
           fs.writeFileSync('/tmp/ninhxa-inline.js', scripts[0][1]);
           NODE
           node --check /tmp/ninhxa-inline.js
+
+      - name: Check Service Worker JavaScript
+        run: node --check sw.js
 
       - name: Static checks for Web Push SQL migrations
         run: node scripts/validate-push-sql.mjs

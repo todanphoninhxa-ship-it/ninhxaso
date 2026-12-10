@@ -1,5 +1,5 @@
-const CACHE_NAME = 'ninhxaso-v1.5';
-const ASSETS = ['./', './index.html', './manifest.json'];
+const CACHE_NAME = 'ninhxaso-v1.6';
+const ASSETS = ['./', './index.html', './manifest.json', './notification-icon.svg', './notification-badge.svg'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
@@ -20,6 +20,24 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  const requestUrl = new URL(e.request.url);
+  const scopeUrl = new URL(self.registration.scope);
+  const appShellUrl = new URL('index.html', scopeUrl);
+  const isAppNavigation = e.request.mode === 'navigate' &&
+    requestUrl.origin === scopeUrl.origin &&
+    requestUrl.pathname === appShellUrl.pathname;
+
+  if (isAppNavigation) {
+    // Deep links retain their query string while reusing the cached app shell
+    // when offline (for example, a push notification opened without network).
+    e.respondWith(
+      caches.match(e.request).then((res) =>
+        res || caches.match(appShellUrl.href)
+      ).then((res) => res || fetch(e.request))
+    );
+    return;
+  }
+
   e.respondWith(
     caches.match(e.request).then((res) => res || fetch(e.request))
   );
@@ -59,8 +77,8 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(self.registration.showNotification(title, {
     body,
-    icon: new URL('manifest.json', scopeUrl).href,
-    badge: new URL('manifest.json', scopeUrl).href,
+    icon: new URL('notification-icon.svg', scopeUrl).href,
+    badge: new URL('notification-badge.svg', scopeUrl).href,
     data: { url: targetUrl },
     tag: typeof payload.tag === 'string' ? payload.tag.slice(0, 100) : 'ninhxa-update',
     renotify: false
