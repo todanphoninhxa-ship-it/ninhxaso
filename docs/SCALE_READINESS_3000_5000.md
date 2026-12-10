@@ -25,7 +25,7 @@ Báo cáo vận hành phải theo dõi riêng:
 
 Không dùng tổng nhân khẩu làm đại diện cho concurrency hoặc số thiết bị.
 
-- Migration 22 bổ sung expression index cho lịch claim công bằng, partial index cho lease hết hạn và partial index `(event_id, id)` cho delivery pending cursor. Các index này được kiểm tra tồn tại trong CI PostgreSQL; hiệu quả thực tế vẫn phải đo bằng `EXPLAIN (ANALYZE, BUFFERS)` trên staging.
+- Migration 22 bổ sung expression index cho lịch claim công bằng, partial index cho lease hết hạn và partial index `(event_id, id)` cho delivery pending cursor. CI run 314 đã áp dụng migration và kiểm tra index tồn tại; hiệu quả thực tế vẫn phải đo bằng `EXPLAIN (ANALYZE, BUFFERS)` trên staging.
 
 ## 3. Quan sát mã hiện tại
 
@@ -39,7 +39,7 @@ Không dùng tổng nhân khẩu làm đại diện cho concurrency hoặc số 
 - Payload push không chứa nội dung riêng tư của phản ánh.
 
 ### Điểm nghẽn / việc cần xác minh
-- Dispatcher vẫn gửi tuần tự từng thiết bị, nhưng đã được chia lát: tối đa 25 recipient hoặc 45 giây/event/lát; invocation tối đa 90 giây. Khi còn recipient, worker yield lease có fencing, lưu trạng thái trong delivery ledger và chuyển sang event khác; nếu không còn event khác sẵn sàng, nó resume event đã yield lâu nhất ngay trong invocation hiện tại. Trang 500 chỉ là giới hạn truy vấn; giới hạn lát 25/45 giây mới giới hạn công việc mỗi lần giữ lease. Thay đổi đã được CI run 295 xác nhận trên PostgreSQL mô phỏng; chưa được staging hoặc push provider thật xác nhận.
+- Dispatcher vẫn gửi tuần tự từng thiết bị, nhưng đã được chia lát: tối đa 25 recipient hoặc 45 giây/event/lát; invocation tối đa 90 giây. Khi còn recipient, worker yield lease có fencing, lưu trạng thái trong delivery ledger và chuyển sang event khác; nếu không còn event khác sẵn sàng, nó resume event đã yield lâu nhất ngay trong invocation hiện tại. Trang 500 chỉ là giới hạn truy vấn; giới hạn lát 25/45 giây mới giới hạn công việc mỗi lần giữ lease. Thay đổi đã được CI run 314 xác nhận trên PostgreSQL mô phỏng; chưa được staging hoặc push provider thật xác nhận.
 - Hàm lấy subscription gom toàn bộ người nhận vào một mảng trong bộ nhớ trước khi snapshot. RPC snapshot nhận mảng UUID tối đa 10.000 phần tử. Cần đo kích thước payload, memory và thời gian transaction ở staging.
 - Worker giữ tối đa 90 giây cho một invocation, thấp hơn request idle timeout 150 giây của Supabase Edge Functions. Wall-clock tối đa theo plan có thể khác, nhưng không dùng giới hạn 400 giây làm ngân sách vận hành. Migration mới tách `attempts` (lỗi xử lý/gửi) khỏi `lease_expirations` (worker crash); yield có chủ đích không tiêu hao failure budget. Các con số 25 recipient/45 giây/90 giây là giới hạn an toàn ban đầu, phải đo staging trước khi chốt.
 - Chưa có giới hạn concurrency gửi push được cấu hình/đo kiểm; không được chuyển sang Promise.all không giới hạn. Nếu tối ưu, phải dùng concurrency pool có giới hạn và backpressure.
