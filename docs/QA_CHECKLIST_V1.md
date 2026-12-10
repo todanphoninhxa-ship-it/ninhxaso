@@ -115,3 +115,32 @@ Do chưa có thông báo, nội dung công khai và công việc, các màn hìn
 - Hạng mục bị khóa theo chủ trương an toàn phải ghi **CHƯA KÍCH HOẠT THEO CHỦ TRƯƠNG**.
 - Mọi thao tác tạo/sửa/xóa dữ liệu thử phải được giới hạn trên Staging và có bước dọn dữ liệu thử.
 - Sau mỗi đợt kiểm tra, cập nhật cả bảng này và `docs/PROJECT_PROGRESS_LOG.md`.
+
+
+## 5. Khắc phục an toàn vòng đầu — NX-QA-002 (10/12/2026)
+
+Đã sửa trên nhánh `staging/qa-full-app-2026-12-10` và triển khai riêng lên Staging:
+
+1. **Khóa Push ở phía trình duyệt:** `PUSH_CLIENT_ENABLED=false`, VAPID public key để rỗng. Điều này khớp với chủ trương chưa đăng ký thiết bị/gửi Push và với validator fail-closed. Không có subscription mới được tạo.
+2. **Sửa định danh quản trị theo môi trường:** hai Edge Functions `push-register-admin` và `push-unregister-admin` chọn UID theo Supabase project ref. Mapping Staging và Production được khai báo riêng; project không nằm trong danh sách sẽ fail-closed. Đã deploy hai hàm lên Supabase Staging, cả hai ACTIVE version 4. Không sửa Edge Functions Production.
+3. **Sửa điều hướng offline:** Service Worker nhận diện cả đường dẫn gốc của app và `index.html`, giữ fallback về app shell đã cache cho deep link. Tăng cache lên `ninhxaso-v1.10`.
+4. **Mở kiểm thử CI cho Staging:** workflow bổ sung trigger `staging/**` và bước kiểm tra Service Worker root/deep-link; thêm `scripts/validate-sw-navigation.mjs`.
+5. **Tăng kiểm soát tĩnh:** Edge Function validator yêu cầu mapping UID theo hai project ref đã khai báo.
+
+### Bằng chứng sau sửa
+
+- Manual static assertions: **PASS** cho cờ Push fail-closed, VAPID rỗng, permission prompt chỉ trong thao tác người dùng, không tự đăng ký khi tải trang, Service Worker root fallback, cache v1.10 và mapping UID trong cả hai Edge Functions.
+- Kiểm tra lại JavaScript markup: 44 hàm khai báo; 47 inline event handlers đều có hàm đích; không có ID trùng.
+- Vercel Staging deployment: `dpl_3jjcVzXDMriU3roFjyb8Q33SvSiF`, trạng thái **READY**; alias ổn định `https://ninhxaso-staging.vercel.app/` đã chuyển sang deployment mới.
+- Kiểm tra runtime logs lỗi/fatal trong cửa sổ 30 phút sau deploy: không có log phù hợp. Đây không thay thế kiểm thử thao tác trên thiết bị.
+- Supabase Staging: `push-register-admin` và `push-unregister-admin` đều ACTIVE version 4; đã đọc lại source triển khai và xác nhận mapping Staging/Production có mặt.
+- Chưa có GitHub Actions run được trả về cho commit kiểm thử mới nhất; vì vậy CI tự động vẫn **CHỜ XÁC NHẬN**, không được ghi là đạt.
+- Chưa gọi endpoint đăng ký/hủy thiết bị; `push_subscriptions` vẫn 0; `push_outbox` vẫn còn 1 sự kiện chưa xử lý; không gửi Push và không tạo cron/scheduler.
+
+### Các mục chưa giải quyết
+
+- QR scanner chưa được triển khai.
+- Người dân chưa có màn hình tra cứu phản ánh và xem phản hồi riêng.
+- PCCC & An toàn chưa có điểm hiển thị tương ứng ở phía Người dân.
+- Nội dung thông báo, thu chi, lịch, danh bạ và công việc chưa có dữ liệu Staging để kiểm thử đầy đủ.
+- Chưa nghiệm thu thao tác thực tế trên iPhone sau bản cập nhật v1.10.
