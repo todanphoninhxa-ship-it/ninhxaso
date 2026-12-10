@@ -2,7 +2,6 @@
 -- Read-only; run after 20261224000000_optimize_rls_and_fk_indexes.sql.
 \set ON_ERROR_STOP on
 BEGIN READ ONLY;
-
 DO $test$
 DECLARE
   v_count integer;
@@ -12,12 +11,11 @@ BEGIN
     SELECT 1
     FROM pg_policies
     WHERE schemaname = 'public'
-      AND (coalesce(qual, '') || ' ' || coalesce(with_check, '')) ~* 'auth\\.uid\\(\\)'
-      AND (coalesce(qual, '') || ' ' || coalesce(with_check, '')) !~* 'select\\s+auth\\.uid\\(\\)'
+      AND position('auth.uid()' in lower(coalesce(qual, '') || ' ' || coalesce(with_check, ''))) > 0
+      AND position('select auth.uid()' in lower(coalesce(qual, '') || ' ' || coalesce(with_check, ''))) = 0
   ) THEN
     RAISE EXCEPTION 'A public RLS policy still calls auth.uid() without scalar SELECT';
   END IF;
-
   -- One effective permissive SELECT policy per role/action on each public-read table.
   SELECT count(*) INTO v_count
   FROM pg_policies
@@ -29,7 +27,6 @@ BEGIN
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'announcements must have exactly one permissive authenticated SELECT-capable policy; found %', v_count;
   END IF;
-
   SELECT count(*) INTO v_count
   FROM pg_policies
   WHERE schemaname = 'public'
@@ -40,7 +37,6 @@ BEGIN
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'public_info must have exactly one permissive authenticated SELECT-capable policy; found %', v_count;
   END IF;
-
   -- Preserve admin write operations without an ALL policy that overlaps SELECT.
   IF EXISTS (
     SELECT 1 FROM pg_policies
@@ -50,8 +46,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Public-read tables must not retain overlapping admin ALL policies';
   END IF;
-
-  FOREACH v_count IN ARRAY ARRAY[1] LOOP
     IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public'
       AND tablename='announcements' AND policyname='Quan tri them thong bao' AND cmd='INSERT')
       OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public'
@@ -67,8 +61,6 @@ BEGIN
     THEN
       RAISE EXCEPTION 'One or more explicit admin write policies are missing';
     END IF;
-  END LOOP;
-
   -- All four previously unindexed FK constraints must now have a valid leading-key index.
   SELECT count(*) INTO v_count
   FROM pg_constraint c
@@ -83,7 +75,6 @@ BEGIN
   IF v_count <> 4 THEN
     RAISE EXCEPTION 'Expected four target foreign keys, found %', v_count;
   END IF;
-
   IF EXISTS (
     SELECT 1
     FROM pg_constraint c
@@ -113,5 +104,4 @@ BEGIN
   END IF;
 END
 $test$;
-
 ROLLBACK;
