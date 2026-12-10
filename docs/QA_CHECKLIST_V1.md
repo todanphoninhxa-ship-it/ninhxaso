@@ -153,6 +153,9 @@ Do chưa có thông báo, nội dung công khai và công việc, các màn hìn
 - Danh mục sau khi cập nhật: Phản ánh sự cố; Góp ý cộng đồng; Vệ sinh môi trường; An ninh trật tự; Hạ tầng, điện, nước, đường giao thông; Khác.
 - Biểu mẫu mới có thêm Địa điểm xảy ra và Ảnh đính kèm; hai trường này không bắt buộc. Nội dung bắt buộc tối thiểu 5 ký tự, tối đa 2.000 ký tự. Địa điểm tối đa 250 ký tự. Ảnh chỉ nhận JPEG/PNG/WEBP, tối đa 2 MB.
 - Ảnh được lưu trong bucket private feedback-attachments; người dân không có quyền đọc trực tiếp. Chỉ hai UID quản trị Staging/Production được phép đọc object qua policy; giao diện quản trị tạo signed URL 5 phút. Upload đi qua Edge Function có rate limit sẵn có, kiểm tra kích thước/MIME/chữ ký file.
-- Supabase Staging migration 20261210_feedback_location_private_attachments: **APPLIED**. Edge Function feedback-create: **ACTIVE version 5**.
+- Supabase Staging migration 20261210144024_feedback_location_private_attachments: **APPLIED**. Edge Function feedback-create: **ACTIVE version 5**.
 - Các bước còn chờ: CI trên commit mới; deploy giao diện lên Vercel Staging; người dùng kiểm thử chọn loại, gửi không ảnh, gửi có địa điểm, gửi có ảnh; Ban điều hành xem ảnh/địa điểm; xác minh RLS và dọn dữ liệu thử nếu có.
 - Không gửi Push, không thay đổi Production hoặc main.
+
+- CI mới nhất trên commit d4a4c63e4f707b548aebed084ccd54263870a987: run ID 48571912585 — **SUCCESS**, tất cả bước đều đạt, bao gồm SQL migrations/PostgreSQL và Deno type-check.
+- Vercel Staging deployment dpl_AwYjdhRpRDrFu3wQqWzdsXzymvjF — **READY**, target staging; alias https://ninhxaso-staging.vercel.app/ đã được xác minh trỏ về deployment này. Chưa nghiệm thu giao diện/ảnh trên iPhone sau deploy.
