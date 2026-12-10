@@ -10,6 +10,9 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const ADMIN_UID = "96770e00-51d0-494e-91f9-12d2f2dd58fa";
 const SUBSCRIPTION_PAGE_SIZE = 500;
 const DELIVERY_PAGE_SIZE = 500;
+const MAX_DELIVERIES_PER_SLICE = 25;
+const MAX_SLICE_MS = 45_000;
+const MAX_INVOCATION_MS = 100_000;
 
 type OutboxJob = {
   id: number;
@@ -56,6 +59,14 @@ async function renewJobLease(supabase: any, job: OutboxJob) {
     p_lease_token: job.lease_token,
   });
   if (error || data !== true) throw new Error("Outbox job lease expired or is no longer owned");
+}
+
+async function yieldJobLease(supabase: any, job: OutboxJob) {
+  const { error } = await supabase.rpc("nx_yield_push_outbox", {
+    p_id: job.id,
+    p_lease_token: job.lease_token,
+  });
+  if (error) throw new Error("Could not safely yield the current outbox slice");
 }
 
 
@@ -203,13 +214,22 @@ Deno.serve(async (req: Request) => {
   });
   webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
-  let processed = 0, failed = 0;
+  let processed = 0, failed = 0, yielded = 0;
+  const invocationStartedAt = Date.now();
+  const yieldedEventIds: number[] = [];
 
-  // Claim one event immediately before processing it. Claiming a large batch
-  // would start every lease at once; later jobs could expire while an earlier
-  // high-fan-out event is still being delivered.
-  for (let claimed = 0; claimed < 20; claimed++) {
-    const { data: jobs, error: claimError } = await supabase.rpc("nx_claim_push_outbox", { p_limit: 1 });
+  // Work one bounded slice per event, then yield its lease so untouched events
+  // can run first. Excluding already-yielded IDs prevents this invocation from
+  // immediately reclaiming the same large event.
+  for (
+    let claimed = 0;
+    claimed < 20 && Date.now() - invocationStartedAt < MAX_INVOCATION_MS;
+    claimed++
+  ) {
+    const { data: jobs, error: claimError } = await supabase.rpc("nx_claim_push_outbox", {
+      p_limit: 1,
+      p_exclude_ids: yieldedEventIds,
+    });
     if (claimError) return json({ error: "Could not claim notification jobs" }, 500);
     if (!jobs?.length) break;
 
@@ -291,6 +311,10 @@ Deno.serve(async (req: Request) => {
 
       const errors: string[] = [];
       let lastDeliveryId = 0;
+      let sliceProcessed = 0;
+      let yieldedForSlice = false;
+      let providerRateLimited = false;
+      const sliceStartedAt = Date.now();
 
       // Process every pending recipient in bounded, stable ID pages. Successful
       // rows leave the pending set; retries restart at ID 0 and only revisit
@@ -324,6 +348,13 @@ Deno.serve(async (req: Request) => {
         );
 
         for (const delivery of pendingDeliveries) {
+          if (
+            sliceProcessed >= MAX_DELIVERIES_PER_SLICE ||
+            (sliceProcessed > 0 && Date.now() - sliceStartedAt >= MAX_SLICE_MS)
+          ) {
+            yieldedForSlice = true;
+            break;
+          }
           await renewJobLease(supabase, job);
 
           const subscription = delivery.subscription_id
@@ -332,6 +363,7 @@ Deno.serve(async (req: Request) => {
 
           if (!subscription || !subscription.is_active) {
             await recordDelivery(supabase, job, delivery.id, "skipped", "Subscription is no longer active", false);
+            sliceProcessed++;
             continue;
           }
 
@@ -350,6 +382,7 @@ Deno.serve(async (req: Request) => {
 
           if (providerError === null) {
             await recordDelivery(supabase, job, delivery.id, "delivered", null, true);
+            sliceProcessed++;
           } else {
             const status = Number((providerError as { statusCode?: number })?.statusCode || 0);
             const attemptError = `HTTP ${status || "error"}`;
@@ -378,11 +411,29 @@ Deno.serve(async (req: Request) => {
             } else {
               await recordDelivery(supabase, job, delivery.id, "pending", attemptError, true);
               errors.push(attemptError);
+              if (status === 429) providerRateLimited = true;
             }
+            sliceProcessed++;
           }
+
+          if (providerRateLimited) break;
         }
 
+        if (providerRateLimited || yieldedForSlice) break;
         if (pendingDeliveries.length < DELIVERY_PAGE_SIZE) break;
+      }
+
+      if (providerRateLimited) {
+        throw new Error("Push provider rate limited this event; retry scheduled using Retry-After when available");
+      }
+      if (errors.length > 0) {
+        throw new Error(`${errors.length} recipient deliveries remain retryable: ${errors.join(", ")}`);
+      }
+      if (yieldedForSlice) {
+        await yieldJobLease(supabase, job);
+        yieldedEventIds.push(job.id);
+        yielded++;
+        continue;
       }
 
       const { count: pendingCount, error: pendingCountError } = await supabase.from("push_outbox_deliveries")
@@ -410,5 +461,5 @@ Deno.serve(async (req: Request) => {
       failed++;
     }
   }
-  return json({ processed, failed });
+  return json({ processed, failed, yielded });
 });
