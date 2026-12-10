@@ -287,7 +287,7 @@ requireText(diagnostics, /information_schema\.triggers/i, "read-only preflight c
 const diagnosticSql = diagnostics.split("\n").map((line) => line.replace(/--.*/, "")).join("\n");
 forbidText(diagnosticSql, /^\s*(insert|update|delete|truncate|alter|create|drop|grant|revoke)\b/im, "preflight diagnostic must remain read-only");
 
-requireText(workflow, /20261210_feedback_idempotency_postflight\\.sql/i, "PostgreSQL CI executes the idempotency postflight after migrations");
+requireText(workflow, /20261210_feedback_idempotency_postflight\.sql/i, "PostgreSQL CI executes the idempotency postflight after migrations");
 requireText(idempotencyPostflight, /information_schema\.columns[\s\S]*?idempotency_key[\s\S]*?data_type = 'uuid'/i, "post-migration check verifies the feedback idempotency UUID column");
 requireText(idempotencyPostflight, /feedbacks_idempotency_key_uidx[\s\S]*?indisunique[\s\S]*?indpred is not null/i, "post-migration check verifies the unique partial idempotency index");
 requireText(idempotencyPostflight, /nx_create_feedback_with_push_link[\s\S]*?pronargs = 5[\s\S]*?text, text, text, text, uuid/i, "post-migration check verifies the five-argument feedback RPC");
