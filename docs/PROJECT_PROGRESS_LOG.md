@@ -711,3 +711,15 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Trạng thái NX-QA-004: **SOURCE / MIGRATION / EDGE FUNCTION / CI / DEPLOYMENT STAGING ĐÃ ĐẠT; CHỜ KIỂM THỬ iPHONE VỚI NHIỀU ẢNH.**
 - Bổ sung an toàn PWA sau khi triển khai: đã tăng Service Worker cache từ v1.11 lên **v1.12** để buộc iPhone tải lại giao diện nhiều ảnh; validator validate-sw-navigation.mjs đã đồng bộ. CI run **#513**, ID 48576103887, commit 06a8ff4a0a739700988b805feeee6d4ddbc94010: **SUCCESS** toàn bộ.
 - Deployment Staging ban đầu dpl_BudGSrU7EyzAWm85yTN4dxdZcUy5 được thay bằng deployment cuối cùng **dpl_3eEBJN5takTBvCnEv56hHrxk6cd2**, READY. Alias https://ninhxaso-staging.vercel.app/ đã chuyển sang deployment cuối và được đọc lại xác nhận trỏ đúng.
+
+## NX-UI-001 — Bản xem trước giao diện người dân và quản lý (11/12/2026)
+
+- Theo yêu cầu của người dùng, tạo nhánh riêng `staging/ui-redesign-preview-2026-12-11` từ nhánh QA Staging; không sửa `main`, không merge và không triển khai Production.
+- Bổ sung ảnh đình Ninh Xá do người dùng cung cấp làm hình nhận diện trên trang chủ người dân; tái sử dụng ảnh ở mức nền mờ cho phần đầu Bảng điều hành. Ảnh preview được tối ưu nhỏ để thử bố cục; có thể thay bằng bản chất lượng cao hơn sau khi người dùng duyệt.
+- Giữ nguyên cấu trúc nghiệp vụ, các chức năng và quyền truy cập hiện hữu; chỉ bổ sung khu vực ảnh và tinh chỉnh lớp CSS giao diện. Tăng cache Service Worker lên `ninhxaso-v1.13`, thêm ảnh nhận diện vào danh sách tài nguyên cache.
+- Commit cuối: `9378ff4dccaf5000dca90fce433450d7081e8e09`.
+- Vercel Staging deployment: `dpl_x5SGKtB2ByaLQJ6R23yUx26APDeN`, trạng thái **READY**, target **staging**. URL xem trước riêng: https://ninhxaso-staging-p8i38cvyy-tung-lam3.vercel.app/ . Không chuyển alias ổn định hiện hữu.
+- Kiểm tra HTTP: trang chính 200; ảnh base64 200; Service Worker 200 và trả cache v1.13. HTML trả về có khu vực ảnh đình, loader ảnh, các ô chức năng người dân và Bảng điều hành.
+- **Chưa xác nhận bằng trình duyệt trực tiếp trên iPhone** về cách ảnh hiển thị, tỷ lệ bố cục và tương tác thực tế; chờ người dùng mở link xem thử. Chưa nghiệm thu giao diện.
+- Không thay đổi Supabase schema/data, Edge Functions, cấu hình Push hoặc Production.
+- Trạng thái NX-UI-001: **ĐÃ TẠO VÀ DEPLOY BẢN PREVIEW STAGING; KIỂM TRA HTTP ĐẠT; CHỜ NGƯỜI DÙNG ĐÁNH GIÁ TRỰC QUAN TRÊN ĐIỆN THOẠI.**
