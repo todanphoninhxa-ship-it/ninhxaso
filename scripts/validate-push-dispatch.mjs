@@ -1,6 +1,7 @@
 import fs from "node:fs";
 
 const source = fs.readFileSync("supabase/functions/push-dispatch/index.ts", "utf8");
+const serviceWorker = fs.readFileSync("sw.js", "utf8");
 
 if (!source.includes('supabase.rpc("nx_claim_push_outbox", {') || !source.includes("p_exclude_ids: yieldedEventIds")) {
   throw new Error("Dispatcher must claim one event and exclude events already yielded in this invocation");
@@ -78,6 +79,12 @@ if (!source.includes("yieldedEventIds.push(job.id)")) {
 }
 if (!source.includes("if (status === 429) providerRateLimited = true")) {
   throw new Error("Dispatcher must stop fan-out after a provider rate-limit response");
+}
+if (!source.includes('tag = `feedback-${job.feedback_id}`') ||
+    !source.includes('tag = `${job.event_type}-${job.feedback_id}`') ||
+    !source.includes('tag = `announcement-${job.announcement_id}`') ||
+    !serviceWorker.includes("renotify: false")) {
+  throw new Error("Push retries must retain stable event tags and avoid re-alerting an existing notification");
 }
 if (!source.includes("Promise<boolean>")) {
   throw new Error("Large unpublished-announcement cleanup must also be sliced");

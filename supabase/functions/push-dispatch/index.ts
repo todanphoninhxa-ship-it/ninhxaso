@@ -426,6 +426,7 @@ Deno.serve(async (req: Request) => {
             continue;
           }
 
+          // Provider acceptance and the database ledger cannot commit atomically. A timeout after provider acceptance may be retried; stable event tags and Service Worker renotify:false mitigate visible duplicates.
           let providerError: unknown = null;
           try {
             await webpush.sendNotification({
