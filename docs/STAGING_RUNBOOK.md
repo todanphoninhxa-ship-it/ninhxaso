@@ -98,22 +98,22 @@ Sau khi deploy dispatcher trên staging:
 1. Tạo event thử nghiệm và xác nhận event được claim kèm lease token.
 2. Chạy hai worker cạnh tranh; chỉ worker sở hữu lease hiện tại được ghi ledger/complete.
 3. Làm worker dừng giữa chừng; sau lease hết hạn, worker khác phải claim lại được.
-4. Mô phỏng worker chết ở lần thử thứ 12; sau khi lease hết hạn, event phải chuyển dead-letter.
+4. Mô phỏng 12 lease hết hạn do worker crash; event phải dead-letter và không nhầm với bộ đếm delivery failure. Test riêng 12 lần complete thất bại.
 5. Event dead-letter không tự chạy lại; chỉ requeue sau khi điều tra và ghi lý do hợp lệ 10–500 ký tự.
 6. Mô phỏng một phần thiết bị nhận thành công, một phần lỗi: lần chạy sau chỉ xử lý recipient còn pending.
-6a. Tạo một event lớn và ít nhất hai event nhỏ; xác nhận mỗi lát của event lớn yield lease, hai event nhỏ được xử lý trước khi event lớn resume, và `attempts` không tăng do yield.
-6b. Dừng worker giữa một lát; sau lease hết hạn, worker khác phải tiếp tục từ delivery còn pending, không ghi được ledger bằng lease token cũ; `lease_expirations` tăng đúng một lần.
-7. Mô phỏng endpoint push trả 404/410: subscription phải bị vô hiệu hóa và delivery thành expired; nếu thao tác vô hiệu hóa thất bại, event phải còn retryable.
-8. Mô phỏng HTTP 429 với `Retry-After: 120`: event phải được lên lịch không sớm hơn 120 giây (và không ngắn hơn exponential backoff); subscription vẫn active. Test thêm `Retry-After` dạng HTTP-date.
-9. Mô phỏng HTTP 500/503 và timeout provider: event phải retry theo exponential backoff; subscription vẫn active; mỗi request provider phải bị giới hạn thời gian chờ 10 giây.
-10. Chạy báo cáo chỉ đọc `supabase/diagnostics/20261219_outbox_runtime_audit.sql`. Hai kiểm tra consistency phải trả về 0 hàng.
-11. Xác nhận không có nội dung phản ánh, tên người gửi, số điện thoại hoặc secrets trong payload/log.
-12. Chạy kiểm thử đồng thời 20 phiên gửi phản ánh độc lập; mỗi phản ánh phải có đúng một event `feedback_created` trong outbox. Đồng thời xác nhận worker thứ hai không lấy được event đang bị khóa hoặc còn lease hợp lệ. Chạy thêm 20 yêu cầu đồng thời trên cùng một khóa rate-limit thử nghiệm; với giới hạn 5, phải có đúng 5 yêu cầu được cho phép.
-13. Đối chiếu các chỉ số trong runtime audit:
+6. Tạo một event lớn và ít nhất hai event nhỏ; xác nhận mỗi lát của event lớn yield lease, hai event nhỏ được xử lý trước khi event lớn resume, và `attempts` không tăng do yield.
+7. Dừng worker giữa một lát; sau lease hết hạn, worker khác phải tiếp tục từ delivery còn pending, không ghi được ledger bằng lease token cũ; `lease_expirations` tăng đúng một lần.
+8. Mô phỏng endpoint push trả 404/410: subscription phải bị vô hiệu hóa và delivery thành expired; nếu thao tác vô hiệu hóa thất bại, event phải còn retryable.
+9. Mô phỏng HTTP 429 với `Retry-After: 120`: event phải được lên lịch không sớm hơn 120 giây (và không ngắn hơn exponential backoff); subscription vẫn active. Test thêm `Retry-After` dạng HTTP-date.
+10. Mô phỏng HTTP 500/503 và timeout provider: event phải retry theo exponential backoff; subscription vẫn active; mỗi request provider phải bị giới hạn thời gian chờ 10 giây.
+11. Chạy báo cáo chỉ đọc `supabase/diagnostics/20261219_outbox_runtime_audit.sql`. Hai kiểm tra consistency phải trả về 0 hàng.
+12. Xác nhận không có nội dung phản ánh, tên người gửi, số điện thoại hoặc secrets trong payload/log.
+13. Chạy kiểm thử đồng thời 20 phiên gửi phản ánh độc lập; mỗi phản ánh phải có đúng một event `feedback_created` trong outbox. Đồng thời xác nhận worker thứ hai không lấy được event đang bị khóa hoặc còn lease hợp lệ. Chạy thêm 20 yêu cầu đồng thời trên cùng một khóa rate-limit thử nghiệm; với giới hạn 5, phải có đúng 5 yêu cầu được cho phép.
+14. Đối chiếu các chỉ số trong runtime audit:
    - `open_events`, `ready_unlocked_events`, `backoff_events`, `actively_leased_events` và tuổi event chờ lâu nhất.
    - `pending_deliveries`, `pending_after_retry`, `pending_older_than_15m`, tuổi delivery pending lâu nhất và nhóm lỗi provider.
    - p50/p95/p99 thời gian hoàn tất ledger của các event đã xử lý. Đây là thời gian quan sát trong database, không phải xác nhận provider đã hiển thị push trên thiết bị.
-14. Ghi lại thời điểm lấy mẫu, số event/recipient, lịch gọi worker và cấu hình staging để so sánh các lần chạy. Điều tra ngay khi có dead-letter, delivery pending kéo dài, queue age tăng liên tục hoặc retry/provider error tăng bất thường. Chưa đặt ngưỡng SLA cuối cùng cho tới khi đo staging và thống nhất mục tiêu vận hành.
+15. Ghi lại thời điểm lấy mẫu, số event/recipient, lịch gọi worker và cấu hình staging để so sánh các lần chạy. Điều tra ngay khi có dead-letter, delivery pending kéo dài, queue age tăng liên tục hoặc retry/provider error tăng bất thường. Chưa đặt ngưỡng SLA cuối cùng cho tới khi đo staging và thống nhất mục tiêu vận hành.
 
 Lưu ý: hệ thống hiện theo semantics at-least-once. Nếu provider nhận push nhưng worker chết trước khi ghi delivery thành công, một thiết bị có thể nhận trùng. Không tuyên bố exactly-once.
 
