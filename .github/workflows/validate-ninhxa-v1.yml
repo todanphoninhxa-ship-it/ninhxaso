@@ -81,6 +81,7 @@ jobs:
             supabase/migrations/20261220000000_push_retry_after.sql
             supabase/migrations/20261221000000_push_fair_chunking.sql
             supabase/migrations/20261222000000_push_fair_queue_indexes.sql
+            supabase/migrations/20261223000000_push_snapshot_in_database.sql
           )
           for migration in "${migrations[@]}"; do
             echo "Applying $migration"
