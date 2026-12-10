@@ -193,5 +193,9 @@ requireText(read("20261210000000_web_push_tables.sql"), /revoke all on function 
 requireText(read("20261210000000_web_push_tables.sql"), /revoke all on function public\.nx_enqueue_feedback_replied\(\) from public, anon, authenticated/i, "feedback reply trigger function is not directly executable by clients");
 requireText(announcement, /revoke all on function public\.nx_enqueue_announcement_published\(\) from public, anon, authenticated/i, "announcement trigger function is not directly executable by clients");
 requireText(testIntegration, /effective_acl_test/i, "integration suite checks effective table and RPC privileges");
+requireText(testIntegration, /owner_role\.rolsuper or owner_role\.rolbypassrls/i, "SECURITY DEFINER owner must be privileged to bypass protected-table RLS");
+requireText(testIntegration, /setting = 'search_path=""'/i, "SECURITY DEFINER functions must pin an empty search_path");
+requireText(testIntegration, /p\.prosecdef/i, "integration suite verifies protected functions are SECURITY DEFINER");
+
 
 console.log("Push SQL static checks passed. This is text/structure validation only; it does not parse SQL or execute migrations.");
