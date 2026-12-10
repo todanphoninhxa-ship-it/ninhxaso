@@ -68,7 +68,20 @@ Migration `20261219000000_outbox_delivery_ledger.sql` tạo snapshot người nh
 
 Nếu một thiết bị lỗi tạm thời, sự kiện được retry nhưng chỉ các delivery còn `pending` được gửi lại; thiết bị đã ghi nhận `delivered` không bị gửi lại chỉ vì thiết bị khác lỗi. Notification tag ổn định vẫn là lớp giảm trùng ở giao diện. Tuy nhiên, nếu nhà cung cấp đã nhận push nhưng worker chết trước khi ghi trạng thái `delivered`, một thiết bị đó vẫn có thể nhận trùng; không thể cam kết exactly-once.
 
-Thiết bị trả 404/410 được vô hiệu hóa và ghi `expired`; nếu vô hiệu hóa thất bại, delivery vẫn `pending` để retry. HTTP 429 giữ subscription hoạt động và lấy `Retry-After` (delta seconds hoặc HTTP-date) nếu provider gửi; thời gian chờ này được chuyển vào completion RPC và không ngắn hơn exponential backoff thông thường. Vì backoff được áp dụng ở cấp event, các recipient còn pending trong cùng event sẽ cùng chờ; đây là lựa chọn thận trọng để không tiếp tục gây áp lực lên push provider. Giá trị Retry-After được giới hạn ở 30 ngày để tránh dữ liệu bất thường làm treo hàng đợi vô hạn. HTTP 5xx và lỗi mạng tiếp tục dùng exponential backoff. Mỗi lần gọi provider có timeout 10 giây; timeout không làm subscription bị vô hiệu hóa. Sự kiện có tối đa 12 lần thử; sự kiện quá ngưỡng ngừng tự động claim và cần quy trình xem xét thủ công. ## 5. RLS — điều kiện bắt buộc phải xác minh
+Thiết bị trả 404/410 được vô hiệu hóa và ghi `expired`; nếu vô hiệu hóa thất bại, delivery vẫn `pending` để retry. HTTP 429 giữ subscription hoạt động và lấy `Retry-After` (delta seconds hoặc HTTP-date) nếu provider gửi; thời gian chờ này được chuyển vào completion RPC và không ngắn hơn exponential backoff thông thường. Vì backoff được áp dụng ở cấp event, các recipient còn pending trong cùng event sẽ cùng chờ; đây là lựa chọn thận trọng để không tiếp tục gây áp lực lên push provider. Giá trị Retry-After được giới hạn ở 30 ngày để tránh dữ liệu bất thường làm treo hàng đợi vô hạn. HTTP 5xx và lỗi mạng tiếp tục dùng exponential backoff. Mỗi lần gọi provider có timeout 10 giây; timeout không làm subscription bị vô hiệu hóa. Sự kiện có tối đa 12 lần thử; sự kiện quá ngưỡng ngừng tự động claim và cần quy trình xem xét thủ công. ### Giới hạn fairness và chunking còn mở
+
+Hiện tại `DELIVERY_PAGE_SIZE = 500` chỉ giới hạn kích thước mỗi truy vấn; dispatcher vẫn lặp qua mọi trang pending cho đến hết một event rồi mới claim event kế tiếp. Do đó chưa có giới hạn số recipient hoặc thời gian xử lý cho một event trong một invocation, và chưa thể cam kết event nhỏ không bị chờ sau một event fan-out lớn.
+
+Trước khi mở staging tải lớn, cần hoàn thiện:
+- Ngân sách thời gian cho toàn invocation thấp hơn request idle timeout; dừng nhận recipient mới khi gần hết ngân sách.
+- Yield RPC có lease-token fencing để nhả event còn pending mà không ghi nhận là lỗi và không tăng bộ đếm retry.
+- Tách số lần lỗi thật khỏi số lần worker claim/yield; worker crash vẫn phải được tính retry sau khi lease hết hạn.
+- Lịch claim phải cho event nhỏ khác cơ hội chạy giữa các lát của event lớn; không để event cũ vừa yield lập tức chiếm lại toàn bộ lượt tiếp theo.
+- Kiểm thử event lớn xen giữa các event nhỏ, worker crash giữa lát, lease cũ không ghi được ledger, và không bỏ sót recipient.
+
+Đây là hạng mục thiết kế/triển khai còn mở, chưa được tính là đã đạt bởi CI fan-out 3.001 recipient hiện tại.
+
+## 5. RLS — điều kiện bắt buộc phải xác minh
 
 Migration `20261215000000_secure_rls_admin_uid.sql` giả định các tên policy hiện hữu là chính xác. RLS policies kiểu PERMISSIVE được kết hợp theo OR; vì vậy chỉ sửa một policy chưa đủ nếu còn policy rộng khác cho phép truy cập.
 
