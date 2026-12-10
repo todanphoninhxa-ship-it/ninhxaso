@@ -17,6 +17,7 @@ const migrations = [
   "20261220000000_push_retry_after.sql",
   "20261221000000_push_fair_chunking.sql",
   "20261222000000_push_fair_queue_indexes.sql",
+  "20261223000000_push_snapshot_in_database.sql",
 ];
 
 // Check every migration in the folder for a numeric, unique version.
@@ -54,6 +55,7 @@ const deliveryLedger = read("20261219000000_outbox_delivery_ledger.sql");
 const retryAfter = read("20261220000000_push_retry_after.sql");
 const fairChunking = read("20261221000000_push_fair_chunking.sql");
 const fairQueueIndexes = read("20261222000000_push_fair_queue_indexes.sql");
+const databaseSnapshot = read("20261223000000_push_snapshot_in_database.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
 const runtimeAudit = fs.readFileSync("supabase/diagnostics/20261219_outbox_runtime_audit.sql", "utf8");
 const fairQueueExplain = fs.readFileSync("supabase/diagnostics/20261222_fair_queue_explain.sql", "utf8");
@@ -86,8 +88,8 @@ for (const [table, sql] of privateTables) {
 }
 
 // Validate each privileged RPC independently.
-const rpcSources = [fairChunking, retryAfter, deliveryLedger, recovery, feedbackRpc, rate, worker];
-for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_yield_push_outbox", "nx_renew_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit", "nx_requeue_dead_push_outbox", "nx_snapshot_push_recipients", "nx_record_push_delivery"]) {
+const rpcSources = [databaseSnapshot, fairChunking, retryAfter, deliveryLedger, recovery, feedbackRpc, rate, worker];
+for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_yield_push_outbox", "nx_renew_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit", "nx_requeue_dead_push_outbox", "nx_snapshot_push_recipients", "nx_snapshot_push_recipients_from_db", "nx_record_push_delivery"]) {
   const marker = `create or replace function public.${fn}`.toLowerCase();
   let functionBody = null;
   for (const sql of rpcSources) {
@@ -167,7 +169,9 @@ requireText(feedbackCreate, /nx_create_feedback_with_push_link/i, "feedback crea
 requireText(feedbackCreate, /crypto\.subtle\.digest\("SHA-256"/i, "feedback endpoint hashes the device token before lookup");
 forbidText(citizenRegister + citizenUnregister + feedbackCreate, /console\.(log|info|warn|error)\([^\n]*(token|endpoint|private)/i, "device tokens and push secrets are never logged");
 
-requireText(dispatcher, /nx_snapshot_push_recipients/i, "dispatcher persists the recipient snapshot");
+requireText(dispatcher, /nx_snapshot_push_recipients_from_db/i, "dispatcher snapshots recipients in PostgreSQL without loading all subscriptions into memory");
+requireText(databaseSnapshot, /10000/i, "database-side recipient snapshot preserves the 10000-device safety ceiling");
+requireText(databaseSnapshot, /on conflict \(event_id, subscription_id\) do nothing/i, "database-side recipient snapshot is idempotent");
 requireText(dispatcher, /getRetryAfterSeconds\(providerError\)/i, "dispatcher reads provider Retry-After for HTTP 429");
 requireText(dispatcher, /headers\.get\("retry-after"\)/i, "dispatcher reads Retry-After from Headers responses");
 requireText(dispatcher, /Date\.parse\(trimmed\)/i, "dispatcher supports HTTP-date Retry-After values");
