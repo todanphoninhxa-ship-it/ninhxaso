@@ -100,3 +100,21 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 
 **NX-PUSH-013 — Kiểm thử phục hồi end-to-end và ngữ nghĩa gửi lại:** mô phỏng timeout sau khi provider có thể đã nhận push nhưng worker chưa ghi ledger; worker dừng giữa fan-out; lease hết hạn; DB trả kết quả ambiguous; scheduler gọi lại; xác nhận ledger không bỏ sót người nhận và notification tag ổn định hạn chế thông báo hiển thị trùng. Phần kiểm thử provider/thiết bị thật chỉ thực hiện ở staging, không kích hoạt production. Cần xác minh cùng một event retry giữ nguyên notification tag và không tạo cảnh báo lặp ngoài ý muốn.
 
+
+
+## 9. KIỂM THỬ PHỤC HỒI SAU KHI WORKER MẤT PHẢN HỒI — NX-PUSH-013
+
+- Đã bổ sung kiểm thử SQL resume_after_committed_delivery_test trong scripts/tests/push-migrations-integration.sql.
+- Kịch bản: worker đầu tạo recipient snapshot và ghi một dòng delivery là delivered; sau đó mô phỏng worker mất phản hồi/dừng bằng cách làm lease hết hạn; worker mới nhận lease token khác.
+- Kiểm thử xác nhận dòng đã delivered không quay lại pending, worker mới chỉ xử lý các dòng còn pending, toàn bộ snapshot hoàn tất rồi outbox event mới được đánh dấu thành công.
+- GitHub Actions run 401, ID 48464013583, commit 006ca41c52a71b41c6872413248a28ec2c8397da: success, đủ 18 bước; PostgreSQL migrations/integration, concurrency, static validators, 6 Edge Function security checks và Deno type-check đều đạt.
+- Phạm vi bằng chứng: PostgreSQL CI fixture. Đây là mô phỏng trường hợp ledger đã commit nhưng worker không nhận được phản hồi; chưa phải push provider thật hoặc kiểm thử Supabase staging.
+- Ngữ nghĩa gửi: hệ thống vẫn là at-least-once đối với tình huống provider đã nhận push nhưng DB chưa ghi nhận trạng thái thành công. Không thể tuyên bố exactly-once với provider bên ngoài khi không có cơ chế idempotency phía provider. Tag thông báo ổn định giúp nền tảng có thể thay thế thông báo cùng sự kiện trên thiết bị, nhưng không bảo đảm mọi trình duyệt/OS đều khử trùng lặp.
+- Trạng thái NX-PUSH-013: Đã bổ sung kiểm thử SQL trên feature branch + CI đạt; phần provider thật vẫn chờ staging.
+
+### Việc tiếp theo sau NX-PUSH-013
+
+1. Rà soát và kiểm thử tĩnh tính ổn định của notification tag theo từng event, đồng thời ghi rõ giới hạn at-least-once trong tài liệu vận hành.
+2. Bổ sung/đối chiếu kịch bản dispatcher timeout ở các điểm trước và sau khi ghi delivery ledger; chỉ dùng mock/test harness ở CI, không giả vờ thay thế provider thật.
+3. Khi có staging và được phép triển khai, thử provider thật, mất phản hồi có kiểm soát, worker restart, lease recovery và kiểm tra hành vi notification tag trên Android/iOS.
+4. Sau đó mới đo tải thực tế và độ trễ; tuyệt đối không merge/deploy production nếu chưa có phê duyệt riêng.
