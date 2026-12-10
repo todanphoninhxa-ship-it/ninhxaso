@@ -22,10 +22,11 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 12. `20261220000000_push_retry_after.sql` extends completion RPC with bounded provider `Retry-After` scheduling.
 13. `20261221000000_push_fair_chunking.sql` adds fair slice yield/resume, independent lease-expiration accounting and audited recovery reset.
 14. `20261222000000_push_fair_queue_indexes.sql` adds indexes for fair claim order, expired leases and pending delivery cursors.
-15. Run the read-only script `supabase/diagnostics/20261222_fair_queue_explain.sql` (`EXPLAIN (ANALYZE, BUFFERS)`) on realistic staging data for the three indexed query paths and retain the results.
-16. Deploy the updated `push-dispatch` only after migrations 10–15 succeed; invoke it only with the staging secret after confirming all RPC contracts and tables are present.
+15. `20261223000000_push_snapshot_in_database.sql` moves recipient selection/snapshot insertion into PostgreSQL and enforces the 10,000-device cap atomically; overflow rolls back without partial delivery rows.
+16. Run the read-only script `supabase/diagnostics/20261222_fair_queue_explain.sql` (`EXPLAIN (ANALYZE, BUFFERS)`) on realistic staging data for the three indexed query paths and retain the results.
+17. Deploy the updated `push-dispatch` only after migrations 10–15 succeed; invoke it only with the staging secret after confirming all RPC contracts and tables are present.
 
-These migrations create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff. Migration 10 adds lease-token fencing/recovery; migration 11 adds the delivery ledger; migration 12 honors provider Retry-After; migration 13 adds fair chunk yield/resume and separates delivery failures from expired worker leases; migration 14 adds the matching queue and cursor indexes. The updated dispatcher expects all these contracts and must not be deployed ahead of them.
+These migrations create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff. Migration 10 adds lease-token fencing/recovery; migration 11 adds the delivery ledger; migration 12 honors provider Retry-After; migration 13 adds fair chunk yield/resume and separates delivery failures from expired worker leases; migration 14 adds the matching queue and cursor indexes; migration 15 moves recipient snapshot selection into PostgreSQL and atomically enforces the 10,000-device safety cap. The updated dispatcher expects all these contracts and must not be deployed ahead of them.
 
 The migration `20261215000000_secure_rls_admin_uid.sql` is the dedicated draft intended to remove the public feedback SELECT exposure and restrict admin policies to the approved authenticated UID. Until that migration is reviewed and applied in staging, the existing `feedbacks` public SELECT policy remains a privacy risk. Do not treat the new push tables as fixing the existing feedback privacy policy.
 
@@ -73,7 +74,7 @@ Migration 21 separates `attempts` (actual delivery/processing failures) from `le
 
 Manual recovery is restricted to the service-role RPC `nx_requeue_dead_push_outbox`. It requires a reason of 10–500 characters, records prior failure count and prior lease-expiration count plus the reason in `push_outbox_recovery_log`, then resets both counters and the event for another attempt in the same transaction. Do not requeue without first investigating the recorded failure.
 
-After applying migrations 18–22, use the read-only operational report at `supabase/diagnostics/20261219_outbox_runtime_audit.sql` to inspect dead-letter events, recipient outcomes, expired leases and recovery history. Its two consistency checks should return zero rows.
+After applying migrations 18–23, use the read-only operational report at `supabase/diagnostics/20261219_outbox_runtime_audit.sql` to inspect dead-letter events, recipient outcomes, expired leases and recovery history. Its two consistency checks should return zero rows.
 
 Staging tests must verify:
 - Two workers cannot complete the same event with different lease tokens.
