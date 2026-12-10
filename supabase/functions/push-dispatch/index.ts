@@ -243,7 +243,8 @@ Deno.serve(async (req: Request) => {
 
       if (job.event_type === "feedback_created") {
         const { data: feedback, error } = await supabase.from("feedbacks")
-          .select("id").eq("id", job.feedback_id).maybeSingle();
+          .select("id").eq("id", job.feedback_id).maybeSingle()
+          .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
         if (error || !feedback) throw new Error("Feedback record unavailable");
 
         body = "Có phản ánh mới gửi tới Ban điều hành.";
@@ -251,7 +252,8 @@ Deno.serve(async (req: Request) => {
         targetUrl = "./index.html?section=admin-feedback";
       } else if (job.event_type === "feedback_replied" || job.event_type === "feedback_resolved") {
         const { data: feedback, error } = await supabase.from("feedbacks")
-          .select("id").eq("id", job.feedback_id).maybeSingle();
+          .select("id").eq("id", job.feedback_id).maybeSingle()
+          .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
         if (error || !feedback) throw new Error("Feedback record unavailable");
 
         body = job.event_type === "feedback_resolved"
@@ -261,7 +263,8 @@ Deno.serve(async (req: Request) => {
         targetUrl = "./index.html?tab=feedback";
       } else if (job.event_type === "announcement_published") {
         const { data: announcement, error } = await supabase.from("announcements")
-          .select("id, title, is_published").eq("id", job.announcement_id).maybeSingle();
+          .select("id, title, is_published").eq("id", job.announcement_id).maybeSingle()
+          .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
         if (error) throw new Error("Announcement record lookup failed");
         if (!announcement || announcement.is_published !== true) {
           if (!recipientsSnapshotted) {
