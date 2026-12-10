@@ -38,6 +38,16 @@ for (const key of ["feedback", "citizenRegister", "adminRegister", "citizenUnreg
   if (!source[key].includes("checkRateLimit(")) fail(`${key}: rate-limit check missing`);
 }
 
+for (const key of ["feedback", "citizenRegister", "adminRegister", "citizenUnregister"]) {
+  const code = source[key];
+  if (!code.includes('forwarded.split(",", 1)[0]?.trim()')) {
+    fail(`${key}: use the documented first X-Forwarded-For entry for client IP`);
+  }
+  if (code.includes('req.headers.get("x-real-ip")')) {
+    fail(`${key}: do not use an unverified x-real-ip fallback`);
+  }
+}
+
 if (!source.feedback.includes("nx_create_feedback_with_push_link")) fail("feedback: feedback must use atomic server-side RPC");
 if (/\.from\(["']feedbacks["']\)\.insert/.test(source.feedback)) fail("feedback: direct client-style feedback insert is forbidden");
 if (!source.citizenRegister.includes("crypto.getRandomValues") ||
