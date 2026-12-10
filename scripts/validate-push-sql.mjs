@@ -21,6 +21,7 @@ const migrations = [
   "20261222000000_push_fair_queue_indexes.sql",
   "20261223000000_push_snapshot_in_database.sql",
   "20261224000000_optimize_rls_and_fk_indexes.sql",
+  "20261225000000_feedback_multiple_attachments.sql",
 ];
 
 // Check every migration in the folder for a numeric, unique version.
@@ -73,6 +74,7 @@ const fairChunking = read("20261221000000_push_fair_chunking.sql");
 const fairQueueIndexes = read("20261222000000_push_fair_queue_indexes.sql");
 const databaseSnapshot = read("20261223000000_push_snapshot_in_database.sql");
 const performance = read("20261224000000_optimize_rls_and_fk_indexes.sql");
+const feedbackMultipleAttachments = read("20261225000000_feedback_multiple_attachments.sql");
 const feedbackIdempotency = read("20261216010000_feedback_idempotency.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
 const workflow = fs.readFileSync(".github/workflows/validate-ninhxa-v1.yml", "utf8");
@@ -200,6 +202,15 @@ requireText(feedbackCreate, /nx_create_feedback_with_push_link/i, "feedback crea
 requireText(feedbackAttachments, /add column if not exists location text/i, "feedback location is stored separately");
 requireText(feedbackAttachments, /add column if not exists image_path text/i, "feedback image path is stored separately");
 requireText(feedbackAttachments, /feedback-attachments/i, "feedback images use the private storage bucket");
+requireText(feedbackMultipleAttachments, /add column if not exists image_paths text\[\]/i, "feedback supports multiple attachment paths");
+requireText(feedbackMultipleAttachments, /cardinality\(image_paths\) <= 3/i, "feedback attachment count is capped at three");
+requireText(feedbackMultipleAttachments, /file_size_limit = 10485760/i, "private feedback bucket allows files up to 10 MB");
+requireText(feedbackCreate, /MAX_IMAGES = 3/i, "feedback endpoint caps attachments at three");
+requireText(feedbackCreate, /MAX_COMPRESSED_IMAGE_BYTES = 900 \* 1024/i, "feedback endpoint caps each compressed image");
+requireText(feedbackCreate, /image_paths: imagePaths/i, "feedback endpoint persists all attachment paths");
+requireText(appHtml, /multiple\/>/i, "feedback form supports selecting multiple images");
+requireText(appHtml, /compressFeedbackImage/i, "client compresses images before upload");
+requireText(appHtml, /10 MB/i, "client accepts original images up to 10 MB");
 requireText(feedbackCreate, /allowedTypes/i, "feedback Edge Function validates approved categories");
 requireText(feedbackCreate, /decodeImage/i, "feedback Edge Function validates image signatures");
 requireText(feedbackIdempotency, /add column if not exists idempotency_key uuid/i, "feedback rows store an idempotency key");
