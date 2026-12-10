@@ -588,3 +588,12 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Đã kiểm tra HTTP deployment trả 200 OK; deployment được tạo từ 5 tệp frontend của nhánh preview, metadata commit trỏ đúng `47e4c24ce5250294c0a0fe79e645d62e94640229`. Đã tạo/reuse share link tạm để người dùng mở bản xem trước.
 - Bản xem trước vẫn trỏ Supabase Staging, không phải Production. Alias ổn định `https://ninhxaso-staging.vercel.app/` không bị thay đổi.
 - Trạng thái cập nhật: **Bản xem trước đã triển khai READY và HTTP 200; chờ người dùng xem/duyệt trực quan trên iPhone. Chưa nghiệm thu hiển thị thực tế trên thiết bị; chưa được phê duyệt áp dụng chính thức.**
+
+
+## NX-V1-UI-PREVIEW-002 — Xem trước màu biểu tượng ngôi nhà (phương án xanh dịu)
+- Ngày: 10/12/2026.
+- Trạng thái: Đã tạo nhánh xem trước và cập nhật riêng CSS biểu tượng; chờ triển khai/kiểm tra và người dùng duyệt.
+- Nhánh: `preview/admin-house-icon-soft-blue-2026-12-10` (kế thừa bản xem trước trước đó; không thay đổi nhánh chính hoặc bản Staging ổn định).
+- Phạm vi: chỉ `#adminArea .admin-profile-icon` và SVG bên trong; nền xanh lam rất nhạt, nét xanh thép đậm, viền xanh nhạt và bóng nhẹ. Giữ nguyên kích thước, vị trí, nội dung, bố cục và các chức năng khác.
+- An toàn: không sửa dữ liệu Supabase; không tác động Production; chưa áp dụng chính thức.
+- Chờ xác minh: trạng thái triển khai, URL xem trước truy cập được trên iPhone và ý kiến duyệt màu của người dùng.
