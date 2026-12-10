@@ -17,7 +17,8 @@ for (const name of functions) {
   if (!source.includes('"https://todanphoninhxa-ship-it.github.io"')) {
     throw new Error(`Production origin fallback is missing: ${path}`);
   }
-  if (/Access-Control-Allow-Origin["']?\\s*[:,=]\\s*["']\\*["']/.test(source)) {
+  if (source.includes('"Access-Control-Allow-Origin": "*"') ||
+      source.includes('"Access-Control-Allow-Origin", "*"')) {
     throw new Error(`Wildcard CORS origin is forbidden: ${path}`);
   }
 }
