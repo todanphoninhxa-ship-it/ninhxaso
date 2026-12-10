@@ -53,7 +53,7 @@ Deno.serve(async (req: Request) => {
   const contentLength = Number(req.headers.get("content-length") || 0);
   if (contentLength > 16384) return json({ error: "Request body too large" }, 413);
 
-  let body: { type?: string; author?: string; content?: string; deviceToken?: string };
+  let body: { type?: string; author?: string; content?: string; deviceToken?: string; requestId?: string };
   try {
     const raw = await req.text();
     if (raw.length > 16384) return json({ error: "Request body too large" }, 413);
@@ -65,11 +65,15 @@ Deno.serve(async (req: Request) => {
   const author = typeof body.author === "string" ? body.author.trim() : "";
   const content = typeof body.content === "string" ? body.content.trim() : "";
   const deviceToken = typeof body.deviceToken === "string" ? body.deviceToken.trim() : "";
+  const requestId = typeof body.requestId === "string" ? body.requestId.trim() : "";
 
   if (type.length < 2 || type.length > 100) return json({ error: "Loại phản ánh không hợp lệ" }, 400);
   if (author.length > 120) return json({ error: "Tên hiển thị quá dài" }, 400);
   if (content.length < 5 || content.length > 2000) return json({ error: "Nội dung phải từ 5 đến 2.000 ký tự" }, 400);
   if (deviceToken && !/^[a-f0-9]{64}$/i.test(deviceToken)) return json({ error: "Mã thiết bị không hợp lệ" }, 400);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    return json({ error: "Mã yêu cầu không hợp lệ" }, 400);
+  }
 
   let tokenHash: string | null = null;
   if (deviceToken) {
@@ -86,7 +90,9 @@ Deno.serve(async (req: Request) => {
     p_author: author || null,
     p_content: content,
     p_device_token_hash: tokenHash,
+    p_request_id: requestId,
   });
+  if (error?.code === "22023") return json({ error: "Mã yêu cầu đã được dùng cho nội dung khác. Vui lòng gửi lại." }, 409);
   if (error || !feedbackId) return json({ error: "Không gửi được phản ánh. Vui lòng thử lại." }, 500);
   return json({ success: true, feedbackId });
 });

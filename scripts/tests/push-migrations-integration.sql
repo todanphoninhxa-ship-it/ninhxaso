@@ -941,6 +941,41 @@ begin
 end
 $retry_after_test$;
 
+
+-- Duplicate submissions and uncertain network retries must resolve to one feedback row and one outbox event.
+do $feedback_idempotency_test$
+declare
+  v_request_id uuid := gen_random_uuid();
+  v_first_id uuid;
+  v_retry_id uuid;
+  v_feedback_count integer;
+  v_event_count integer;
+begin
+  v_first_id := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Idempotency test', 'Nội dung kiểm thử gửi lại cùng mã yêu cầu', null, v_request_id
+  );
+  v_retry_id := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Idempotency test', 'Nội dung kiểm thử gửi lại cùng mã yêu cầu', null, v_request_id
+  );
+  if v_first_id <> v_retry_id then
+    raise exception 'A retry with the same request ID returned a different feedback ID';
+  end if;
+  select count(*) into v_feedback_count from public.feedbacks where idempotency_key = v_request_id;
+  select count(*) into v_event_count from public.push_outbox where feedback_id = v_first_id and event_type = 'feedback_created';
+  if v_feedback_count <> 1 or v_event_count <> 1 then
+    raise exception 'Idempotent retry created duplicate feedback rows or push events';
+  end if;
+  begin
+    perform public.nx_create_feedback_with_push_link(
+      'Góp ý', 'Idempotency test', 'Nội dung khác nhưng dùng lại mã yêu cầu cũ', null, v_request_id
+    );
+    raise exception 'Reusing a request ID with a different payload unexpectedly succeeded';
+  exception when sqlstate '22023' then
+    null;
+  end;
+end
+$feedback_idempotency_test$;
+
 select 'push migration integration tests passed' as result;
 
 -- Regression checks for queue and ledger indexes used by the fair dispatcher.
@@ -979,7 +1014,7 @@ begin
     'public.nx_enqueue_feedback_created()',
     'public.nx_enqueue_feedback_replied()',
     'public.nx_enqueue_announcement_published()',
-    'public.nx_create_feedback_with_push_link(text,text,text,text)',
+    'public.nx_create_feedback_with_push_link(text,text,text,text,uuid)',
     'public.nx_claim_push_outbox(integer,bigint[])',
     'public.nx_yield_push_outbox(bigint,uuid)',
     'public.nx_complete_push_outbox(bigint,uuid,boolean,text,integer)',

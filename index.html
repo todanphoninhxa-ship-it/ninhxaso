@@ -1032,21 +1032,45 @@ async function saveNewAdminPassword() {
     function saveCitizenPref() { localStorage.setItem('nx_citizen_name', document.getElementById('citizenName').value.trim()); localStorage.setItem('nx_citizen_xom', document.getElementById('citizenXom').value); alert('Đã lưu!'); }
     function openFeedbackModal(dt='Phản ánh sự cố') {
       const n = localStorage.getItem('nx_citizen_name')||'', x = localStorage.getItem('nx_citizen_xom')||'';
-      openModal('Gửi Phản ánh / Góp ý', `<div class="form-group"><label>Loại</label><select id="fbType" class="form-control"><option ${dt==='Phản ánh sự cố'?'selected':''}>Phản ánh sự cố</option><option ${dt==='Góp ý cộng đồng'?'selected':''}>Góp ý cộng đồng</option><option>Vệ sinh môi trường</option><option>An ninh trật tự</option></select></div><div class="form-group"><label>Người gửi</label><input id="fbAuthor" class="form-control" value="${esc(n||(x?'Cư dân '+x:'Người dân Ninh Xá'))}"/></div><div class="form-group"><label>Nội dung *</label><textarea id="fbContent" class="form-control"></textarea></div><button class="btn btn-primary btn-block" onclick="submitFeedback()">Gửi tới Ban điều hành</button>`);
+      openModal('Gửi Phản ánh / Góp ý', `<div class="form-group"><label>Loại</label><select id="fbType" class="form-control"><option ${dt==='Phản ánh sự cố'?'selected':''}>Phản ánh sự cố</option><option ${dt==='Góp ý cộng đồng'?'selected':''}>Góp ý cộng đồng</option><option>Vệ sinh môi trường</option><option>An ninh trật tự</option></select></div><div class="form-group"><label>Người gửi</label><input id="fbAuthor" class="form-control" value="${esc(n||(x?'Cư dân '+x:'Người dân Ninh Xá'))}"/></div><div class="form-group"><label>Nội dung *</label><textarea id="fbContent" class="form-control"></textarea></div><button id="submitFeedbackBtn" class="btn btn-primary btn-block" onclick="submitFeedback()">Gửi tới Ban điều hành</button>`);
     }
     async function submitFeedback() {
-      const c = document.getElementById('fbContent').value.trim(); if(c.length<5) return alert('Tối thiểu 5 ký tự.');
-      const deviceToken = localStorage.getItem('nx_push_device_token') || null;
-      const { data, error } = await sb.functions.invoke('feedback-create', {
-        body: {
-          type: document.getElementById('fbType').value,
-          author: document.getElementById('fbAuthor').value.trim() || 'Người dân Ninh Xá',
-          content: c,
-          deviceToken
+      if (window.nxFeedbackSubmitting) return;
+      const c = document.getElementById('fbContent').value.trim();
+      if(c.length<5) return alert('Tối thiểu 5 ký tự.');
+      const button = document.getElementById('submitFeedbackBtn');
+      window.nxFeedbackSubmitting = true;
+      if (button) button.disabled = true;
+      try {
+        const type = document.getElementById('fbType').value;
+        const author = document.getElementById('fbAuthor').value.trim() || 'Người dân Ninh Xá';
+        const fingerprintInput = JSON.stringify([type, author, c]);
+        const fingerprintBytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprintInput));
+        const fingerprint = Array.from(new Uint8Array(fingerprintBytes), b => b.toString(16).padStart(2, '0')).join('');
+        const pendingKey = 'nx_feedback_pending_request';
+        let pending = null;
+        try { pending = JSON.parse(localStorage.getItem(pendingKey) || 'null'); } catch { pending = null; }
+        const requestId = pending?.fingerprint === fingerprint && /^[0-9a-f-]{36}$/i.test(pending?.requestId || '')
+          ? pending.requestId : crypto.randomUUID();
+        // Persist only the opaque request ID and payload fingerprint, never the feedback text.
+        localStorage.setItem(pendingKey, JSON.stringify({ requestId, fingerprint }));
+        const deviceToken = localStorage.getItem('nx_push_device_token') || null;
+        const { data, error } = await sb.functions.invoke('feedback-create', {
+          body: { type, author, content: c, deviceToken, requestId }
+        });
+        if (error || !data?.success) {
+          alert('Chưa xác nhận được phản ánh đã gửi. ' + (data?.error || error?.message || 'Vui lòng giữ nguyên nội dung và thử lại.'));
+          return;
         }
-      });
-      if (error || !data?.success) return alert('Chưa gửi được phản ánh. ' + (data?.error || error?.message || 'Vui lòng thử lại.'));
-      closeModal(); switchTab('feedback'); await syncAllData(); alert('Đã gửi thành công!');
+        const savedPending = JSON.parse(localStorage.getItem(pendingKey) || 'null');
+        if (savedPending?.requestId === requestId) localStorage.removeItem(pendingKey);
+        closeModal(); switchTab('feedback'); await syncAllData(); alert('Đã gửi thành công!');
+      } catch (error) {
+        alert('Chưa xác nhận được phản ánh đã gửi. Vui lòng giữ nguyên nội dung và thử lại.');
+      } finally {
+        window.nxFeedbackSubmitting = false;
+        if (button?.isConnected) button.disabled = false;
+      }
     }
     function openFeedbackReply(id) {
       if (!requireAdmin()) return;
