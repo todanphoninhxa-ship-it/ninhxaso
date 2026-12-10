@@ -521,3 +521,22 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Trong thời gian chờ, người dùng không cần thao tác trên iPhone và không cần tạo lại VAPID key hoặc thay đổi secrets.
 - Không thay đổi Supabase production, Vercel production, nhánh `main`; không merge hoặc deploy production. Không đăng ký thêm thiết bị, không gửi Push, không gọi dispatcher bằng secret hợp lệ và không tạo scheduler/cron trong công việc này.
 
+
+
+## NX-STAGE-019 — Triển khai lại frontend Staging và xác minh alias (10/12/2026)
+
+- Sau khi Vercel tiếp tục trả HTTP 429 khi lấy GitHub source, đã chuyển sang phương án triển khai từ các tệp frontend được đọc trực tiếp từ đúng nhánh `staging/vercel-preview-2026-12-10`; không sửa nội dung tệp.
+- Đã lấy và đóng gói đúng 5 tệp: `index.html`, `manifest.json`, `sw.js`, `notification-icon.svg`, `notification-badge.svg`. Blob SHA lần lượt: `7cd312e500f6b17274b3bc27c3767d1c6e1c9c56`, `c2fef414f652d09e82a2cf606ca3e3716a2f32cf`, `9c951324aa5cadada6db3097c358c9931e9acd4f`, `6736521f37d4bb11e91889f877a62cc7e4148b03`, `a3e3e6c6b401b31f372fe4ab27d4db1d13658e92`.
+- Trước khi deploy đã kiểm tra trong `index.html`: redirect khôi phục mật khẩu là `https://ninhxaso-staging.vercel.app/`; Supabase URL trỏ đúng project staging `myxzhantovuukuxqldah`; Push client flag bật và public VAPID key có giá trị. Không ghi giá trị khóa vào sổ.
+- Vercel deployment mới `dpl_CzDH1DqpJC5TJhFcVqCEKsk5Wd2m`, URL riêng `ninhxaso-staging-7imk4hip7-tung-lam3.vercel.app`, target `staging`, trạng thái `READY`.
+- Đã chuyển alias ổn định `https://ninhxaso-staging.vercel.app/` từ deployment cũ sang deployment mới; kiểm tra lại alias xác nhận đúng deployment ID mới.
+- Kiểm tra HTTP qua alias ổn định: trang chủ 200, nội dung có redirect mới và đúng Supabase staging; `manifest.json` 200 với content-type JSON; `sw.js` 200 với content-type JavaScript và cache version `ninhxaso-v1.6`.
+- Phạm vi đạt: **frontend Staging đã deploy READY, alias ổn định đã trỏ đúng bản mới, các tài nguyên chính trả HTTP 200**. Deployment được tạo từ 5 tệp frontend đã xác minh; không phải Git-linked deployment.
+- Chưa xác minh được Supabase Auth Additional Redirect URLs trong Dashboard/Management API; cần kiểm tra URL `https://ninhxaso-staging.vercel.app/` được cho phép trước khi gửi email khôi phục. Chưa gửi email, chưa đổi mật khẩu, chưa nghiệm thu luồng reset end-to-end.
+- Supabase staging project vẫn được xác nhận `ACTIVE_HEALTHY`. Chưa tạo subscription mới, chưa gửi Push, chưa gọi dispatcher bằng secret hợp lệ, chưa tạo scheduler/cron.
+- Không thay đổi Supabase production, Vercel production hoặc nhánh `main`; không merge và không deploy production.
+
+### Việc tiếp theo
+1. Kiểm tra Supabase Dashboard > Authentication > URL Configuration của đúng project `ninhxaso-staging`; xác nhận `https://ninhxaso-staging.vercel.app/` nằm trong Additional Redirect URLs. Nếu chưa có, chỉ bổ sung sau khi được người dùng đồng ý.
+2. Sau khi allow-list đạt, hướng dẫn người dùng tự gửi email khôi phục và thử mở link trên iPhone; không yêu cầu người dùng chia sẻ link/token/mật khẩu.
+3. Ghi nhận riêng kết quả nhận email, mở link, hiển thị form đặt mật khẩu mới và đăng nhập lại; không coi HTTP 200 là nghiệm thu reset end-to-end.
