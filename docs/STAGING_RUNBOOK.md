@@ -56,19 +56,20 @@ Thực hiện từng bước, kiểm tra kết quả sau mỗi bước:
 4. `20261213000000_web_push_worker_rpc.sql`
 5. `20261214000000_push_rate_limits.sql`
 6. `20261215000000_secure_rls_admin_uid.sql` — chỉ chạy sau khi preflight xác nhận đúng policy.
-7. `20261216000000_feedback_resolution_push.sql`
-8. Deploy `push-register-citizen`, `push-register-admin`, `push-unregister-citizen`, `push-unregister-admin`, `feedback-create`; kiểm thử từng function. Chưa deploy/invoke dispatcher.
-9. Chỉ sau khi gửi phản ánh end-to-end thành công, mới chạy `20261217000000_feedback_edge_only.sql` để gỡ INSERT công khai trực tiếp.
-10. `20261218000000_outbox_lease_recovery.sql`
-11. `20261219000000_outbox_delivery_ledger.sql`
-12. `20261220000000_push_retry_after.sql` — cập nhật completion RPC để nhận thời gian chờ do provider yêu cầu.
-13. `20261221000000_push_fair_chunking.sql` — thêm yield lease, lịch claim công bằng và tách failure attempts khỏi lease expirations.
-14. `20261222000000_push_fair_queue_indexes.sql` — thêm index cho fair claim, expired lease recovery và pending delivery cursor.
-15. `20261223000000_push_snapshot_in_database.sql` — chuyển việc chọn và ghi snapshot người nhận vào PostgreSQL; giới hạn 10.000 thiết bị được kiểm tra nguyên tử, vượt ngưỡng thì rollback toàn bộ snapshot.
-16. Chạy script chỉ đọc `supabase/diagnostics/20261222_fair_queue_explain.sql` (`EXPLAIN (ANALYZE, BUFFERS)`) cho fair claim, expired lease recovery và pending delivery cursor; lưu kết quả với dữ liệu staging có quy mô gần thực tế.
-17. Deploy `push-dispatch` sau khi tất cả migration 10–15 hoàn tất; chỉ gọi bằng secret staging qua scheduler/webhook thử nghiệm.
+7. `20261216000000_feedback_resolution_push.sql`.
+8. `20261216010000_feedback_idempotency.sql` — bắt buộc áp dụng trước khi deploy `feedback-create`: thêm idempotency key duy nhất và RPC 5 tham số; cùng mã yêu cầu/cùng nội dung trả lại ID cũ, cùng mã nhưng khác nội dung bị từ chối.
+9. Deploy `push-register-citizen`, `push-register-admin`, `push-unregister-citizen`, `push-unregister-admin`, `feedback-create`; kiểm thử từng function. Chưa deploy/invoke dispatcher.
+10. Chỉ sau khi gửi phản ánh end-to-end thành công, mới chạy `20261217000000_feedback_edge_only.sql` để gỡ INSERT công khai trực tiếp.
+11. `20261218000000_outbox_lease_recovery.sql`
+12. `20261219000000_outbox_delivery_ledger.sql`
+13. `20261220000000_push_retry_after.sql` — cập nhật completion RPC để nhận thời gian chờ do provider yêu cầu.
+14. `20261221000000_push_fair_chunking.sql` — thêm yield lease, lịch claim công bằng và tách failure attempts khỏi lease expirations.
+15. `20261222000000_push_fair_queue_indexes.sql` — thêm index cho fair claim, expired lease recovery và pending delivery cursor.
+16. `20261223000000_push_snapshot_in_database.sql` — chuyển việc chọn và ghi snapshot người nhận vào PostgreSQL; giới hạn 10.000 thiết bị được kiểm tra nguyên tử, vượt ngưỡng thì rollback toàn bộ snapshot.
+17. Chạy script chỉ đọc `supabase/diagnostics/20261222_fair_queue_explain.sql` (`EXPLAIN (ANALYZE, BUFFERS)`) cho fair claim, expired lease recovery và pending delivery cursor; lưu kết quả với dữ liệu staging có quy mô gần thực tế.
+18. Deploy `push-dispatch` sau khi các migration 18–23 đã hoàn tất; chỉ gọi bằng secret staging qua scheduler/webhook thử nghiệm.
 
-Không chạy đồng thời các migration. Xác minh schema_migrations sau mỗi lần chạy. Nếu có lỗi, dừng, lưu lỗi và đối chiếu trạng thái database trước khi thử lại.
+Không chạy đồng thời các migration. Xác minh schema_migrations sau mỗi lần chạy; thứ tự migration phải theo version tăng dần. Migration idempotency 20261216010000 nằm sau migration 16 và trước migration 17 để feedback-create hiện hành có RPC tương thích trước khi kiểm thử end-to-end. Nếu có lỗi, dừng, lưu lỗi và đối chiếu trạng thái database trước khi thử lại.
 
 ## 6. Kiểm thử quyền và phản ánh
 

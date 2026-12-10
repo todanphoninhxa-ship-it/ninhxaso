@@ -11,6 +11,7 @@ const migrations = [
   "20261214000000_push_rate_limits.sql",
   "20261215000000_secure_rls_admin_uid.sql",
   "20261216000000_feedback_resolution_push.sql",
+  "20261216010000_feedback_idempotency.sql",
   "20261217000000_feedback_edge_only.sql",
   "20261218000000_outbox_lease_recovery.sql",
   "20261219000000_outbox_delivery_ledger.sql",
@@ -18,7 +19,6 @@ const migrations = [
   "20261221000000_push_fair_chunking.sql",
   "20261222000000_push_fair_queue_indexes.sql",
   "20261223000000_push_snapshot_in_database.sql",
-  "20261224000000_feedback_idempotency.sql",
 ];
 
 // Check every migration in the folder for a numeric, unique version.

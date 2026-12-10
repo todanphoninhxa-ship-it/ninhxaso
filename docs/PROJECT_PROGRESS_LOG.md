@@ -25,7 +25,7 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 
 | Mã | Hạng mục | Trạng thái / điều kiện còn thiếu |
 |---|---|---|
-| NX-STAGE-001 | Áp dụng migration lên Supabase staging | Chưa thực hiện; cần project staging, backup và preflight. Bộ migration hiện có 15 file (đến `20261224000000`). |
+| NX-STAGE-001 | Áp dụng migration lên Supabase staging | Chưa thực hiện; cần project staging, backup và preflight. Bộ migration hiện có 15 file; migration idempotency đã được sắp đúng thứ tự thành `20261216010000`, trước migration 17. |
 | NX-STAGE-002 | Kiểm tra RLS, grants, owner, search_path và ACL trên staging | Chưa xác minh trên project thật. |
 | NX-STAGE-003 | Kiểm chứng X-Forwarded-For và chống giả mạo IP | Chưa kiểm tra qua Supabase gateway staging. |
 | NX-STAGE-004 | Deploy và kiểm thử 6 Edge Functions trên staging | Chưa deploy; chưa xác minh runtime thực tế. |
@@ -69,7 +69,7 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 ## 7. KIỂM SOÁT GỬI PHẢN ÁNH TRÙNG VÀ PHỤC HỒI KHI MẤT KẾT NỐI
 
 - Phát hiện từ đối chiếu `index.html`, Edge Function `feedback-create` và RPC PostgreSQL: khi người dân bấm gửi nhiều lần hoặc máy chủ đã lưu nhưng phản hồi mạng bị mất, lần gửi lại có thể tạo thêm phản ánh và thêm sự kiện thông báo. Trước thay đổi, RPC chưa có idempotency key.
-- Đã bổ sung migration `20261224000000_feedback_idempotency.sql`: thêm `feedbacks.idempotency_key` và unique partial index; thay RPC bằng phiên bản nhận mã yêu cầu; cùng mã + cùng nội dung trả lại ID cũ, không tạo phản ánh/outbox mới; cùng mã nhưng nội dung khác bị từ chối. Hàm cũ 4 tham số được loại bỏ để tránh PostgREST gọi nhầm overload cũ.
+- Đã bổ sung migration `20261216010000_feedback_idempotency.sql`: thêm `feedbacks.idempotency_key` và unique partial index; thay RPC bằng phiên bản nhận mã yêu cầu; cùng mã + cùng nội dung trả lại ID cũ, không tạo phản ánh/outbox mới; cùng mã nhưng nội dung khác bị từ chối. Hàm cũ 4 tham số được loại bỏ để tránh PostgREST gọi nhầm overload cũ.
 - Đã cập nhật Edge Function kiểm tra UUID và truyền mã yêu cầu; giao diện tạo và lưu mã + fingerprint (không lưu nội dung phản ánh), dùng lại mã khi kết quả lần trước không xác định, chặn bấm đồng thời. Lỗi tải lại danh sách sau khi server xác nhận không còn bị báo nhầm là gửi thất bại.
 - Đã bổ sung integration test lặp lại cùng request ID, kiểm tra đúng một phản ánh và một outbox event; bổ sung test cạnh tranh 20 yêu cầu đồng thời dùng chung một request ID trong `scripts/tests/push-concurrency.sh`.
 - GitHub Actions run 395, ID `48462617900`, commit `487a3638e48d3420649d0318fc1a03d655e09f90`: **success**. PostgreSQL migration/integration tests, effective RLS/ACL regression, concurrency script, static validators, Edge Function security checks và Deno type-check đều thành công. Đây là CI PostgreSQL fixture, không phải Supabase staging.
@@ -222,3 +222,12 @@ NX-PUSH-018 (đối chiếu event → người nhận → nội dung → tag →
 ### Bước tiếp theo — NX-STAGE-001
 
 Xác nhận một Supabase staging project tách biệt hoàn toàn production; xác minh quyền truy cập và backup; chạy diagnostics preflight chỉ đọc để kiểm tra RLS, grants, SECURITY DEFINER, search_path, trigger và migration history. Chỉ sau khi preflight đạt mới đề xuất áp dụng migration lên staging. Chưa có thao tác nào được thực hiện trên production.
+
+
+## 15. SỬA THỨ TỰ MIGRATION IDEMPOTENCY TRƯỚC KHI DEPLOY FEEDBACK-CREATE — NX-STAGE-001A
+
+- Phát hiện khi đối chiếu source handler `feedback-create` với staging runbook: handler hiện tại gửi `p_request_id` và gọi RPC 5 tham số, nhưng thứ tự staging cũ yêu cầu deploy/test handler trước khi chạy migration idempotency; migration cũ lại nằm sau migration 23. Đây là dependency-order defect có thể làm bước gửi phản ánh staging thất bại hoặc buộc phải dùng code cũ tạm thời.
+- Đã kiểm tra migration idempotency chỉ phụ thuộc các bảng/RPC đã được tạo trước migration 17 (feedbacks, feedback_push_links, trigger/outbox từ migration 11–16). Vì vậy đã đổi version từ `20261224000000` thành `20261216010000`, đặt ngay sau migration 16 và trước migration 17; chưa có staging/production nào được áp dụng nên việc sắp lại an toàn ở nhánh.
+- Đã cập nhật đồng bộ: tên migration, thứ tự migration trong CI workflow, danh sách expected migrations trong SQL validator, migration-history preflight, staging runbook, deployment checklist và sổ công việc. Giữ nguyên nội dung SQL migration và logic idempotency; không sửa schema/function behavior.
+- Đã xác nhận integration SQL hiện có kiểm tra: cùng request ID + cùng payload trả cùng feedback ID; chỉ một feedback row và một outbox event; cùng request ID + payload khác bị SQLSTATE 22023. Workflow chạy migration theo thứ tự version tăng dần rồi chạy integration tests.
+- Trạng thái NX-STAGE-001A: **đã sửa trên feature branch, chờ CI xác nhận**. Chưa chạy migration trên staging, chưa deploy Edge Function, không thay đổi production.

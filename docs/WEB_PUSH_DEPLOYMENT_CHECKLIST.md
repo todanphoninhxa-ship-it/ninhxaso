@@ -1,6 +1,6 @@
 # NINH XA SO V1 - Web Push deployment checklist
 
-Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI run 381 passed on commit `a1d05dd63fdef85e90611e3da7c13283dcd63f4c`: 14 migrations on PostgreSQL fixture, integration tests, dispatcher validators, six Edge Function security invariants and Deno type-check. Live staging/runtime validation remains outstanding. Live staging/runtime validation remains outstanding.
+Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI run 381 passed on commit `a1d05dd63fdef85e90611e3da7c13283dcd63f4c`: 14 migrations on PostgreSQL fixture, integration tests, dispatcher validators, six Edge Function security invariants and Deno type-check. Live staging/runtime validation remains outstanding.
 
 ## Migration order
 
@@ -15,18 +15,19 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 5. `20261214000000_push_rate_limits.sql`
 6. `20261215000000_secure_rls_admin_uid.sql` (review policy names and test anon/admin/other-authenticated access)
 7. `20261216000000_feedback_resolution_push.sql` (adds the resolved-feedback event).
-8. Deploy and test the registration/unregistration functions and `feedback-create` with staging secrets; do not deploy or invoke `push-dispatch` yet.
-9. `20261217000000_feedback_edge_only.sql` only after `feedback-create` passes end-to-end; it removes direct anonymous INSERT from `feedbacks`.
-10. `20261218000000_outbox_lease_recovery.sql` upgrades worker claims to lease-token ownership and adds audited dead-letter recovery.
-11. `20261219000000_outbox_delivery_ledger.sql` adds immutable recipient snapshots and per-device delivery status.
-12. `20261220000000_push_retry_after.sql` extends completion RPC with bounded provider `Retry-After` scheduling.
-13. `20261221000000_push_fair_chunking.sql` adds fair slice yield/resume, independent lease-expiration accounting and audited recovery reset.
-14. `20261222000000_push_fair_queue_indexes.sql` adds indexes for fair claim order, expired leases and pending delivery cursors.
-15. `20261223000000_push_snapshot_in_database.sql` moves recipient selection/snapshot insertion into PostgreSQL and enforces the 10,000-device cap atomically; overflow rolls back without partial delivery rows.
-16. Run the read-only script `supabase/diagnostics/20261222_fair_queue_explain.sql` (`EXPLAIN (ANALYZE, BUFFERS)`) on realistic staging data for the three indexed query paths and retain the results.
-17. Deploy the updated `push-dispatch` only after migrations 10–15 succeed; invoke it only with the staging secret after confirming all RPC contracts and tables are present.
+8. `20261216010000_feedback_idempotency.sql` (must be applied before deploying the current `feedback-create` handler; adds the unique request key and five-argument RPC so network retries cannot create duplicate feedback/outbox events).
+9. Deploy and test the registration/unregistration functions and `feedback-create` with staging secrets; do not deploy or invoke `push-dispatch` yet.
+10. `20261217000000_feedback_edge_only.sql` only after `feedback-create` passes end-to-end; it removes direct anonymous INSERT from `feedbacks`.
+11. `20261218000000_outbox_lease_recovery.sql` upgrades worker claims to lease-token ownership and adds audited dead-letter recovery.
+12. `20261219000000_outbox_delivery_ledger.sql` adds immutable recipient snapshots and per-device delivery status.
+13. `20261220000000_push_retry_after.sql` extends completion RPC with bounded provider `Retry-After` scheduling.
+14. `20261221000000_push_fair_chunking.sql` adds fair slice yield/resume, independent lease-expiration accounting and audited recovery reset.
+15. `20261222000000_push_fair_queue_indexes.sql` adds indexes for fair claim order, expired leases and pending delivery cursors.
+16. `20261223000000_push_snapshot_in_database.sql` moves recipient selection/snapshot insertion into PostgreSQL and enforces the 10,000-device cap atomically; overflow rolls back without partial delivery rows.
+17. Run the read-only script `supabase/diagnostics/20261222_fair_queue_explain.sql` (`EXPLAIN (ANALYZE, BUFFERS)`) on realistic staging data for the three indexed query paths and retain the results.
+18. Deploy the updated `push-dispatch` only after migrations 18–23 succeed; invoke it only with the staging secret after confirming all RPC contracts and tables are present.
 
-These migrations create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff. Migration 10 adds lease-token fencing/recovery; migration 11 adds the delivery ledger; migration 12 honors provider Retry-After; migration 13 adds fair chunk yield/resume and separates delivery failures from expired worker leases; migration 14 adds the matching queue and cursor indexes; migration 15 moves recipient snapshot selection into PostgreSQL and atomically enforces the 10,000-device safety cap. The updated dispatcher expects all these contracts and must not be deployed ahead of them.
+These migrations create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff. The idempotency migration is applied immediately after migration 7 and before deploying `feedback-create`. Migration 10 adds lease-token fencing/recovery; migration 11 adds the delivery ledger; migration 12 honors provider Retry-After; migration 13 adds fair chunk yield/resume and separates delivery failures from expired worker leases; migration 14 adds the matching queue and cursor indexes; migration 15 moves recipient snapshot selection into PostgreSQL and atomically enforces the 10,000-device safety cap. The updated dispatcher expects all these contracts and must not be deployed ahead of them.
 
 The migration `20261215000000_secure_rls_admin_uid.sql` is the dedicated draft intended to remove the public feedback SELECT exposure and restrict admin policies to the approved authenticated UID. Until that migration is reviewed and applied in staging, the existing `feedbacks` public SELECT policy remains a privacy risk. Do not treat the new push tables as fixing the existing feedback privacy policy.
 

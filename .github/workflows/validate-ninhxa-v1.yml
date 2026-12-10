@@ -78,6 +78,7 @@ jobs:
             supabase/migrations/20261214000000_push_rate_limits.sql
             supabase/migrations/20261215000000_secure_rls_admin_uid.sql
             supabase/migrations/20261216000000_feedback_resolution_push.sql
+            supabase/migrations/20261216010000_feedback_idempotency.sql
             supabase/migrations/20261217000000_feedback_edge_only.sql
             supabase/migrations/20261218000000_outbox_lease_recovery.sql
             supabase/migrations/20261219000000_outbox_delivery_ledger.sql
@@ -85,7 +86,6 @@ jobs:
             supabase/migrations/20261221000000_push_fair_chunking.sql
             supabase/migrations/20261222000000_push_fair_queue_indexes.sql
             supabase/migrations/20261223000000_push_snapshot_in_database.sql
-            supabase/migrations/20261224000000_feedback_idempotency.sql
           )
           for migration in "${migrations[@]}"; do
             echo "Applying $migration"
