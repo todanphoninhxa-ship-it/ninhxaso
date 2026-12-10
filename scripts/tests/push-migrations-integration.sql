@@ -79,21 +79,11 @@ select * from public.nx_claim_push_outbox(20);
 do $delivery_test$
 declare
   job record;
-  v_ids uuid[];
   v_delivery_id bigint;
   v_status text;
 begin
   for job in select * from test_claimed_jobs loop
-    if job.event_type = 'feedback_created' then
-      select array_agg(id) into v_ids from public.push_subscriptions where audience = 'admin' and is_active;
-    elsif job.event_type = 'announcement_published' then
-      select array_agg(id) into v_ids from public.push_subscriptions where audience = 'citizen' and is_active;
-    else
-      select array_agg(subscription_id) into v_ids
-      from public.feedback_push_links where feedback_id = job.feedback_id;
-    end if;
-
-    perform public.nx_snapshot_push_recipients(job.id, job.lease_token, coalesce(v_ids, '{}'::uuid[]));
+    perform public.nx_snapshot_push_recipients_from_db(job.id, job.lease_token);
 
     if not exists (select 1 from public.push_outbox_deliveries where event_id = job.id) then
       raise exception 'Expected recipient snapshot rows for event %', job.id;
@@ -931,6 +921,7 @@ begin
     'public.nx_renew_push_outbox(bigint,uuid)',
     'public.nx_requeue_dead_push_outbox(bigint,text)',
     'public.nx_snapshot_push_recipients(bigint,uuid,uuid[])',
+    'public.nx_snapshot_push_recipients_from_db(bigint,uuid)',
     'public.nx_record_push_delivery(bigint,uuid,bigint,text,text,boolean)',
     'public.nx_check_push_rate_limit(text,text,integer,integer)'
   ] loop
