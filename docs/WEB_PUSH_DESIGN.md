@@ -76,7 +76,7 @@ Thiết bị trả 404/410 được vô hiệu hóa và ghi `expired`; nếu vô
 
 Migration `20261221000000_push_fair_chunking.sql` và dispatcher hiện triển khai cơ chế:
 
-Migration 22 bổ sung ba index: expression index cho scheduling ticket `coalesce(last_yielded_at, created_at)`, partial index cho lease hết hạn và partial index `(event_id, id)` chỉ gồm delivery `pending`. CI xác nhận ba index tồn tại; hiệu năng thật vẫn cần `EXPLAIN (ANALYZE, BUFFERS)` ở staging với dữ liệu gần quy mô dự kiến.
+Migration 22 bổ sung ba index: expression index cho scheduling ticket `coalesce(last_yielded_at, created_at)`, partial index cho lease hết hạn và partial index `(event_id, id)` chỉ gồm delivery `pending`. CI xác nhận ba index tồn tại; hiệu năng thật vẫn cần chạy script chỉ đọc `supabase/diagnostics/20261222_fair_queue_explain.sql` bằng `EXPLAIN (ANALYZE, BUFFERS)` ở staging với dữ liệu gần quy mô dự kiến.
 - Mỗi event xử lý tối đa 25 recipient hoặc 45 giây trong một lát; toàn invocation đặt ngân sách tối đa 90 giây để chừa headroom trước idle timeout.
 - Khi còn recipient pending, worker gọi `nx_yield_push_outbox` với lease token hiện hành. RPC nhả lease có fencing; không tăng số lần lỗi gửi.
 - Worker claim tiếp event khác trong cùng invocation; danh sách `p_exclude_ids` ngăn claim lại event vừa yield. Nếu không còn event khác sẵn sàng, worker được phép resume event đã yield lâu nhất ngay trong invocation hiện tại, tránh phải chờ scheduler tick kế tiếp.
