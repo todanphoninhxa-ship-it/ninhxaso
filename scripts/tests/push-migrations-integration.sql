@@ -493,20 +493,22 @@ end
 $dead_letter_recovery_test$;
 
 
--- A worker crash on attempt 12 must become dead-lettered after lease expiry.
+-- A worker crash on the twelfth expired lease is dead-lettered independently
+-- from actual delivery failures and deliberate chunk yields.
 do $final_attempt_lease_expiry_test$
 declare
   v_feedback_id uuid;
   v_event_id bigint;
   v_job record;
   v_attempts integer;
+  v_lease_expirations integer;
   v_dead_lettered_at timestamptz;
   v_locked_at timestamptz;
   v_lease_token uuid;
   v_last_error text;
 begin
   v_feedback_id := public.nx_create_feedback_with_push_link(
-    'Góp ý', 'Người dân thử nghiệm', 'Kiểm thử worker chết ở lần thử cuối', null
+    'Góp ý', 'Người dân thử nghiệm', 'Kiểm thử worker chết sau nhiều lần lease hết hạn', null
   );
 
   select * into v_job
@@ -514,32 +516,116 @@ begin
   where feedback_id = v_feedback_id and event_type = 'feedback_created';
 
   if v_job.id is null or v_job.lease_token is null then
-    raise exception 'Final-attempt event was not claimed';
+    raise exception 'Expired-lease event was not claimed';
   end if;
   v_event_id := v_job.id;
 
   update public.push_outbox
-  set attempts = 12,
+  set lease_expirations = 11,
       locked_at = now() - interval '16 minutes',
-      last_error = 'Simulated worker crash on final attempt'
+      last_error = 'Simulated worker crash after eleven expired leases'
   where id = v_event_id;
 
   perform public.nx_claim_push_outbox(50);
 
-  select attempts, dead_lettered_at, locked_at, lease_token, last_error
-  into v_attempts, v_dead_lettered_at, v_locked_at, v_lease_token, v_last_error
+  select attempts, lease_expirations, dead_lettered_at, locked_at, lease_token, last_error
+  into v_attempts, v_lease_expirations, v_dead_lettered_at, v_locked_at, v_lease_token, v_last_error
   from public.push_outbox
   where id = v_event_id;
 
-  if v_attempts <> 12
+  if v_attempts <> 0
+     or v_lease_expirations <> 12
      or v_dead_lettered_at is null
      or v_locked_at is not null
      or v_lease_token is not null
-     or position('Worker lease expired after final attempt' in v_last_error) = 0 then
-    raise exception 'Expired final-attempt lease was not safely dead-lettered';
+     or position('Worker lease expired' in v_last_error) = 0 then
+    raise exception 'Expired final lease was not safely dead-lettered independently of delivery failures';
   end if;
 end
 $final_attempt_lease_expiry_test$;
+
+-- A large event yields after a slice; untouched events must be claimable first,
+-- and a clean yield must not consume the delivery failure budget.
+do $fair_fanout_yield_test$
+declare
+  v_big_feedback uuid;
+  v_small_one_feedback uuid;
+  v_small_two_feedback uuid;
+  v_big_id bigint;
+  v_small_one_id bigint;
+  v_small_two_id bigint;
+  v_big_job record;
+  v_small_one_job record;
+  v_small_two_job record;
+  v_resume_job record;
+  v_attempts_before integer;
+  v_attempts_after integer;
+begin
+  v_big_feedback := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Fairness test', 'Large event used to test fair fan-out yielding', null
+  );
+  v_small_one_feedback := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Fairness test', 'Small event one used to test fair fan-out', null
+  );
+  v_small_two_feedback := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Fairness test', 'Small event two used to test fair fan-out', null
+  );
+
+  select id into v_big_id from public.push_outbox
+  where feedback_id = v_big_feedback and event_type = 'feedback_created';
+  select id into v_small_one_id from public.push_outbox
+  where feedback_id = v_small_one_feedback and event_type = 'feedback_created';
+  select id into v_small_two_id from public.push_outbox
+  where feedback_id = v_small_two_feedback and event_type = 'feedback_created';
+
+  update public.push_outbox set created_at = now() - interval '3 hours' where id = v_big_id;
+  update public.push_outbox set created_at = now() - interval '2 hours' where id = v_small_one_id;
+  update public.push_outbox set created_at = now() - interval '1 hour' where id = v_small_two_id;
+
+  select * into v_big_job
+  from public.nx_claim_push_outbox(1, '{}'::bigint[])
+  where id = v_big_id;
+  if v_big_job.id is null or v_big_job.lease_token is null then
+    raise exception 'Oldest large event was not claimed first';
+  end if;
+
+  select attempts into v_attempts_before from public.push_outbox where id = v_big_id;
+  perform public.nx_yield_push_outbox(v_big_id, v_big_job.lease_token);
+  select attempts into v_attempts_after from public.push_outbox where id = v_big_id;
+
+  if v_attempts_after <> v_attempts_before
+     or exists (select 1 from public.push_outbox where id = v_big_id and lease_token is not null) then
+    raise exception 'A clean yield consumed a failure attempt or retained its lease';
+  end if;
+
+  select * into v_small_one_job
+  from public.nx_claim_push_outbox(1, array[v_big_id]::bigint[])
+  where id = v_small_one_id;
+  if v_small_one_job.id is null then
+    raise exception 'First untouched event did not get priority over the yielded large event';
+  end if;
+  perform public.nx_snapshot_push_recipients(v_small_one_id, v_small_one_job.lease_token, '{}'::uuid[]);
+  perform public.nx_complete_push_outbox(v_small_one_id, v_small_one_job.lease_token, true, null);
+
+  select * into v_small_two_job
+  from public.nx_claim_push_outbox(1, array[v_big_id, v_small_one_id]::bigint[])
+  where id = v_small_two_id;
+  if v_small_two_job.id is null then
+    raise exception 'Second untouched event did not get priority over the yielded large event';
+  end if;
+  perform public.nx_snapshot_push_recipients(v_small_two_id, v_small_two_job.lease_token, '{}'::uuid[]);
+  perform public.nx_complete_push_outbox(v_small_two_id, v_small_two_job.lease_token, true, null);
+
+  select * into v_resume_job
+  from public.nx_claim_push_outbox(1, array[v_small_one_id, v_small_two_id]::bigint[])
+  where id = v_big_id;
+  if v_resume_job.id is null then
+    raise exception 'Yielded large event was not resumable after smaller events';
+  end if;
+  perform public.nx_snapshot_push_recipients(v_big_id, v_resume_job.lease_token, '{}'::uuid[]);
+  perform public.nx_complete_push_outbox(v_big_id, v_resume_job.lease_token, true, null);
+end
+$fair_fanout_yield_test$;
 
 -- Verify event audience isolation and exact feedback-device targeting.
 do $recipient_isolation_test$
@@ -734,7 +820,8 @@ begin
     'public.nx_enqueue_feedback_replied()',
     'public.nx_enqueue_announcement_published()',
     'public.nx_create_feedback_with_push_link(text,text,text,text)',
-    'public.nx_claim_push_outbox(integer)',
+    'public.nx_claim_push_outbox(integer,bigint[])',
+    'public.nx_yield_push_outbox(bigint,uuid)',
     'public.nx_complete_push_outbox(bigint,uuid,boolean,text,integer)',
     'public.nx_renew_push_outbox(bigint,uuid)',
     'public.nx_requeue_dead_push_outbox(bigint,text)',
@@ -767,7 +854,8 @@ begin
     'public.nx_enqueue_feedback_replied()',
     'public.nx_enqueue_announcement_published()',
     'public.nx_create_feedback_with_push_link(text,text,text,text)',
-    'public.nx_claim_push_outbox(integer)',
+    'public.nx_claim_push_outbox(integer,bigint[])',
+    'public.nx_yield_push_outbox(bigint,uuid)',
     'public.nx_complete_push_outbox(bigint,uuid,boolean,text,integer)',
     'public.nx_renew_push_outbox(bigint,uuid)',
     'public.nx_requeue_dead_push_outbox(bigint,text)',
