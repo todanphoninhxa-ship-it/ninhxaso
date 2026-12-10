@@ -33,6 +33,15 @@ for (const key of ["adminRegister", "adminUnregister"]) {
     fail(`${key}: server-side Supabase user verification and fixed admin UID check required`);
   }
 }
+for (const key of ["adminRegister", "adminUnregister"]) {
+  const code = source[key];
+  if (!code.includes("ADMIN_UID_BY_PROJECT") ||
+      !code.includes("myxzhantovuukuxqldah") ||
+      !code.includes("pvjailftlbtmwbtkxovg")) {
+    fail(key + ": admin UID must be selected from the explicit Staging/Production project map");
+  }
+}
+
 
 for (const key of ["feedback", "citizenRegister", "adminRegister", "citizenUnregister"]) {
   if (!source[key].includes("checkRateLimit(")) fail(`${key}: rate-limit check missing`);
