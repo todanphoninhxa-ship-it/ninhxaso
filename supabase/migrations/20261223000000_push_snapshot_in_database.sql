@@ -48,33 +48,6 @@ begin
   end if;
 
   if v_event_type = 'feedback_created' then
-    select count(*)::integer into v_recipient_count
-    from public.push_subscriptions ps
-    where ps.is_active = true
-      and ps.audience = 'admin'
-      and ps.admin_user_id = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid;
-  elsif v_event_type = 'announcement_published' then
-    select count(*)::integer into v_recipient_count
-    from public.push_subscriptions ps
-    where ps.is_active = true and ps.audience = 'citizen';
-  elsif v_event_type in ('feedback_replied', 'feedback_resolved') then
-    select count(*)::integer into v_recipient_count
-    from public.feedback_push_links fpl
-    join public.push_subscriptions ps on ps.id = fpl.subscription_id
-    where fpl.feedback_id = v_feedback_id
-      and ps.is_active = true
-      and ps.audience = 'citizen';
-  else
-    raise exception 'Unsupported push event type for recipient snapshot';
-  end if;
-
-  -- Retain the existing hard safety ceiling, but enforce it in the database
-  -- without transferring the entire recipient list into Edge Function memory.
-  if coalesce(v_recipient_count, 0) > 10000 then
-    raise exception 'Recipient snapshot exceeds the 10000-device safety limit';
-  end if;
-
-  if v_event_type = 'feedback_created' then
     insert into public.push_outbox_deliveries(event_id, subscription_id)
     select p_id, ps.id
     from public.push_subscriptions ps
@@ -88,7 +61,7 @@ begin
     from public.push_subscriptions ps
     where ps.is_active = true and ps.audience = 'citizen'
     on conflict (event_id, subscription_id) do nothing;
-  else
+  elsif v_event_type in ('feedback_replied', 'feedback_resolved') then
     insert into public.push_outbox_deliveries(event_id, subscription_id)
     select p_id, ps.id
     from public.feedback_push_links fpl
@@ -97,6 +70,15 @@ begin
       and ps.is_active = true
       and ps.audience = 'citizen'
     on conflict (event_id, subscription_id) do nothing;
+  else
+    raise exception 'Unsupported push event type for recipient snapshot';
+  end if;
+
+  -- The row count comes from the same INSERT snapshot, so concurrent device
+  -- registrations cannot bypass the safety ceiling between count and insert.
+  get diagnostics v_recipient_count = row_count;
+  if v_recipient_count > 10000 then
+    raise exception 'Recipient snapshot exceeds the 10000-device safety limit';
   end if;
 
   update public.push_outbox
