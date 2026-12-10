@@ -46,7 +46,7 @@ if (!source.includes("class AmbiguousDatabaseRequestError") ||
 if (!source.includes("cause: snapshotError") ||
     !source.includes("cause: deliveryError") ||
     !source.includes("cause: subscriptionsResult.error") ||
-    !source.includes("Feedback record unavailable", { cause: error }) ||
+    !source.includes('new Error("Feedback record unavailable", { cause: error })') ||
     !source.includes("Expired endpoint deactivation response was ambiguous")) {
   throw new Error("Dispatcher must preserve database transport errors through contextual wrappers");
 }
