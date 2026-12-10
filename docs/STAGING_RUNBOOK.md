@@ -93,7 +93,7 @@ Sau khi deploy dispatcher trên staging:
 
 **Cách lấy lease hiện hành:** dispatcher claim từng event ngay trước khi xử lý, tối đa 20 event trong một invocation. Không claim trước một lô 20 lease rồi mới xử lý tuần tự; cách cũ có thể làm lease của các event chờ hết hạn. Trong staging cần đo thời gian thực tế của một event nhiều thiết bị, thời gian invocation và độ trễ hàng đợi trước khi quyết định lịch gọi worker.
 
-**Cơ chế fairness đã có trên nhánh, chưa được staging nghiệm thu:** dispatcher giới hạn 25 recipient hoặc 45 giây mỗi lát, tối đa 90 giây mỗi invocation; yield lease có fencing, chuyển event vừa yield về cuối hàng đợi và không tiêu hao failure attempts. Migration 21 tách số lần lỗi thực tế khỏi số lần lease hết hạn. CI mô phỏng 3.001 recipient qua các lát 25 thiết bị và kiểm tra event nhỏ được xử lý trước khi event lớn tiếp tục. Staging vẫn phải xác minh worker runtime, scheduler cadence, độ trễ thực tế và provider response.
+**Cơ chế fairness đã có trên nhánh, chưa được staging nghiệm thu:** dispatcher giới hạn 25 recipient hoặc 45 giây mỗi lát, tối đa 90 giây mỗi invocation; yield lease có fencing, chuyển event vừa yield về cuối hàng đợi và không tiêu hao failure attempts; khi không còn event khác sẵn sàng, worker resume event đã yield lâu nhất trong cùng invocation. Migration 21 tách số lần lỗi thực tế khỏi số lần lease hết hạn. CI mô phỏng 3.001 recipient qua các lát 25 thiết bị và kiểm tra event nhỏ được xử lý trước khi event lớn tiếp tục. Staging vẫn phải xác minh worker runtime, scheduler cadence, độ trễ thực tế và provider response.
 
 1. Tạo event thử nghiệm và xác nhận event được claim kèm lease token.
 2. Chạy hai worker cạnh tranh; chỉ worker sở hữu lease hiện tại được ghi ledger/complete.
