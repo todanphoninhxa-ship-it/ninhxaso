@@ -1002,6 +1002,13 @@ async function saveNewAdminPassword() {
     return alert('Hai mật khẩu không trùng khớp.');
   }
 
+  // Kiểm tra phiên khôi phục trước khi cập nhật để báo lỗi rõ ràng,
+  // thay vì gọi updateUser khi tài khoản không có phiên Auth hợp lệ.
+  const { data: sessionData, error: sessionError } = await sb.auth.getSession();
+  if (sessionError || !sessionData || !sessionData.session) {
+    return alert('Phiên đặt lại mật khẩu không còn hiệu lực. Anh vui lòng yêu cầu email đặt lại mật khẩu mới rồi mở liên kết mới nhất.');
+  }
+
   const { error } = await sb.auth.updateUser({
     password: password
   });
@@ -1317,12 +1324,18 @@ async function saveNewAdminPassword() {
     if (window.supabase) {
       sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+      let passwordRecoveryActive = false;
+
       sb.auth.onAuthStateChange((event, session) => {
         if (event === 'PASSWORD_RECOVERY') {
+          // Tài khoản dùng để kiểm thử khôi phục ở Staging có UID riêng,
+          // không phải ADMIN_UID. Giữ phiên này chỉ trong luồng đặt lại mật khẩu.
+          passwordRecoveryActive = true;
           openPasswordRecoveryModal();
         }
-        // Đồng bộ trạng thái khi đăng xuất ở tab/thiết bị khác hoặc phiên không thuộc UID quản trị.
-        if (event === 'SIGNED_OUT' || (session && session.user && session.user.id !== ADMIN_UID)) {
+        // Không cấp quyền quản trị cho tài khoản khôi phục; chỉ giữ phiên tạm
+        // để updateUser({ password }) hoàn tất. Luồng lưu sẽ đăng xuất ngay sau đó.
+        if (event === 'SIGNED_OUT' || (session && session.user && session.user.id !== ADMIN_UID && !passwordRecoveryActive)) {
           state.user = null;
           state.feedbacks = [];
           state.tasks = [];
@@ -1337,7 +1350,9 @@ async function saveNewAdminPassword() {
         if (data.session.user && data.session.user.id === ADMIN_UID) {
           state.user = data.session.user;
           switchRole('admin');
-        } else {
+        } else if (!passwordRecoveryActive) {
+          // Tài khoản khác ADMIN_UID vẫn bị đăng xuất như chính sách hiện tại,
+          // ngoại trừ phiên tạm đã được xác định là PASSWORD_RECOVERY.
           await sb.auth.signOut();
           state.user = null;
         }
