@@ -551,3 +551,12 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Trạng thái: **Đã sửa mã nguồn trên nhánh riêng; CHƯA triển khai và CHƯA kiểm thử end-to-end trên iPhone.**
 - Bước tiếp theo: triển khai đúng bản sửa lên Staging, xác minh deployment READY và alias Staging; sau đó người dùng gửi email khôi phục mới, mở liên kết mới nhất và thử đổi mật khẩu. Không dùng lại liên kết đã mở trước khi sửa.
 - Không merge `main`, không deploy Production, không thay đổi Supabase Production, không đổi UID hoặc mật khẩu tài khoản bằng công cụ, không tạo Push/cron/scheduler.
+
+### Bổ sung xác minh triển khai cho NX-STAGE-020 (10/12/2026)
+
+- Đã tăng cache Service Worker từ `ninhxaso-v1.6` lên `ninhxaso-v1.7` để iPhone/PWA không tiếp tục dùng bản `index.html` cũ sau khi cập nhật.
+- Commit cập nhật Service Worker: `196e0df29fd1b4ec8c24ddfa72a4e1bf265cbf91`; blob SHA mới của `sw.js`: `52caf06e617007ea528e2f02f3ea562b41a6230f`.
+- Đã triển khai trực tiếp 5 tệp frontend được đọc từ nhánh sửa lỗi lên đúng Vercel project `ninhxaso-staging`, target `staging`. Deployment cuối cùng: `dpl_GvTL7cNqNJvStG5F1Uu31tauLuxq`, trạng thái `READY`.
+- Đã gán lại alias ổn định `https://ninhxaso-staging.vercel.app/` sang deployment mới. Kiểm tra nội dung qua alias xác nhận: cờ giữ phiên PASSWORD_RECOVERY có mặt, điều kiện không signOut phiên recovery có mặt, kiểm tra phiên trước updateUser có mặt, URL Supabase trỏ đúng staging; `sw.js` trả về cache version `ninhxaso-v1.7`.
+- Đây là deployment trực tiếp từ 5 tệp frontend đã xác minh, không phải Git-linked deployment. Chưa có kiểm thử tương tác end-to-end trên iPhone; cần gửi một email khôi phục MỚI sau deployment và thử đổi mật khẩu bằng liên kết mới nhất.
+- Không merge `main`, không deploy Production, không thay đổi Supabase Production, không gửi Push, không tạo cron/scheduler.
