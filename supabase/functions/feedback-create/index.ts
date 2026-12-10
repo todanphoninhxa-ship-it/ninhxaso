@@ -75,7 +75,8 @@ Deno.serve(async (req: Request) => {
   const requestId = typeof body.requestId === "string" ? body.requestId.trim() : "";
   const hasImage = typeof body.imageBase64 === "string" && body.imageBase64.length > 0;
   const image = hasImage ? decodeImage(body.imageBase64!, body.imageMimeType || "") : null;
-  if (type.length < 2 || type.length > 100) return json({ error: "Loại phản ánh không hợp lệ" }, 400);
+  const allowedTypes = new Set(["Phản ánh sự cố", "Góp ý cộng đồng", "Vệ sinh môi trường", "An ninh trật tự", "Hạ tầng, điện, nước, đường giao thông", "Khác"]);
+  if (!allowedTypes.has(type)) return json({ error: "Loại phản ánh không hợp lệ" }, 400);
   if (author.length > 120) return json({ error: "Tên hiển thị quá dài" }, 400);
   if (content.length < 5 || content.length > 2000) return json({ error: "Nội dung phải từ 5 đến 2.000 ký tự" }, 400);
   if (location.length > 250) return json({ error: "Địa điểm không được quá 250 ký tự" }, 400);
@@ -111,6 +112,7 @@ Deno.serve(async (req: Request) => {
     if (!uploadError) {
       const { error: updateError } = await db.from("feedbacks").update({ image_path: imagePath }).eq("id", feedbackId);
       imageUploaded = !updateError;
+      if (updateError) await db.storage.from("feedback-attachments").remove([imagePath]);
     }
   }
   if (location) {
