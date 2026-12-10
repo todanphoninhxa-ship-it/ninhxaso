@@ -62,7 +62,8 @@ Thực hiện từng bước, kiểm tra kết quả sau mỗi bước:
 10. `20261218000000_outbox_lease_recovery.sql`
 11. `20261219000000_outbox_delivery_ledger.sql`
 12. `20261220000000_push_retry_after.sql` — cập nhật completion RPC để nhận thời gian chờ do provider yêu cầu.
-13. Deploy `push-dispatch` sau khi migration 10–12 hoàn tất; chỉ gọi bằng secret staging qua scheduler/webhook thử nghiệm.
+13. `20261221000000_push_fair_chunking.sql` — thêm yield lease, lịch claim công bằng và tách failure attempts khỏi lease expirations.
+14. Deploy `push-dispatch` sau khi migration 10–13 hoàn tất; chỉ gọi bằng secret staging qua scheduler/webhook thử nghiệm.
 
 Không chạy đồng thời các migration. Xác minh schema_migrations sau mỗi lần chạy. Nếu có lỗi, dừng, lưu lỗi và đối chiếu trạng thái database trước khi thử lại.
 
@@ -92,7 +93,7 @@ Sau khi deploy dispatcher trên staging:
 
 **Cách lấy lease hiện hành:** dispatcher claim từng event ngay trước khi xử lý, tối đa 20 event trong một invocation. Không claim trước một lô 20 lease rồi mới xử lý tuần tự; cách cũ có thể làm lease của các event chờ hết hạn. Trong staging cần đo thời gian thực tế của một event nhiều thiết bị, thời gian invocation và độ trễ hàng đợi trước khi quyết định lịch gọi worker.
 
-**Cổng fairness chưa đạt:** trang 500 hiện chỉ là giới hạn truy vấn; một event vẫn có thể xử lý toàn bộ recipient trong cùng invocation. Chưa dùng CI 3.001 recipient để tuyên bố fan-out production-safe. Trước khi nghiệm thu tải lớn, phải triển khai bounded chunk + yield lease không tính là lỗi, sau đó chạy bài thử event lớn xen kẽ event nhỏ để chứng minh event nhỏ không bị head-of-line blocking.
+**Cơ chế fairness đã có trên nhánh, chưa được staging nghiệm thu:** dispatcher giới hạn 25 recipient hoặc 45 giây mỗi lát, tối đa 100 giây mỗi invocation; yield lease có fencing, ưu tiên event chưa yield và không tiêu hao failure attempts. Migration 21 tách số lần lỗi thực tế khỏi số lần lease hết hạn. CI mô phỏng 3.001 recipient qua các lát 25 thiết bị và kiểm tra event nhỏ được xử lý trước khi event lớn tiếp tục. Staging vẫn phải xác minh worker runtime, scheduler cadence, độ trễ thực tế và provider response.
 
 1. Tạo event thử nghiệm và xác nhận event được claim kèm lease token.
 2. Chạy hai worker cạnh tranh; chỉ worker sở hữu lease hiện tại được ghi ledger/complete.
@@ -100,6 +101,8 @@ Sau khi deploy dispatcher trên staging:
 4. Mô phỏng worker chết ở lần thử thứ 12; sau khi lease hết hạn, event phải chuyển dead-letter.
 5. Event dead-letter không tự chạy lại; chỉ requeue sau khi điều tra và ghi lý do hợp lệ 10–500 ký tự.
 6. Mô phỏng một phần thiết bị nhận thành công, một phần lỗi: lần chạy sau chỉ xử lý recipient còn pending.
+6a. Tạo một event lớn và ít nhất hai event nhỏ; xác nhận mỗi lát của event lớn yield lease, hai event nhỏ được xử lý trước khi event lớn resume, và `attempts` không tăng do yield.
+6b. Dừng worker giữa một lát; sau lease hết hạn, worker khác phải tiếp tục từ delivery còn pending, không ghi được ledger bằng lease token cũ; `lease_expirations` tăng đúng một lần.
 7. Mô phỏng endpoint push trả 404/410: subscription phải bị vô hiệu hóa và delivery thành expired; nếu thao tác vô hiệu hóa thất bại, event phải còn retryable.
 8. Mô phỏng HTTP 429 với `Retry-After: 120`: event phải được lên lịch không sớm hơn 120 giây (và không ngắn hơn exponential backoff); subscription vẫn active. Test thêm `Retry-After` dạng HTTP-date.
 9. Mô phỏng HTTP 500/503 và timeout provider: event phải retry theo exponential backoff; subscription vẫn active; mỗi request provider phải bị giới hạn thời gian chờ 10 giây.
