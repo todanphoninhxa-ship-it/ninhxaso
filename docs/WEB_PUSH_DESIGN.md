@@ -74,7 +74,7 @@ Migration `20261221000000_push_fair_chunking.sql` và dispatcher hiện triển 
 - Mỗi event xử lý tối đa 25 recipient hoặc 45 giây trong một lát; toàn invocation đặt ngân sách tối đa 100 giây để chừa headroom trước idle timeout.
 - Khi còn recipient pending, worker gọi `nx_yield_push_outbox` với lease token hiện hành. RPC nhả lease có fencing; không tăng số lần lỗi gửi.
 - Worker claim tiếp event khác trong cùng invocation; danh sách `p_exclude_ids` ngăn claim lại event vừa yield.
-- Claim ưu tiên event chưa từng yield (`last_yielded_at IS NULL`), sau đó round-robin theo thời điểm yield. Event lớn vì vậy nhường cơ hội cho event nhỏ đang chờ.
+- Claim sắp xếp theo `coalesce(last_yielded_at, created_at)`: mỗi lần yield, event được đưa về cuối nhóm công việc đang chờ; event nhỏ và event mới đều có cơ hội chạy, tránh ưu tiên tuyệt đối khiến nhóm event cũ bị đói.
 - `attempts` chỉ tăng khi xử lý/gửi thất bại; `lease_expirations` theo dõi riêng worker crash hoặc bỏ lease quá hạn. Cả hai đều có ngưỡng dead-letter riêng.
 - HTTP 429 dừng fan-out ngay tại recipient lỗi và lên lịch lại theo Retry-After; không tiếp tục gửi phần còn lại trong cùng event.
 - Nhánh thông báo đã bị gỡ cũng chia lát khi chuyển các delivery pending sang skipped.
