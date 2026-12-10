@@ -15,6 +15,7 @@ const migrations = [
   "20261218000000_outbox_lease_recovery.sql",
   "20261219000000_outbox_delivery_ledger.sql",
   "20261220000000_push_retry_after.sql",
+  "20261221000000_push_fair_chunking.sql",
 ];
 
 // Check every migration in the folder for a numeric, unique version.
@@ -50,6 +51,7 @@ const edgeOnly = read("20261217000000_feedback_edge_only.sql");
 const recovery = read("20261218000000_outbox_lease_recovery.sql");
 const deliveryLedger = read("20261219000000_outbox_delivery_ledger.sql");
 const retryAfter = read("20261220000000_push_retry_after.sql");
+const fairChunking = read("20261221000000_push_fair_chunking.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
 const runtimeAudit = fs.readFileSync("supabase/diagnostics/20261219_outbox_runtime_audit.sql", "utf8");
 const dispatcher = fs.readFileSync("supabase/functions/push-dispatch/index.ts", "utf8");
@@ -81,8 +83,8 @@ for (const [table, sql] of privateTables) {
 }
 
 // Validate each privileged RPC independently.
-const rpcSources = [retryAfter, deliveryLedger, recovery, feedbackRpc, rate, worker];
-for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_renew_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit", "nx_requeue_dead_push_outbox", "nx_snapshot_push_recipients", "nx_record_push_delivery"]) {
+const rpcSources = [fairChunking, retryAfter, deliveryLedger, recovery, feedbackRpc, rate, worker];
+for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "nx_yield_push_outbox", "nx_renew_push_outbox", "nx_complete_push_outbox", "nx_check_push_rate_limit", "nx_requeue_dead_push_outbox", "nx_snapshot_push_recipients", "nx_record_push_delivery"]) {
   const marker = `create or replace function public.${fn}`.toLowerCase();
   let functionBody = null;
   for (const sql of rpcSources) {
@@ -97,7 +99,7 @@ for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "
   requireText(functionBody, /security definer[\s\S]*?set search_path = ''/i, `${fn}: hardened definer search path`);
   requireText(functionBody, /auth\.role\(\)[\s\S]{0,100}service_role required/i, `${fn}: service role guard`);
 }
-for (const [name, sql] of [["feedback RPC", feedbackRpc], ["worker RPC", worker], ["rate RPC", rate], ["recovery RPC", recovery], ["delivery ledger RPC", deliveryLedger], ["Retry-After RPC", retryAfter]]) {
+for (const [name, sql] of [["feedback RPC", feedbackRpc], ["worker RPC", worker], ["rate RPC", rate], ["recovery RPC", recovery], ["delivery ledger RPC", deliveryLedger], ["Retry-After RPC", retryAfter], ["fair chunk RPC", fairChunking]]) {
   requireText(sql, /revoke all on function[\s\S]*?from public, anon, authenticated/i, `${name}: revoke function execution`);
   requireText(sql, /grant execute on function[\s\S]*?to service_role/i, `${name}: grant service role execution`);
 }
@@ -122,6 +124,13 @@ requireText(deliveryLedger, /p_lease_token uuid[\s\S]*?p_delivery_id bigint/i, "
 requireText(retryAfter, /p_retry_after_seconds integer default null/i, "completion RPC accepts an optional provider Retry-After delay");
 requireText(retryAfter, /coalesce\(p_retry_after_seconds, 0\)/i, "provider Retry-After can extend normal exponential backoff");
 requireText(retryAfter, /p_retry_after_seconds < 0[\s\S]*?p_retry_after_seconds > 2592000/i, "provider Retry-After is bounded to 30 days");
+requireText(fairChunking, /lease_expirations integer not null default 0/i, "worker lease expirations are tracked separately from delivery failures");
+requireText(fairChunking, /last_yielded_at timestamptz/i, "yielded events retain a fairness scheduling timestamp");
+requireText(fairChunking, /p_exclude_ids bigint\[\] default/i, "claim RPC can exclude events already yielded in the current invocation");
+requireText(fairChunking, /order by o\.last_yielded_at asc nulls first/i, "unstarted events receive priority over events already yielded");
+requireText(fairChunking, /nx_yield_push_outbox/i, "worker can release a lease without recording a delivery failure");
+requireText(fairChunking, /attempts = v_next_attempt/i, "delivery failure count increments only when completion fails");
+requireText(fairChunking, /lease_expirations = o\.lease_expirations \+ 1/i, "expired worker leases have an independent recovery counter");
 requireText(citizenRegister, /req\.headers\.get\("origin"\) !== allowedOrigin/i, "citizen registration enforces the exact app origin");
 requireText(citizenRegister, /VAPID_PUBLIC_KEY/i, "citizen registration requires the configured VAPID public key");
 requireText(appHtml, /PUSH_CLIENT_ENABLED = false/i, "client push opt-in remains disabled until staging approval");
@@ -157,6 +166,12 @@ requireText(dispatcher, /Number\(trimmed\)/i, "dispatcher supports delta-seconds
 
 requireText(dispatcher, /p_retry_after_seconds:\s*retryAfterSeconds/i, "dispatcher passes Retry-After to the completion RPC");
 requireText(dispatcher, /timeout:\s*10_000/i, "each provider request has a bounded 10-second timeout");
+requireText(dispatcher, /MAX_DELIVERIES_PER_SLICE = 25/i, "dispatcher caps recipients per event slice");
+requireText(dispatcher, /MAX_SLICE_MS = 45_000/i, "dispatcher caps the time spent on one event slice");
+requireText(dispatcher, /MAX_INVOCATION_MS = 100_000/i, "dispatcher reserves headroom below the Edge Function idle timeout");
+requireText(dispatcher, /p_exclude_ids:\s*yieldedEventIds/i, "dispatcher avoids reclaiming a yielded event in the same invocation");
+requireText(dispatcher, /yieldJobLease\(supabase, job\)/i, "dispatcher yields unfinished events without counting them as failures");
+requireText(dispatcher, /providerRateLimited = true/i, "dispatcher stops fan-out immediately after HTTP 429");
 requireText(dispatcher, /push_outbox_deliveries/i, "dispatcher consults the per-recipient delivery ledger");
 requireText(dispatcher, /const DELIVERY_PAGE_SIZE = 500/i, "recipient deliveries are processed in bounded pages");
 requireText(dispatcher, /async function skipPendingDeliveries[\s\S]*?\.gt\("id", lastDeliveryId\)[\s\S]*?\.order\("id", \{ ascending: true \}\)[\s\S]*?\.range\(0, DELIVERY_PAGE_SIZE - 1\)/i, "unpublished-announcement skips are also paginated with a stable ID cursor");
@@ -208,6 +223,8 @@ forbidText(runtimeAuditSql, /^\s*(insert|update|delete|truncate|alter|create|dro
 
 const testIntegration = fs.readFileSync("scripts/tests/push-migrations-integration.sql", "utf8");
 requireText(testIntegration, /retry_after_test/i, "integration suite verifies Retry-After scheduling");
+requireText(testIntegration, /fair_fanout_yield_test/i, "integration suite verifies small events run before a yielded large event resumes");
+requireText(testIntegration, /lease_expirations/i, "integration suite verifies worker crash accounting is separate from delivery failures");
 
 requireText(diagnostics, /has_function_privilege\('anon',\s*p\.oid,\s*'EXECUTE'\)/i, "read-only preflight checks effective anonymous RPC execution");
 requireText(diagnostics, /has_function_privilege\('authenticated',\s*p\.oid,\s*'EXECUTE'\)/i, "read-only preflight checks effective authenticated RPC execution");
