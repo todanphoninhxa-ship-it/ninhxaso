@@ -50,6 +50,25 @@ if [[ "$CREATED_COUNT" != "20" || "$BAD_EVENT_COUNT" != "0" ]]; then
   exit 1
 fi
 
+# Race 20 requests against one rate-limit key; exactly the configured five
+# requests may pass, proving the upsert counter is atomic under concurrency.
+RATE_HASH="$(printf '%s' "concurrent-rate-limit-$RANDOM-$" | sha256sum | awk '{print $1}')"
+PIDS=()
+for i in $(seq 1 20); do
+  (
+    psqlq -c "set request.jwt.claim.role = 'service_role'; select public.nx_check_push_rate_limit('$RATE_HASH', 'feedback_create', 5, 600);" > "$TMP_DIR/rate-$i.result"
+  ) &
+  PIDS+=("$!")
+done
+for pid in "${PIDS[@]}"; do
+  wait "$pid"
+done
+ALLOWED_COUNT="$(cat "$TMP_DIR"/rate-*.result | awk '$0 == "t" {n++} END {print n+0}')"
+if [[ "$ALLOWED_COUNT" != "5" ]]; then
+  echo "Concurrent rate limit failed: expected 5 allowed requests, found $ALLOWED_COUNT" >&2
+  exit 1
+fi
+
 # Hold a row lock in an independent PostgreSQL session while the claim RPC runs.
 psql -X -v ON_ERROR_STOP=1 -q -c "begin; select id from public.push_outbox where id = ${EVENT_ID} for update; select pg_sleep(4); commit;" >/tmp/ninhxa-push-lock.log 2>&1 &
 LOCK_PID=$!
