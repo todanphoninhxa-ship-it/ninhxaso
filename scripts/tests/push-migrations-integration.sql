@@ -175,6 +175,11 @@ begin
   ) then
     raise exception 'Over-limit recipient snapshot was incorrectly marked complete';
   end if;
+
+  -- Keep the overflow fixture isolated: later fan-out tests must not inherit
+  -- these 10,000 deliberately over-limit admin subscriptions.
+  delete from public.push_subscriptions
+  where endpoint like 'https://fcm.googleapis.com/fcm/send/admin-limit-%';
 end
 $snapshot_limit_test$;
 
