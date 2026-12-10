@@ -296,7 +296,7 @@ end
 $lease_ledger_test$;
 
 
--- Stress-test recipient fan-out beyond common PostgREST row limits.
+-- Stress-test a 3,000+ device fan-out across multiple PostgREST-sized pages.
 -- Exercise stable 500-row cursor pages and retry accounting without sending real pushes.
 do $large_fanout_test$
 declare
@@ -320,7 +320,7 @@ begin
     'abcdefghijklmnop',
     'admin',
     '96770e00-51d0-494e-91f9-12d2f2dd58fa'
-  from generate_series(1, 1001) as gs;
+  from generate_series(1, 3001) as gs;
 
   v_feedback_id := public.nx_create_feedback_with_push_link(
     'Góp ý', 'Người dân thử nghiệm', 'Kiểm thử phân trang trên một nghìn thiết bị nhận', null
@@ -342,8 +342,8 @@ begin
   where audience = 'admin' and is_active;
 
   v_total := coalesce(cardinality(v_subscription_ids), 0);
-  if v_total <= 1000 then
-    raise exception 'Stress test did not create more than 1000 recipients (found %)', v_total;
+  if v_total <= 3000 then
+    raise exception 'Stress test did not create more than 3000 recipients (found %)', v_total;
   end if;
 
   perform public.nx_snapshot_push_recipients(v_job_id, v_lease_token, v_subscription_ids);
