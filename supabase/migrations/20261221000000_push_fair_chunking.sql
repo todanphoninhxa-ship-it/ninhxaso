@@ -107,6 +107,65 @@ begin
 end;
 $function$;
 
+-- Preserve both failure and expired-lease counters in manual recovery audit.
+alter table public.push_outbox_recovery_log
+  add column if not exists prior_lease_expirations integer not null default 0
+    check (prior_lease_expirations >= 0);
+
+create or replace function public.nx_requeue_dead_push_outbox(
+  p_id bigint,
+  p_reason text
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_attempts integer;
+  v_lease_expirations integer;
+  v_prior_error text;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'service_role required';
+  end if;
+  if p_id is null or p_reason is null
+     or length(trim(p_reason)) < 10 or length(trim(p_reason)) > 500 then
+    raise exception 'A recovery reason between 10 and 500 characters is required';
+  end if;
+
+  select attempts, lease_expirations, last_error
+  into v_attempts, v_lease_expirations, v_prior_error
+  from public.push_outbox
+  where id = p_id
+    and processed_at is null
+    and dead_lettered_at is not null
+    and locked_at is null
+  for update;
+
+  if not found then
+    raise exception 'Dead-letter event not found or not eligible for recovery';
+  end if;
+
+  insert into public.push_outbox_recovery_log(
+    event_id, prior_attempts, prior_error, reason, prior_lease_expirations
+  )
+  values (
+    p_id, v_attempts, v_prior_error, trim(p_reason), v_lease_expirations
+  );
+
+  update public.push_outbox
+  set attempts = 0,
+      lease_expirations = 0,
+      dead_lettered_at = null,
+      locked_at = null,
+      lease_token = null,
+      next_attempt_at = now(),
+      last_error = left('Manually requeued: ' || trim(p_reason), 500)
+  where id = p_id;
+end;
+$function$;
+
 -- attempts now means failed processing attempts only. Claims and clean yields
 -- do not consume the failure budget; worker crashes use lease_expirations.
 create or replace function public.nx_complete_push_outbox(
