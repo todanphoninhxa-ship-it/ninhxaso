@@ -18,16 +18,39 @@ if [[ -z "$EVENT_ID" ]]; then
   exit 1
 fi
 
-# Hold a row lock in an independent PostgreSQL session while the claim RPC runs.
-psql -X -v ON_ERROR_STOP=1 -q -c "begin; select id from public.push_outbox where id = ${EVENT_ID} for update; select pg_sleep(4); commit;" >/tmp/ninhxa-push-lock.log 2>&1 &
-LOCK_PID=$!
+# Submit independent feedback records concurrently. Each successful feedback
+# must commit exactly one corresponding outbox event (no lost/double enqueue).
+TMP_DIR="$(mktemp -d)"
 cleanup() {
-  if kill -0 "$LOCK_PID" 2>/dev/null; then
+  if [[ -n "${LOCK_PID:-}" ]] && kill -0 "$LOCK_PID" 2>/dev/null; then
     kill "$LOCK_PID" 2>/dev/null || true
   fi
+  rm -rf "$TMP_DIR"
 }
 trap cleanup EXIT
 
+PIDS=()
+for i in $(seq 1 20); do
+  (
+    psqlq -c "set request.jwt.claim.role = 'service_role'; select public.nx_create_feedback_with_push_link('Góp ý', 'Concurrent user $i', 'Concurrent feedback transaction $i', null);" > "$TMP_DIR/feedback-$i.id"
+  ) &
+  PIDS+=("$!")
+done
+for pid in "${PIDS[@]}"; do
+  wait "$pid"
+done
+
+ID_LIST="$(paste -sd, "$TMP_DIR"/feedback-*.id)"
+CREATED_COUNT="$(psqlq -c "select count(*) from public.feedbacks where id in ($ID_LIST);")"
+BAD_EVENT_COUNT="$(psqlq -c "select count(*) from (select f.id from public.feedbacks f left join public.push_outbox o on o.feedback_id = f.id and o.event_type = 'feedback_created' where f.id in ($ID_LIST) group by f.id having count(o.id) <> 1) bad;")"
+if [[ "$CREATED_COUNT" != "20" || "$BAD_EVENT_COUNT" != "0" ]]; then
+  echo "Concurrent feedback atomicity failed: created=$CREATED_COUNT, missing_or_duplicate_outbox=$BAD_EVENT_COUNT" >&2
+  exit 1
+fi
+
+# Hold a row lock in an independent PostgreSQL session while the claim RPC runs.
+psql -X -v ON_ERROR_STOP=1 -q -c "begin; select id from public.push_outbox where id = ${EVENT_ID} for update; select pg_sleep(4); commit;" >/tmp/ninhxa-push-lock.log 2>&1 &
+LOCK_PID=$!
 sleep 1
 CLAIMED_WHILE_LOCKED="$(psqlq -c "set request.jwt.claim.role = 'service_role'; select count(*) from public.nx_claim_push_outbox(50) where id = ${EVENT_ID};")"
 if [[ "$CLAIMED_WHILE_LOCKED" != "0" ]]; then
