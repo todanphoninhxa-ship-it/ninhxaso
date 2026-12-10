@@ -177,12 +177,17 @@ Deno.serve(async (req: Request) => {
   });
   webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
-  const { data: jobs, error: claimError } = await supabase.rpc("nx_claim_push_outbox", { p_limit: 20 });
-  if (claimError) return json({ error: "Could not claim notification jobs" }, 500);
-  if (!jobs?.length) return json({ processed: 0, failed: 0 });
-
   let processed = 0, failed = 0;
-  for (const job of jobs as OutboxJob[]) {
+
+  // Claim one event immediately before processing it. Claiming a large batch
+  // would start every lease at once; later jobs could expire while an earlier
+  // high-fan-out event is still being delivered.
+  for (let claimed = 0; claimed < 20; claimed++) {
+    const { data: jobs, error: claimError } = await supabase.rpc("nx_claim_push_outbox", { p_limit: 1 });
+    if (claimError) return json({ error: "Could not claim notification jobs" }, 500);
+    if (!jobs?.length) break;
+
+    const job = jobs[0] as OutboxJob;
     try {
       const { data: outboxState, error: outboxStateError } = await supabase.from("push_outbox")
         .select("recipients_snapshotted_at")
