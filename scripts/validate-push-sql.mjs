@@ -19,6 +19,7 @@ const migrations = [
   "20261221000000_push_fair_chunking.sql",
   "20261222000000_push_fair_queue_indexes.sql",
   "20261223000000_push_snapshot_in_database.sql",
+  "20261224000000_optimize_rls_and_fk_indexes.sql",
 ];
 
 // Check every migration in the folder for a numeric, unique version.
@@ -69,12 +70,14 @@ const retryAfter = read("20261220000000_push_retry_after.sql");
 const fairChunking = read("20261221000000_push_fair_chunking.sql");
 const fairQueueIndexes = read("20261222000000_push_fair_queue_indexes.sql");
 const databaseSnapshot = read("20261223000000_push_snapshot_in_database.sql");
+const performance = read("20261224000000_optimize_rls_and_fk_indexes.sql");
 const feedbackIdempotency = read("20261216010000_feedback_idempotency.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
 const workflow = fs.readFileSync(".github/workflows/validate-ninhxa-v1.yml", "utf8");
 const idempotencyPostflight = fs.readFileSync("supabase/diagnostics/20261210_feedback_idempotency_postflight.sql", "utf8");
 const runtimeAudit = fs.readFileSync("supabase/diagnostics/20261219_outbox_runtime_audit.sql", "utf8");
 const fairQueueExplain = fs.readFileSync("supabase/diagnostics/20261222_fair_queue_explain.sql", "utf8");
+const performanceContract = fs.readFileSync("scripts/tests/staging-performance-contract.sql", "utf8");
 const dispatcher = fs.readFileSync("supabase/functions/push-dispatch/index.ts", "utf8");
 const retryAfterParser = fs.readFileSync("supabase/functions/push-dispatch/retry-after.ts", "utf8");
 const appHtml = fs.readFileSync("index.html", "utf8");
@@ -276,6 +279,19 @@ requireText(rls, /auth\.uid\(\) = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid/g
 if ((rls.match(/auth\.uid\(\) = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid/gi) || []).length < 5) {
   throw new Error("SQL static check failed: expected UID guard on all five admin tables");
 }
+requireText(performance, /create policy "Dan xem thong bao cong khai"[\\s\\S]*?for select to anon, authenticated[\\s\\S]*?is_published is true[\\s\\S]*?select auth\\.uid\\(\\)/i, "single announcement SELECT policy preserves public published-read and admin draft-read");
+requireText(performance, /drop policy if exists "Quan tri toan quyen thong tin chung"/i, "remove public_info admin ALL policy to avoid SELECT overlap");
+for (const indexName of [
+  "feedback_push_links_subscription_id_idx",
+  "push_outbox_announcement_id_idx",
+  "push_outbox_feedback_id_idx",
+  "push_outbox_recovery_log_event_id_idx",
+]) requireText(performance, new RegExp("create index if not exists " + indexName, "i"), "create missing FK index " + indexName);
+requireText(performanceContract, /begin read only/i, "RLS and FK contract test is read-only");
+requireText(performanceContract, /auth\\.uid\\(\\)/i, "RLS contract checks auth.uid scalar SELECT");
+requireText(performanceContract, /unindexed|foreign key|leading-key index/i, "RLS contract checks foreign-key index coverage");
+requireText(workflow, /20261224000000_optimize_rls_and_fk_indexes\\.sql/i, "PostgreSQL CI applies RLS and FK correction migration");
+requireText(workflow, /staging-performance-contract\\.sql/i, "PostgreSQL CI runs the post-migration RLS and FK contract");
 requireText(resolution, /feedback_resolved/i, "resolved feedback event");
 requireText(resolution, /new\.status = 'Đã xử lý'/i, "resolved transition");
 requireText(resolution, /push_outbox_target_chk/i, "event target constraint updated");
