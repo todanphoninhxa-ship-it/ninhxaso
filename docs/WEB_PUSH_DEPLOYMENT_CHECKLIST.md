@@ -1,6 +1,6 @@
 # NINH XA SO V1 - Web Push deployment checklist
 
-Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production.
+Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI PostgreSQL fixture and Edge Function type-check pass; live staging/runtime validation remains outstanding.
 
 ## Migration order
 
@@ -96,15 +96,16 @@ Set these in Supabase Edge Function secrets; never commit their values:
 
 The VAPID public key must be passed by the browser when creating the PushSubscription and included as `applicationServerKey` when calling the registration functions. The private key must remain server-side.
 
-## Required app integration still outstanding
+## Client integration status — wired but intentionally locked
 
-- Add an explicit “Bật thông báo” action; request permission only after a user tap.
-- Register/refresh the PushSubscription with the matching VAPID public key.
-- Store the returned citizen device token locally and submit it through `feedback-create`.
-- The feature branch already invokes `feedback-create`; validate this client-to-function path end-to-end in staging before removing the public INSERT policy.
-- Add an opt-out action calling `push-unregister-citizen` and unsubscribe the browser PushSubscription.
-- Add an admin notification settings action using `push-register-admin` / `push-unregister-admin`.
-- Do not silently enable notifications for existing users.
+The feature branch already contains the citizen/admin enable and disable controls, service-worker subscription helpers, VAPID-key handling, and calls to the four registration/unregistration Edge Functions. The citizen feedback form is routed through `feedback-create`. These are code-level integrations only; they are not live registrations.
+
+- `PUSH_CLIENT_ENABLED` remains `false` and `PUSH_VAPID_PUBLIC_KEY` remains empty.
+- Because the feature gate is closed, no permission prompt, browser PushSubscription creation, registration/unregistration request, or device-token creation occurs.
+- Page load must never request notification permission or subscribe a device. Permission is requested only after an explicit user action once the feature is approved for staging.
+- The one-time citizen device token is stored locally only after a successful server registration; the server stores only its hash.
+- End-to-end verification of `feedback-create`, register/unregister functions, iOS Home Screen behavior, VAPID delivery and opt-out is still outstanding in Supabase staging.
+- Do not silently enable notifications for existing users. Do not unlock the client feature flag until every staging gate below has passed and the release is explicitly approved.
 
 ## Operational and security gates before production
 
@@ -134,6 +135,10 @@ The VAPID public key must be passed by the browser when creating the PushSubscri
 
 
 ## Cập nhật rà soát tiếp theo
+
+- 10/12/2026: CI run `48435604867` tại commit `7c620fa22949101d34173dc0f04313cddaf9ac81` hoàn thành **success** cho toàn bộ các bước: JavaScript, static SQL security, fail-closed client, 10 migrations trên PostgreSQL fixture và Deno type-check 6 Edge Functions. Đây không phải xác nhận đã áp dụng migration lên Supabase.
+- 10/12/2026: cập nhật lại mục trạng thái tích hợp client để tránh mâu thuẫn với các phần mô tả sau: UI và lời gọi Edge Function đã có trong mã nguồn, nhưng feature flag vẫn khóa; chưa có thiết bị nào đăng ký push thật.
+
 
 - Đã sửa lỗi ký tự xuống dòng bị escape sai trong migration `20261213000000_web_push_worker_rpc.sql`; đây là lỗi có thể làm SQL không thực thi được. Bản đã sửa vẫn chưa chạy trên database.
 - Đã sửa thẻ mở CSS trùng trong `index.html` trên nhánh thử nghiệm.
