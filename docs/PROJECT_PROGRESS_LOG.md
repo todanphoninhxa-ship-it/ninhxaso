@@ -583,3 +583,8 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Trạng thái: **Đã tạo nhánh và thay đổi CSS xem trước; CHƯA triển khai bản xem trước; CHƯA được người dùng duyệt; CHƯA áp dụng chính thức.**
 - Bước tiếp theo: triển khai thành deployment Preview độc lập (không dùng alias Staging ổn định), kiểm tra deployment và gửi URL cho người dùng xem trên iPhone. Chỉ sau khi người dùng chốt mới xem xét áp dụng vào nhánh Staging/Production theo quy trình phê duyệt riêng.
 - Không thay đổi alias `https://ninhxaso-staging.vercel.app/`, không merge vào nhánh Staging hoặc main, không triển khai Production, không thay đổi Supabase, không gửi Push và không tạo cron/scheduler.
+
+- Đã triển khai bản xem trước bằng deployment độc lập trên cùng Vercel project Staging, không gán alias Staging ổn định: deployment `dpl_3SUQSdMEYP3fUZMGrkq5VK8vgmLQ`, URL `https://ninhxaso-staging-mta3pvxo0-tung-lam3.vercel.app/`, trạng thái `READY`, target Preview (target=null).
+- Đã kiểm tra HTTP deployment trả 200 OK; deployment được tạo từ 5 tệp frontend của nhánh preview, metadata commit trỏ đúng `47e4c24ce5250294c0a0fe79e645d62e94640229`. Đã tạo/reuse share link tạm để người dùng mở bản xem trước.
+- Bản xem trước vẫn trỏ Supabase Staging, không phải Production. Alias ổn định `https://ninhxaso-staging.vercel.app/` không bị thay đổi.
+- Trạng thái cập nhật: **Bản xem trước đã triển khai READY và HTTP 200; chờ người dùng xem/duyệt trực quan trên iPhone. Chưa nghiệm thu hiển thị thực tế trên thiết bị; chưa được phê duyệt áp dụng chính thức.**
