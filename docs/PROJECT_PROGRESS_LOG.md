@@ -653,3 +653,19 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Security advisors: 6 INFO về bảng Push bật RLS nhưng không có policy (đang phù hợp mô hình bảng nội bộ service-role-only); 1 WARN về leaked-password protection đang tắt. Performance advisors: 11 index chưa được dùng, chưa xem là lỗi khi queue chưa vận hành; không tự ý xóa index. Health advisor không có finding.
 - Trạng thái NX-QA-001: **ĐANG THỰC HIỆN — ĐÃ LẬP MA TRẬN VÀ HOÀN TẤT KIỂM KÊ MÃ NGUỒN/DỮ LIỆU BAN ĐẦU; CHƯA NGHIỆM THU TOÀN BỘ CHỨC NĂNG TRÊN IPHONE.**
 - Phạm vi an toàn: không thay đổi dữ liệu nghiệp vụ; không đăng ký thiết bị Push, không gọi dispatcher, không tạo cron/scheduler; không thay đổi Supabase Production, Vercel Production hoặc `main`.
+
+
+## NX-QA-002 — Khóa Push an toàn, sửa UID Edge Function và deep link PWA (10/12/2026)
+
+- Trên nhánh `staging/qa-full-app-2026-12-10`, đã khóa phía trình duyệt bằng `PUSH_CLIENT_ENABLED=false` và để VAPID public key rỗng. Việc này khớp với chủ trương chưa kích hoạt Push và yêu cầu của `scripts/validate-push-client.mjs`; không xin quyền thông báo, không tạo subscription.
+- Sửa hai Edge Functions `push-register-admin` và `push-unregister-admin`: thay UID Production hard-code bằng bản đồ UID theo Supabase project ref. Staging dùng UID Staging, Production giữ UID Production; project không có trong bản đồ trả về chuỗi rỗng để từ chối quyền (fail-closed).
+- Đã deploy riêng hai hàm trên đúng Supabase Staging project `myxzhantovuukuxqldah`; cả hai ACTIVE version 4. Đọc lại source triển khai xác nhận mapping Staging/Production đã có. Không deploy Edge Functions Production.
+- Sửa Service Worker: điều hướng root của ứng dụng (`/`) và `/index.html` đều được nhận diện là app navigation; deep link có query fallback về app shell đã cache. Tăng cache từ `ninhxaso-v1.9` lên `ninhxaso-v1.10`.
+- Bổ sung workflow CI trigger cho nhánh `staging/**`, thêm script `scripts/validate-sw-navigation.mjs` và bước kiểm tra root/deep-link; mở rộng `scripts/validate-edge-security.mjs` để kiểm tra mapping UID theo môi trường.
+- Đã chạy các manual static assertions trên source Staging: **PASS** cho Push fail-closed, VAPID rỗng, permission prompt chỉ phát sinh trong thao tác người dùng, không tự xin quyền/subscribe khi tải trang, Service Worker root fallback/cache version và UID map của hai Edge Functions. Kiểm tra markup: 44 hàm, 47 inline handlers đều có hàm đích, không có ID trùng. Đây không phải GitHub Actions CI run.
+- Vercel Staging deployment mới: `dpl_3jjcVzXDMriU3roFjyb8Q33SvSiF`, trạng thái **READY**. Đã chuyển alias ổn định `https://ninhxaso-staging.vercel.app/` sang deployment này; Vercel xác nhận alias cũ được gỡ khỏi deployment trước.
+- Runtime logs lỗi/fatal của deployment mới trong cửa sổ 30 phút kiểm tra: không có log phù hợp. Chưa có bằng chứng kiểm thử iPhone sau bản cập nhật.
+- GitHub Actions: chưa nhận được workflow run cho commit mới nhất dù workflow đã bổ sung trigger `staging/**`; giữ trạng thái CI là **CHỜ XÁC NHẬN**, không ghi CI đạt.
+- Push vẫn chưa kích hoạt: `push_subscriptions=0`, `push_outbox` còn 1 sự kiện chưa xử lý. Không gọi đăng ký/hủy thiết bị, không gọi dispatcher, không gửi Push, không tạo cron/scheduler.
+- Trạng thái NX-QA-002: **ĐÃ SỬA VÀ TRIỂN KHAI TRÊN STAGING; ĐÃ KIỂM TRA SOURCE/DEPLOYMENT VÀ MANUAL STATIC ASSERTIONS; CHỜ KIỂM THỬ THAO TÁC iPHONE VÀ CI TỰ ĐỘNG.**
+- Không thay đổi Supabase Production, Vercel Production, `main` hoặc dữ liệu nghiệp vụ.
