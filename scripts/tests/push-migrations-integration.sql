@@ -956,6 +956,7 @@ begin
     'public.nx_renew_push_outbox(bigint,uuid)',
     'public.nx_requeue_dead_push_outbox(bigint,text)',
     'public.nx_snapshot_push_recipients(bigint,uuid,uuid[])',
+    'public.nx_snapshot_push_recipients_from_db(bigint,uuid)',
     'public.nx_record_push_delivery(bigint,uuid,bigint,text,text,boolean)',
     'public.nx_check_push_rate_limit(text,text,integer,integer)'
   ] loop
