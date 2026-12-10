@@ -2,7 +2,7 @@
 
 Cập nhật: 10/12/2026  
 Nhánh: `feature/audit-push-notifications-2026-12-10`  
-Commit đã kiểm tra gần nhất: `876b7c3ae388dac73bef5c64f7c8f15ea298b2fd` (CI run 398 success).  
+Commit đã kiểm tra gần nhất: `94302b7470e4cb06b91e9e446211d3690a914bba` (CI run 399 success).  
 Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằng chứng kiểm tra tương ứng. Kiểm thử CI không được diễn giải thành nghiệm thu staging hoặc production.
 
 ## 1. ĐÃ HOÀN THÀNH – ĐẠT TRONG PHẠM VI CI / MÃ NGUỒN
@@ -78,7 +78,7 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - Trạng thái mục NX-PUSH-012: **Đã triển khai trên feature branch + CI đạt**; chưa áp dụng migration 24 lên Supabase; chưa deploy Edge Function; chưa kiểm thử thiết bị thật.
 - CI run 397, ID `48462942596`, commit `dcc34c87ca1b00ecff26162f23d7d8173456f6a6`, đã kiểm tra lại toàn bộ feature branch sau cập nhật tài liệu và Service Worker cache v1.5: **success**, đủ 18 bước.
 - CI run 398, ID `48463224254`, commit `876b7c3ae388dac73bef5c64f7c8f15ea298b2fd`, tiếp tục đạt toàn bộ 18 bước sau khi hợp nhất sổ ghi chép; không có lỗi mới.
-- Đối chiếu mới nhất với `main` tại thời điểm run 398: ahead 479, behind 0; không merge/deploy production.
+- Đối chiếu mới nhất với `main` tại thời điểm run 399: ahead 480, behind 0; không merge/deploy production.
 
 ### Việc tiếp theo sau mục idempotency
 
@@ -91,11 +91,12 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - Đã rà soát các migration nền và bảo mật, 6 Edge Functions, dispatcher, Service Worker và các kiểm thử SQL liên quan.
 - Kết quả trong phạm vi mã nguồn: bảng push riêng tư bật RLS và thu hồi quyền anon/authenticated; RPC đặc quyền kiểm tra service_role, SECURITY DEFINER và search_path rỗng; quyền quản trị gắn với UID cố định ở Edge Function/RLS; người dân không đọc trực tiếp danh sách phản ánh; thao tác hủy đăng ký công dân yêu cầu token thiết bị và chỉ lưu hash; admin JWT được xác thực bằng getUser.
 - Kiểm tra origin/CORS theo origin chính xác; giới hạn endpoint push theo host HTTPS được cho phép; log dispatcher chỉ ghi số liệu tổng hợp, không ghi endpoint hoặc khóa thiết bị; payload thông báo phản ánh dùng nội dung chung, không gửi nội dung phản ánh riêng tư. Thông báo công khai chỉ đưa tiêu đề thông báo đã công khai.
-- Bằng chứng CI: run 397 và 398 đều đạt các bước kiểm tra 6 Edge Function security invariants, effective RLS/ACL regression trong PostgreSQL integration, static CORS và Deno type-check.
+- Bằng chứng CI: run 397, 398 và 399 đều đạt các bước kiểm tra 6 Edge Function security invariants, effective RLS/ACL regression trong PostgreSQL integration, static CORS và Deno type-check. Run 399 (ID `48463498214`) trên commit `94302b7` thành công toàn bộ 18 bước.
 - **Chưa kết luận bảo mật runtime đạt:** X-Forwarded-For vẫn cần xác minh qua Supabase Gateway thật để biết client có thể giả mạo phần tử đầu hay không; JWT, RLS/grants trên project staging, secrets và hành vi trình duyệt phải được kiểm tra trong staging.
 - Kết luận vòng mã nguồn: chưa phát hiện lỗi quyền truy cập mới có đủ bằng chứng để sửa ngay; các kiểm tra phụ thuộc gateway/staging tiếp tục ở NX-STAGE-002 đến NX-STAGE-005.
+- Ngữ nghĩa gửi push cần hiểu là **at-least-once**, không thể cam kết exactly-once ở phía nhà cung cấp: nếu provider đã nhận nhưng phản hồi bị mất trước khi ledger ghi nhận, recipient còn pending có thể được gửi lại. Dispatcher dùng tag ổn định theo event và Service Worker đặt `renotify: false` để hạn chế thông báo hiển thị/báo lại trùng; hiệu quả cuối cùng phải kiểm tra trên thiết bị thật.
 
 ### Việc tiếp theo được xác định
 
-**NX-PUSH-013 — Kiểm thử phục hồi end-to-end và ngữ nghĩa gửi lại:** mô phỏng timeout sau khi provider có thể đã nhận push nhưng worker chưa ghi ledger; worker dừng giữa fan-out; lease hết hạn; DB trả kết quả ambiguous; scheduler gọi lại; xác nhận ledger không bỏ sót người nhận và notification tag ổn định hạn chế thông báo hiển thị trùng. Phần kiểm thử provider/thiết bị thật chỉ thực hiện ở staging, không kích hoạt production.
+**NX-PUSH-013 — Kiểm thử phục hồi end-to-end và ngữ nghĩa gửi lại:** mô phỏng timeout sau khi provider có thể đã nhận push nhưng worker chưa ghi ledger; worker dừng giữa fan-out; lease hết hạn; DB trả kết quả ambiguous; scheduler gọi lại; xác nhận ledger không bỏ sót người nhận và notification tag ổn định hạn chế thông báo hiển thị trùng. Phần kiểm thử provider/thiết bị thật chỉ thực hiện ở staging, không kích hoạt production. Cần xác minh cùng một event retry giữ nguyên notification tag và không tạo cảnh báo lặp ngoài ý muốn.
 
