@@ -187,6 +187,9 @@ requireText(runtimeAudit, /percentile_cont\(0\.99\)/i, "runtime diagnostics repo
 const concurrencyTest = fs.readFileSync("scripts/tests/push-concurrency.sh", "utf8");
 requireText(concurrencyTest, /Concurrent feedback transaction/i, "concurrency test submits feedback records concurrently");
 requireText(concurrencyTest, /missing_or_duplicate_outbox/i, "concurrency test verifies exactly one outbox event per feedback");
+requireText(concurrencyTest, /nx_check_push_rate_limit/i, "concurrency test exercises atomic rate-limit RPC");
+requireText(concurrencyTest, /ALLOWED_COUNT.*!= "5"/i, "concurrency test enforces exact concurrent rate-limit allowance");
+
 
 const runtimeAuditSql = runtimeAudit.split("\n").map((line) => line.replace(/--.*/, "")).join("\n");
 forbidText(runtimeAuditSql, /^\s*(insert|update|delete|truncate|alter|create|drop|grant|revoke)\b/im, "runtime audit must remain read-only");
