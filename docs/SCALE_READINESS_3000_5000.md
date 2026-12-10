@@ -33,7 +33,7 @@ Không dùng tổng nhân khẩu làm đại diện cho concurrency hoặc số 
 - Subscription và delivery ledger đọc theo trang 500.
 - Lease token, lease renewal, retry/backoff và dead-letter.
 - Recipient snapshot bất biến; ledger lưu trạng thái từng thiết bị.
-- CI mô phỏng PostgreSQL kiểm tra nhiều worker, lease fencing, retry và hơn 3.000 người nhận (3.001 thiết bị giả lập trong bài stress test); kiểm thử đồng thời 20 giao dịch tạo phản ánh, xác nhận mỗi phản ánh có đúng một event outbox; và 20 yêu cầu rate-limit cạnh tranh cùng một khóa với đúng 5 yêu cầu được phép. Đây chỉ là kiểm thử database/ledger, không phải kiểm thử gửi push qua mạng.
+- CI mô phỏng PostgreSQL kiểm tra nhiều worker, lease fencing, retry và hơn 3.000 người nhận (3.003 thiết bị giả lập trong bài stress test); kiểm thử đồng thời 20 giao dịch tạo phản ánh, xác nhận mỗi phản ánh có đúng một event outbox; và 20 yêu cầu rate-limit cạnh tranh cùng một khóa với đúng 5 yêu cầu được phép. Đây chỉ là kiểm thử database/ledger, không phải kiểm thử gửi push qua mạng.
 - Payload push không chứa nội dung riêng tư của phản ánh.
 
 ### Điểm nghẽn / việc cần xác minh
