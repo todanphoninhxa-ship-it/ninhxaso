@@ -2,7 +2,8 @@
 // Device token is the ownership proof; only its hash is stored in the database.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigin = "https://todanphoninhxa-ship-it.github.io";
+// Set NX_ALLOWED_ORIGIN to the exact deployed app origin in each environment.
+const allowedOrigin = Deno.env.get("NX_ALLOWED_ORIGIN") || "https://todanphoninhxa-ship-it.github.io";
 const corsHeaders = {
   "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
