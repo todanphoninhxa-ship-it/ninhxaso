@@ -54,7 +54,7 @@ Rate limit sử dụng HMAC-SHA256 với `NX_RATE_LIMIT_SALT` tối thiểu 32 k
 
 ## Phạm vi kiểm thử đã có
 
-CI run 381 tại commit `a1d05dd63fdef85e90611e3da7c13283dcd63f4c` đã thành công với 14 migration trên PostgreSQL fixture, integration tests, dispatcher validators, sáu Edge Function security invariants và Deno type-check. CI không xác nhận live Supabase staging, gateway headers, secrets, JWT thực hoặc push provider.
+GitHub Actions run 431, commit `b90194816b575ff7c19f82919e843ff13e6171d7`, đã thành công toàn bộ: 15 migration trên PostgreSQL fixture, integration tests, static validators, fail-closed client/CORS, dispatcher, sáu Edge Function security invariants, Retry-After, provider/lease fault injection và Deno type-check. Đây vẫn là CI; không xác nhận live Supabase staging, gateway headers, secrets, JWT thực hoặc push provider.
 
 
 ## Rủi ro vận hành cần kiểm chứng ở staging

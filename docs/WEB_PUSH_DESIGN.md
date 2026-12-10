@@ -87,9 +87,9 @@ Migration 22 bổ sung ba index: expression index cho scheduling ticket `coalesc
 - HTTP 429 dừng fan-out ngay tại recipient lỗi và lên lịch lại theo Retry-After; không tiếp tục gửi phần còn lại trong cùng event.
 - Nhánh thông báo đã bị gỡ cũng chia lát khi chuyển các delivery pending sang skipped.
 
-CI PostgreSQL run 381 đã thành công toàn bộ: 14 migration, integration tests, fairness/yield fencing, kiểm tra giới hạn snapshot 10.001 recipient, ACL/security validators và Deno type-check. Kết quả này là kiểm thử CI mô phỏng, chưa thay thế staging hoặc push provider thật.
+CI PostgreSQL run 381 là mốc lịch sử với 14 migration. Regression suite mới nhất run 431 đã thành công trên commit `b901948`: 15 migration, integration tests, fairness/yield fencing, kiểm tra giới hạn snapshot 10.001 recipient, ACL/security validators, provider/lease fault injection, Retry-After và Deno type-check. Kết quả vẫn là CI mô phỏng, chưa thay thế staging hoặc push provider thật.
 
-Kiểm thử PostgreSQL mô phỏng 3.003 recipient qua các lát 25 thiết bị và các kiểm tra snapshot overflow đã đạt trong các lượt CI; run 381 xác nhận lại toàn bộ suite sau thay đổi xử lý lỗi DB ambiguous. Vẫn cần staging đo thời gian thực, worker crash giữa lát và kiểm chứng provider thật.
+Kiểm thử PostgreSQL mô phỏng 3.003 recipient qua các lát 25 thiết bị và các kiểm tra snapshot overflow đã đạt trong các lượt CI; run 381 xác nhận lại suite ở thời điểm đó; run 431 tiếp tục xác nhận suite hiện tại sau khi bổ sung migration idempotency và các kiểm tra staging. Vẫn cần staging đo thời gian thực, worker crash giữa lát và kiểm chứng provider thật.
 
 ## 5. RLS — điều kiện bắt buộc phải xác minh
 

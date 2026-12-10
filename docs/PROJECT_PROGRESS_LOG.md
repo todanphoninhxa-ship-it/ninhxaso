@@ -237,3 +237,12 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - GitHub Actions run 430, ID `48469257397`, commit `e3952f964dabfc71d5b56989c6170d81968778ff`: **success**. Static guard mới xác nhận truy vấn migration-history trong preflight phải khớp chính xác 15 file migration theo version tăng dần; toàn bộ PostgreSQL migrations/integration, dispatcher validation, sáu Edge Function security invariants, Retry-After, provider/lease fault injection và Deno type-check đều đạt.
 - Run 428 (ID `48468861804`) và run 429 (ID `48469044064`) cũng **success**; run 427 là lỗi đường dẫn cũ của validator đã được sửa và được run sau xác nhận. Không còn migration version trùng/thiếu trong danh sách preflight ở source hiện tại.
 - Cổng tiếp theo NX-STAGE-001 vẫn **chưa thể thực hiện từ môi trường hiện tại**: chưa có Supabase staging project được kết nối/xác định để chạy truy vấn preflight chỉ đọc. Không lấy hoặc sử dụng secret qua hội thoại; không áp dụng migration lên production.
+
+
+## 16. ĐỒNG BỘ MỐC CI HIỆN HÀNH TRONG TÀI LIỆU STAGING — NX-DOC-001
+
+- Đối chiếu 6 tài liệu vận hành và bảo mật với lịch sử CI, phát hiện một số dòng “CI mới nhất” vẫn trỏ run 381/14 migration dù nhánh hiện đã có 15 migration và run 431 đã xanh. Đây là lỗi thông tin trạng thái, không phải lỗi runtime.
+- Đã cập nhật các mốc CI hiện hành trong `EDGE_FUNCTION_SECURITY_REVIEW.md`, `SCALE_READINESS_3000_5000.md`, `WEB_PUSH_DESIGN.md`, `STAGING_RUNBOOK.md` và `WEB_PUSH_DEPLOYMENT_CHECKLIST.md` theo run 431; giữ các lần chạy cũ ở vị trí lịch sử khi cần để không làm sai hồ sơ thời gian.
+- Đã bỏ câu xác nhận Supabase bị lặp trong checklist. Không thay đổi code, migration SQL, cấu hình triển khai hoặc secrets.
+- Run 431, ID `48469438731`, commit `b90194816b575ff7c19f82919e843ff13e6171d7`: success toàn bộ 15 migration/PostgreSQL integration, static checks, dispatcher, 6 Edge Function security checks, Retry-After, provider/lease fault injection và Deno type-check.
+- Trạng thái NX-DOC-001: cập nhật tài liệu trên feature branch; chờ CI xác nhận commit tài liệu. Các cổng staging/runtime vẫn chưa thực hiện.

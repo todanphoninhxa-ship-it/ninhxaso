@@ -1,6 +1,6 @@
 # NINH XA SO V1 - Web Push deployment checklist
 
-Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI run 381 passed on commit `a1d05dd63fdef85e90611e3da7c13283dcd63f4c`: 14 migrations on PostgreSQL fixture, integration tests, dispatcher validators, six Edge Function security invariants and Deno type-check. Live staging/runtime validation remains outstanding.
+Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI run 431 passed on commit `b90194816b575ff7c19f82919e843ff13e6171d7`: 15 migrations on PostgreSQL fixture, integration tests, dispatcher validators, fail-closed client/CORS checks, six Edge Function security invariants, Retry-After, provider/lease fault injection and Deno type-check. Live staging/runtime validation remains outstanding.
 
 ## Migration order
 
