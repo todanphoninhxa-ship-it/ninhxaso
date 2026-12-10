@@ -38,12 +38,14 @@ async function completeJob(
   job: OutboxJob,
   success: boolean,
   errorMessage: string | null = null,
+  retryAfterSeconds: number | null = null,
 ) {
   const { error } = await supabase.rpc("nx_complete_push_outbox", {
     p_id: job.id,
     p_lease_token: job.lease_token,
     p_success: success,
     p_error: errorMessage,
+    p_retry_after_seconds: retryAfterSeconds,
   });
   if (error) throw new Error("Could not complete outbox job under its current lease");
 }
@@ -54,6 +56,30 @@ async function renewJobLease(supabase: any, job: OutboxJob) {
     p_lease_token: job.lease_token,
   });
   if (error || data !== true) throw new Error("Outbox job lease expired or is no longer owned");
+}
+
+
+function getRetryAfterSeconds(error: unknown): number | null {
+  const headers = (error as { headers?: Headers | Record<string, string> } | null)?.headers;
+  let raw: string | null = null;
+
+  if (headers instanceof Headers) {
+    raw = headers.get("retry-after");
+  } else if (headers && typeof headers === "object") {
+    const entry = Object.entries(headers).find(([key]) => key.toLowerCase() === "retry-after");
+    raw = entry ? String(entry[1]) : null;
+  }
+
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  const seconds = Number(trimmed);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.min(2_592_000, Math.ceil(seconds));
+  }
+
+  const retryAt = Date.parse(trimmed);
+  if (!Number.isFinite(retryAt)) return null;
+  return Math.min(2_592_000, Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)));
 }
 
 async function snapshotRecipients(
@@ -188,6 +214,7 @@ Deno.serve(async (req: Request) => {
     if (!jobs?.length) break;
 
     const job = jobs[0] as OutboxJob;
+    let retryAfterSeconds: number | null = null;
     try {
       const { data: outboxState, error: outboxStateError } = await supabase.from("push_outbox")
         .select("recipients_snapshotted_at")
@@ -313,7 +340,10 @@ Deno.serve(async (req: Request) => {
             await webpush.sendNotification({
               endpoint: subscription.endpoint,
               keys: { p256dh: subscription.p256dh, auth: subscription.auth_key },
-            }, JSON.stringify({ title, body, url: targetUrl, tag }), { TTL: 86400 });
+            }, JSON.stringify({ title, body, url: targetUrl, tag }), {
+              TTL: 86400,
+              timeout: 10_000,
+            });
           } catch (err) {
             providerError = err;
           }
@@ -323,6 +353,13 @@ Deno.serve(async (req: Request) => {
           } else {
             const status = Number((providerError as { statusCode?: number })?.statusCode || 0);
             const attemptError = `HTTP ${status || "error"}`;
+
+            if (status === 429) {
+              retryAfterSeconds = Math.max(
+                retryAfterSeconds ?? 0,
+                getRetryAfterSeconds(providerError) ?? 0,
+              );
+            }
 
             if (status === 404 || status === 410) {
               await renewJobLease(supabase, job);
@@ -363,7 +400,13 @@ Deno.serve(async (req: Request) => {
       const msg = err instanceof Error ? err.message : "Dispatch error";
       // If the lease was lost/expired, this fails safely; the next claim or
       // dead-letter sweep will recover the event after lease expiry.
-      await completeJob(supabase, job, false, msg.slice(0, 500)).catch(() => undefined);
+      await completeJob(
+        supabase,
+        job,
+        false,
+        msg.slice(0, 500),
+        retryAfterSeconds,
+      ).catch(() => undefined);
       failed++;
     }
   }
