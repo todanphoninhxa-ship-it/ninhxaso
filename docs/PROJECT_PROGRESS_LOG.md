@@ -723,3 +723,17 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - **Chưa xác nhận bằng trình duyệt trực tiếp trên iPhone** về cách ảnh hiển thị, tỷ lệ bố cục và tương tác thực tế; chờ người dùng mở link xem thử. Chưa nghiệm thu giao diện.
 - Không thay đổi Supabase schema/data, Edge Functions, cấu hình Push hoặc Production.
 - Trạng thái NX-UI-001: **ĐÃ TẠO VÀ DEPLOY BẢN PREVIEW STAGING; KIỂM TRA HTTP ĐẠT; CHỜ NGƯỜI DÙNG ĐÁNH GIÁ TRỰC QUAN TRÊN ĐIỆN THOẠI.**
+
+
+## NX-UI-002 — Hiệu chỉnh giao diện bám sát ảnh mẫu (11/12/2026)
+
+- Người dùng yêu cầu mức độ bám sát ảnh tham chiếu rất cao, cho cả màn hình người dân và màn hình quản lý.
+- Đã tiếp tục chỉnh CSS/HTML trên nhánh riêng `staging/ui-redesign-preview-2026-12-11`: header/logo/nhận diện xanh-vàng, khối khẩu hiệu, ảnh đình, thẻ chào, lưới 6 chức năng, vùng thông báo mới nhất, bảng điều hành, thẻ TDP, lưới 8 chức năng quản lý, dải chân trang và thanh điều hướng.
+- Điều chỉnh chuyển vai trò để thanh điều hướng vẫn hiển thị ở màn hình quản lý; phụ đề đầu trang đổi theo vai trò.
+- Tăng Service Worker cache lên `ninhxaso-v1.14`.
+- Commit: `6cc53590c364f74fbd006413215c22b9accece61`.
+- Vercel Staging deployment: `dpl_HEcVWfCkU2YMFCuKDuxPNh9kiNoD`, trạng thái **READY**, URL: https://ninhxaso-staging-cva558xxo-tung-lam3.vercel.app/
+- Kiểm tra máy chủ: trang chính trả HTTP 200 và HTML có CSS hiệu chỉnh mới. Chưa có kiểm thử trực quan trên Safari/iPhone sau lần hiệu chỉnh này.
+- Đây là vòng hiệu chỉnh giao diện bằng HTML/CSS trên ứng dụng hiện tại, không phải ảnh tĩnh; các chức năng cũ được giữ trong DOM. Chưa nghiệm thu pixel-perfect và chưa xác nhận mọi nút/luồng sau khi thay CSS.
+- Không sửa Production, không thay đổi Supabase schema/data, Edge Functions hoặc cấu hình Push.
+- Trạng thái NX-UI-002: **ĐÃ TRIỂN KHAI STAGING; CHỜ NGƯỜI DÙNG DUYỆT TRỰC QUAN.**
