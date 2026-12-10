@@ -360,3 +360,13 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Đường dẫn Dashboard: `https://supabase.com/dashboard/project/myxzhantovuukuxqldah/functions/secrets`. Connector Supabase hiện không cung cấp thao tác ghi secrets; em không giả vờ đã cấu hình và không yêu cầu anh gửi secrets qua chat.
 - Không deploy Edge Functions trước khi secrets có đủ, để tránh mở endpoint chưa sẵn sàng. Không tạo cron, không gọi dispatcher, không gửi Push thật. Production không thay đổi.
 - Trạng thái NX-STAGE-007: **CI 465 đạt; staging được xác nhận khỏe; đã xác định chính xác thao tác secrets còn chờ; đang chặn có chủ đích bước deploy functions cho đến khi secrets được lưu an toàn.**
+
+
+## 26. XÁC NHẬN ĐỊA CHỈ LIÊN HỆ VAPID — NX-STAGE-008 (10/12/2026)
+
+- Anh xác nhận email liên hệ chính thức dùng cho Web Push VAPID Subject: `todanphoninhxa@gmail.com`.
+- Giá trị cấu hình đã chốt: `VAPID_SUBJECT=mailto:todanphoninhxa@gmail.com`.
+- Cập nhật checklist Edge Functions và hồ sơ frontend staging. Email này là thông tin liên hệ VAPID, không phải credential.
+- Còn chờ cấu hình các custom secrets trong Supabase Dashboard staging; đặc biệt cần tạo cặp VAPID public/private đúng chuẩn và đặt private key chỉ trong Supabase Secrets. Không gửi private key/dispatch secret/rate-limit salt qua chat.
+- Chưa deploy Edge Functions, chưa bật Push, chưa tạo scheduler; production không thay đổi.
+- Trạng thái NX-STAGE-008: **địa chỉ liên hệ VAPID đã được xác nhận; bước secrets vẫn đang chờ cấu hình an toàn.**

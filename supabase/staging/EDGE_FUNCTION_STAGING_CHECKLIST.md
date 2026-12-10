@@ -48,7 +48,7 @@ Thêm đúng 6 biến tùy chỉnh sau (giá trị do người quản lý tạo 
 - `NX_PUSH_DISPATCH_SECRET` = chuỗi ngẫu nhiên riêng staging, tối thiểu 32 ký tự
 - `VAPID_PUBLIC_KEY` = khóa công khai trong cặp VAPID
 - `VAPID_PRIVATE_KEY` = khóa riêng tương ứng, chỉ lưu tại Supabase Secrets
-- `VAPID_SUBJECT` = `mailto:` + email liên hệ thật do anh xác nhận
+- `VAPID_SUBJECT` = `mailto:todanphoninhxa@gmail.com`
 
 Không đưa giá trị khóa vào GitHub, frontend trừ VAPID public key, hoặc cuộc trò chuyện. Không gửi `VAPID_PRIVATE_KEY`, dispatch secret, rate-limit salt hoặc service-role key cho em qua chat. Sau khi lưu secrets, chúng có hiệu lực với Edge Functions mà không cần deploy lại.
 
