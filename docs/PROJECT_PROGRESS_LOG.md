@@ -435,3 +435,20 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 3. Kiểm thử OPTIONS/preflight và các phản hồi từ chối an toàn của Edge Functions; chưa tạo subscription và chưa gửi Push.
 4. Chỉ sau khi người dùng đồng ý rõ ràng mới đăng ký thiết bị thử nghiệm; chưa tạo scheduler/cron hoặc kích hoạt gửi Push thực tế.
 5. Giữ nguyên ranh giới staging/production; mọi thao tác production cần phê duyệt riêng.
+
+## NX-STAGE-014 — Triển khai frontend Staging và xác minh HTTP (10/12/2026)
+
+- Lần tạo deployment bằng Git source từ commit `c7f55fb622427d8bc22f811d71a0bf4a214be73f` không còn bị HTTP 429; Vercel chấp nhận tạo deployment nhưng kết thúc `ERROR` với `git_info_fail`. Kiểm tra project cho thấy Vercel project chưa có liên kết Git repository (repo=null); đây là lỗi lấy metadata/nguồn Git, không phải lỗi biên dịch ứng dụng.
+- Đã kiểm tra repo GitHub công khai và lấy đúng 5 tệp frontend tại commit staging nói trên: `index.html`, `manifest.json`, `sw.js`, `notification-icon.svg`, `notification-badge.svg`. Không đưa mã nguồn Edge Functions, migration, tài liệu hoặc secrets vào deployment frontend.
+- Đã xác minh trước khi deploy: HTML trỏ đúng Supabase staging `myxzhantovuukuxqldah`; Supabase key trong HTML khớp với publishable key đang hoạt động của project staging; `PUSH_CLIENT_ENABLED=true`; VAPID public key đã được cấu hình. Không in/ghi lại giá trị khóa vào sổ.
+- Khắc phục đường triển khai bằng cách tạo deployment từ 5 tệp frontend inline, giữ nguyên nội dung của commit staging; không sửa mã nguồn hoặc nhánh Git. Deployment ID `dpl_CMLQJuk6uih8Eu8EHNjMC7MPbVzG`, trạng thái cuối cùng `READY`, target `staging`.
+- Đã gán alias ổn định `https://ninhxaso-staging.vercel.app/` sang deployment mới; alias trước đó trỏ về deployment cũ. Việc gán alias chỉ tác động domain staging, không tác động production.
+- Xác minh HTTP qua Vercel: trang chủ trả 200 và đúng title; HTML qua alias ổn định trỏ Supabase staging, Push flag true; `manifest.json`, `sw.js`, `notification-icon.svg`, `notification-badge.svg` đều trả 200 với content-type phù hợp. Service Worker có handler push.
+- Phạm vi đạt: **frontend Staging đã deploy READY và các tài nguyên tĩnh đã xác minh HTTP 200**. Chưa kiểm thử đầy đủ tương tác trình duyệt/iPhone, chưa xác minh runtime Edge Function, chưa đăng ký thiết bị/subscription, chưa gửi Push thật, chưa gọi dispatcher và chưa tạo scheduler/cron.
+- Không thay đổi khóa Supabase trong lần triển khai này; không thay đổi Supabase production, không merge nhánh `main`, không deploy production.
+
+### Việc tiếp theo sau NX-STAGE-014
+
+1. Kiểm tra endpoint Edge Functions theo hướng an toàn (OPTIONS/preflight và các yêu cầu thiếu/không hợp lệ để xác nhận phản hồi từ chối); chưa dùng dispatch secret hợp lệ.
+2. Kiểm tra cấu hình frontend qua domain staging ổn định và hành vi đăng nhập/đọc dữ liệu staging; không ghi dữ liệu thử vào production.
+3. Chỉ đăng ký thiết bị thử nghiệm sau khi người dùng đồng ý rõ ràng; chưa gửi Push thật, chưa chạy dispatcher hoặc tạo scheduler/cron.
