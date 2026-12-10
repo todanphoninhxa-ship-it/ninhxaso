@@ -601,3 +601,13 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Đã thay nền xanh nhạt bằng đúng dải màu xanh của thanh điều khiển: `linear-gradient(100deg,#063783 0%,#0869CE 75%,#16A0ED 100%)`; nét ngôi nhà chuyển trắng để rõ trên nền đậm. Giữ nguyên biểu tượng, kích thước, vị trí, bố cục và chức năng.
 - Service Worker tăng từ `ninhxaso-v1.8` lên `ninhxaso-v1.9`.
 - Mã nguồn đã cập nhật trên nhánh Staging riêng; chờ triển khai và kiểm tra HTTP. Production không thay đổi.
+
+
+### Kết quả triển khai màu xanh đậm theo thanh BẢNG ĐIỀU KHIỂN (10/12/2026)
+
+- Deployment Staging mới `dpl_HRauEVtQRFYq6fD8QHCCAFbgaHxn` đạt trạng thái **READY**.
+- Đã gán alias `https://ninhxaso-staging.vercel.app/` sang deployment mới; phản hồi thao tác gán alias ghi nhận deployment cũ là `dpl_FdEjapbiTsbe2dSvDumfQrQ767Xg`.
+- Kiểm tra qua alias ổn định: trang chủ **HTTP 200 OK**; mã CSS có dải xanh `#063783 → #0869CE → #16A0ED` giống thanh “BẢNG ĐIỀU KHIỂN”, nét ngôi nhà màu trắng; `sw.js` **HTTP 200 OK**, cache `ninhxaso-v1.9`.
+- Đã kiểm tra mã nguồn trước triển khai: CSS nằm trong `<style>`, URL Supabase vẫn là Staging, bản sửa luồng PASSWORD_RECOVERY vẫn còn.
+- Trạng thái: **Đã triển khai và xác minh HTTP/mã nguồn/cache; chờ người dùng kiểm tra trực quan trên iPhone.**
+- Production không thay đổi; không merge `main`, không thay đổi Supabase/dữ liệu, không bật Push/cron/scheduler.
