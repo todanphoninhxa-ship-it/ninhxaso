@@ -54,12 +54,13 @@ Rate limit sử dụng HMAC-SHA256 với `NX_RATE_LIMIT_SALT` tối thiểu 32 k
 
 ## Phạm vi kiểm thử đã có
 
-CI run `48435604867` tại commit `7c620fa22949101d34173dc0f04313cddaf9ac81` đã thành công với static SQL checks, PostgreSQL fixture migrations/integration tests và Deno type-check. CI không xác nhận live Supabase staging, gateway headers, secrets, JWT thực hoặc push provider.
+CI run 295 tại commit `95c6046aa30edaf11befd19655594c79dacf0f87` đã thành công với 12 migration, PostgreSQL fixture/integration tests (3.003 recipient qua lát 25 thiết bị và fairness scheduling), static security checks và Deno type-check. CI không xác nhận live Supabase staging, gateway headers, secrets, JWT thực hoặc push provider.
 
 
 ## Rủi ro vận hành cần kiểm chứng ở staging
 
-- Đã xử lý rủi ro claim batch: dispatcher hiện claim từng event ngay trước khi xử lý, tối đa 20 event mỗi invocation. Nhờ vậy lease 15 phút của event không bị tiêu hao trong lúc chờ các event trước đó. Lease vẫn được gia hạn trong quá trình fan-out; worker mất lease không thể ghi ledger hoặc complete bằng token cũ.
-- Vẫn phải đo thời gian xử lý event lớn, thời gian invocation và độ trễ hàng đợi ở staging. Nếu một event đơn lẻ có thể vượt lease/runtime, cần điều chỉnh timeout/chiến lược xử lý có kiểm soát; không tăng lease tùy tiện.
+- Dispatcher xử lý theo lát tối đa 25 recipient hoặc 45 giây, giới hạn invocation 90 giây. Khi còn delivery pending, worker yield lease bằng token hiện hành; worker khác không thể ghi ledger bằng token cũ. Claim sắp xếp theo `coalesce(last_yielded_at, created_at)` để event lớn nhường lượt cho event khác; khi queue không còn event khác sẵn sàng, các event đã yield tiếp tục được resume round-robin trong cùng invocation.
+- `attempts` chỉ đếm lần xử lý/gửi thất bại; `lease_expirations` đếm riêng worker crash/lease hết hạn. Yield có chủ đích không tăng hai bộ đếm. Mười hai lần thất bại hoặc mười hai lease hết hạn độc lập đưa event vào dead-letter; requeue lưu và reset cả hai bộ đếm.
+- CI run 295 đã thành công: PostgreSQL migration/integration, 3.003 recipient qua lát 25 thiết bị, fairness/yield fencing, ACL/security validators và Deno type-check. Đây vẫn là fixture mô phỏng; staging phải đo thời gian xử lý, invocation, queue age và kiểm chứng provider thật.
 - Dispatcher gửi từng thiết bị tuần tự. Không đổi sang `Promise.all` không giới hạn. Chỉ xem xét concurrency có giới hạn, backpressure và timeout sau khi đo runtime staging.
 - Recipient snapshot đang gom ID thiết bị trong bộ nhớ và RPC giới hạn tối đa 10.000 ID. Với giai đoạn một TDP, phải đo số thiết bị push thực tế; nếu vượt ngưỡng, cần thiết kế snapshot theo trang/transaction trước khi mở rộng, không cắt cụt danh sách.
