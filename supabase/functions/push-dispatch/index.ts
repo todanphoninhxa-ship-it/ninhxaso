@@ -99,7 +99,7 @@ async function completeJob(
     p_error: errorMessage,
     p_retry_after_seconds: retryAfterSeconds,
   });
-  if (error) throw new Error("Could not complete outbox job under its current lease");
+  if (error) throw new Error("Could not complete outbox job under its current lease", { cause: error });
 }
 
 async function renewJobLease(supabase: any, job: OutboxJob) {
@@ -107,7 +107,8 @@ async function renewJobLease(supabase: any, job: OutboxJob) {
     p_id: job.id,
     p_lease_token: job.lease_token,
   });
-  if (error || data !== true) throw new Error("Outbox job lease expired or is no longer owned");
+  if (error) throw new Error("Could not renew outbox job lease", { cause: error });
+  if (data !== true) throw new Error("Outbox job lease expired or is no longer owned");
 }
 
 async function yieldJobLease(supabase: any, job: OutboxJob) {
@@ -115,7 +116,7 @@ async function yieldJobLease(supabase: any, job: OutboxJob) {
     p_id: job.id,
     p_lease_token: job.lease_token,
   });
-  if (error) throw new Error("Could not safely yield the current outbox slice");
+  if (error) throw new Error("Could not safely yield the current outbox slice", { cause: error });
 }
 
 
@@ -152,7 +153,7 @@ async function snapshotRecipients(
     p_lease_token: job.lease_token,
     p_subscription_ids: subscriptionIds,
   });
-  if (error) throw new Error("Could not persist the empty recipient snapshot");
+  if (error) throw new Error("Could not persist the empty recipient snapshot", { cause: error });
 }
 
 async function recordDelivery(
@@ -171,7 +172,7 @@ async function recordDelivery(
     p_error: errorMessage,
     p_attempted: attempted,
   });
-  if (error) throw new Error("Could not record recipient delivery under the current event lease");
+  if (error) throw new Error("Could not record recipient delivery under the current event lease", { cause: error });
 }
 
 async function skipPendingDeliveries(
@@ -193,7 +194,7 @@ async function skipPendingDeliveries(
       .range(0, DELIVERY_PAGE_SIZE - 1)
       ;
 
-    if (error) throw new Error("Could not load pending deliveries to skip");
+    if (error) throw new Error("Could not load pending deliveries to skip", { cause: error });
     const rows = (data || []) as Array<{ id: number }>;
     if (rows.length === 0) break;
 
@@ -291,7 +292,8 @@ Deno.serve(async (req: Request) => {
         .eq("id", job.id)
         .maybeSingle()
         ;
-      if (outboxStateError || !outboxState) throw new Error("Outbox event state unavailable");
+      if (outboxStateError) throw new Error("Outbox event state unavailable", { cause: outboxStateError });
+      if (!outboxState) throw new Error("Outbox event state unavailable");
       const recipientsSnapshotted = Boolean(outboxState.recipients_snapshotted_at);
 
       let title = "Ninh Xá Số";
@@ -303,7 +305,8 @@ Deno.serve(async (req: Request) => {
         const { data: feedback, error } = await supabase.from("feedbacks")
           .select("id").eq("id", job.feedback_id).maybeSingle()
           ;
-        if (error || !feedback) throw new Error("Feedback record unavailable");
+        if (error) throw new Error("Feedback record unavailable", { cause: error });
+        if (!feedback) throw new Error("Feedback record unavailable");
 
         body = "Có phản ánh mới gửi tới Ban điều hành.";
         tag = `feedback-${job.feedback_id}`;
@@ -323,7 +326,7 @@ Deno.serve(async (req: Request) => {
         const { data: announcement, error } = await supabase.from("announcements")
           .select("id, title, is_published").eq("id", job.announcement_id).maybeSingle()
           ;
-        if (error) throw new Error("Announcement record lookup failed");
+        if (error) throw new Error("Announcement record lookup failed", { cause: error });
         if (!announcement || announcement.is_published !== true) {
           if (!recipientsSnapshotted) {
             await snapshotRecipients(supabase, job, []);
@@ -358,7 +361,7 @@ Deno.serve(async (req: Request) => {
           p_id: job.id,
           p_lease_token: job.lease_token,
         });
-        if (snapshotError) throw new Error("Could not persist the database-side recipient snapshot");
+        if (snapshotError) throw new Error("Could not persist the database-side recipient snapshot", { cause: snapshotError });
       }
 
       const errors: string[] = [];
@@ -380,7 +383,7 @@ Deno.serve(async (req: Request) => {
           .order("id", { ascending: true })
           .range(0, DELIVERY_PAGE_SIZE - 1)
           ;
-        if (deliveryError) throw new Error("Could not load pending recipient delivery page");
+        if (deliveryError) throw new Error("Could not load pending recipient delivery page", { cause: deliveryError });
 
         const pendingDeliveries = (deliveries || []) as DeliveryRow[];
         if (!pendingDeliveries.length) break;
@@ -395,7 +398,7 @@ Deno.serve(async (req: Request) => {
             .in("id", subscriptionIds)
             
           : { data: [], error: null };
-        if (subscriptionsResult.error) throw new Error("Could not load snapshotted subscriptions");
+        if (subscriptionsResult.error) throw new Error("Could not load snapshotted subscriptions", { cause: subscriptionsResult.error });
 
         const subscriptionById = new Map<string, PushSubscriptionRow>(
           ((subscriptionsResult.data || []) as PushSubscriptionRow[]).map((subscription) => [subscription.id, subscription]),
@@ -496,7 +499,7 @@ Deno.serve(async (req: Request) => {
         .eq("event_id", job.id)
         .eq("status", "pending")
         ;
-      if (pendingCountError) throw new Error("Could not verify pending delivery count");
+      if (pendingCountError) throw new Error("Could not verify pending delivery count", { cause: pendingCountError });
       if ((pendingCount || 0) > 0 || errors.length > 0) {
         throw new Error(`${pendingCount || 0} recipient deliveries remain pending: ${errors.join(", ")}`);
       }
