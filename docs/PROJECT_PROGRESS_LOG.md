@@ -184,9 +184,9 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - GitHub Actions run 414, ID 48466370984, commit 55a0f01c70ce98d919cea2e01481cd97804e6589: **success**, đủ 20 bước, bao gồm kiểm tra inline JS, Service Worker JS, SQL/static checks, PostgreSQL integration, dispatcher, sáu Edge Function security invariants, Retry-After unit tests và Deno type-check.
 - Trạng thái NX-PUSH-016: đã sửa trên feature branch + CI đạt. Hành vi notification icon/deep-link trên iOS/Android thật vẫn chờ staging; không coi CI là kiểm thử thiết bị.
 
-### Việc tiếp theo sau NX-PUSH-016
+### Cập nhật kế hoạch sau NX-PUSH-016
 
-**NX-PUSH-018 — Đối chiếu event → người nhận → nội dung → tag → URL:** kiểm tra từng loại feedback_created, feedback_replied, feedback_resolved và announcement_published; bảo đảm payload phản ánh không chứa nội dung riêng tư, recipient đúng nhóm, URL đích khớp applyNotificationDeepLink và tag ổn định. Bổ sung static guards cho các liên kết này, sau đó mới chuyển sang cổng staging NX-STAGE-001.
+NX-PUSH-018 (đối chiếu event → người nhận → nội dung → tag → URL) đã được hoàn thành và ghi nhận tại mục 14 bên dưới. Bước tiếp theo là mở cổng staging NX-STAGE-001; không triển khai trên production.
 
 
 ## 13. FAULT-INJECTION PUSH PROVIDER / LEASE IN-FLIGHT — NX-PUSH-017 (ĐÃ TÍCH HỢP, CI PASS)
@@ -208,3 +208,18 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - GitHub Actions run 421, ID `48467599614`, commit `f55ddd850973a00ba1bf20e14b0c43796045e737`: **success**. Tất cả bước đạt, gồm PostgreSQL migrations/integration, dispatcher static validation, six Edge Function security checks, Retry-After tests, `Test provider and lease fault injection` và Deno type-check.
 - Run 417 là lần chạy trung gian trên tree thiếu static checks của commit cha; run 418/420 thất bại do static SQL validator báo sai. Các nguyên nhân đã được xử lý trước run 421. Không tính các lần chạy trung gian đó là lỗi runtime của dispatcher.
 - Kết luận NX-PUSH-017 trong phạm vi CI: **đạt** hai kịch bản fault-injection ở lớp helper mà dispatcher đang dùng. Kịch bản lease takeover dùng lease guard giả lập; SQL fencing thật tiếp tục được kiểm chứng riêng bằng PostgreSQL integration test `lease_ledger_test`. Chưa có kiểm thử Supabase staging hoặc Push Provider thật.
+
+
+## 14. ĐỐI CHIẾU EVENT → NGƯỜI NHẬN → NỘI DUNG → TAG → URL — NX-PUSH-018
+
+- Đã đối chiếu recipient snapshot trong migration 23 theo từng nhánh SQL: feedback_created chỉ gửi tới nhóm admin có UID được duyệt; announcement_published gửi tới citizen; feedback_replied và feedback_resolved chỉ gửi tới thiết bị citizen liên kết với phản ánh qua feedback_push_links.
+- Đã đối chiếu dispatcher: feedback_created dùng câu thông báo chung; feedback_replied/feedback_resolved dùng nội dung chung; announcement chỉ dùng tiêu đề của thông báo đã xác nhận is_published=true. Dispatcher không đọc nội dung/author/số điện thoại/email của phản ánh để tạo push payload.
+- Payload gửi provider được giới hạn ở title, body, URL trong ứng dụng và tag. Tag theo feedback ID/event type hoặc announcement ID; không dùng attempt number/delivery ID.
+- Đã đối chiếu URL: admin-feedback chỉ cuộn tới khu vực quản trị khi isAdmin(); tab=feedback và tab=news được applyNotificationDeepLink xử lý sau khi khôi phục session và đồng bộ dữ liệu. Service Worker chỉ chấp nhận URL cùng origin và trong scope ứng dụng.
+- Đã thêm static guards trong scripts/validate-push-dispatch.mjs và scripts/validate-push-sql.mjs để kiểm tra payload giới hạn, nội dung chung, deep link, quyền admin và từng nhánh recipient SQL.
+- GitHub Actions run 421, ID 48467599614, và run 423, ID 48467906066: **success**, đủ 20 bước trên các commit đã tích hợp; bao gồm static SQL/dispatcher validators, PostgreSQL integration, fault-injection provider/lease, Retry-After unit tests, sáu Edge Function security invariants và Deno type-check.
+- Trạng thái NX-PUSH-018: **Đã hoàn thành trong phạm vi mã nguồn + CI**. Không thay thế kiểm thử thực tế trên staging/Android/iOS; recipient mapping runtime và hành vi deep link thiết bị vẫn phải xác minh ở staging.
+
+### Bước tiếp theo — NX-STAGE-001
+
+Xác nhận một Supabase staging riêng biệt với production; xác minh quyền truy cập và backup; chạy diagnostics preflight chỉ đọc để kiểm tra RLS, grants, SECURITY DEFINER, search_path, trigger và migration history. Chỉ sau khi preflight đạt mới đề xuất áp dụng migration lên staging. Chưa có thao tác nào được thực hiện trên production.
