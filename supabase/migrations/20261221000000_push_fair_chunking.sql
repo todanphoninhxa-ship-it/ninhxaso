@@ -56,7 +56,7 @@ begin
       and o.next_attempt_at <= now()
       and (o.locked_at is null or o.locked_at < now() - interval '15 minutes')
       and not (o.id = any(coalesce(p_exclude_ids, '{}'::bigint[])))
-    order by o.last_yielded_at asc nulls first, o.created_at asc, o.id asc
+    order by coalesce(o.last_yielded_at, o.created_at) asc, o.created_at asc, o.id asc
     for update skip locked
     limit greatest(1, least(coalesce(p_limit, 20), 50))
   ),
