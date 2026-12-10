@@ -55,3 +55,11 @@ Rate limit sử dụng HMAC-SHA256 với `NX_RATE_LIMIT_SALT` tối thiểu 32 k
 ## Phạm vi kiểm thử đã có
 
 CI run `48435604867` tại commit `7c620fa22949101d34173dc0f04313cddaf9ac81` đã thành công với static SQL checks, PostgreSQL fixture migrations/integration tests và Deno type-check. CI không xác nhận live Supabase staging, gateway headers, secrets, JWT thực hoặc push provider.
+
+
+## Rủi ro vận hành cần kiểm chứng ở staging
+
+- Dispatcher hiện claim tối đa 20 event trong một lần gọi, nhưng xử lý từng event tuần tự. Lease 15 phút bắt đầu từ lúc claim; các event ở cuối batch có thể hết lease trong khi event đầu đang gửi nhiều thiết bị. Lease token ngăn worker cũ ghi đè trạng thái sau khi bị worker khác claim lại, nên đây là rủi ro lãng phí lượt thử/đẩy event sang dead-letter sớm hơn dự kiến, không phải bằng chứng worker cũ có thể hoàn tất event đã mất quyền.
+- Trước khi production, đo thời gian xử lý event lớn và thời gian chờ của các event cùng batch. Nếu thời gian có thể tiến gần lease 15 phút, cần chuyển sang claim theo lô nhỏ hơn hoặc claim từng event ngay trước khi xử lý; không tăng lease một cách tùy tiện.
+- Dispatcher gửi từng thiết bị tuần tự. Không đổi sang `Promise.all` không giới hạn. Chỉ xem xét concurrency có giới hạn, backpressure và timeout sau khi đo runtime staging.
+- Recipient snapshot đang gom ID thiết bị trong bộ nhớ và RPC giới hạn tối đa 10.000 ID. Với giai đoạn một TDP, phải đo số thiết bị push thực tế; nếu vượt ngưỡng, cần thiết kế snapshot theo trang/transaction trước khi mở rộng, không cắt cụt danh sách.
