@@ -92,3 +92,56 @@ from public.push_outbox_deliveries d
 group by d.event_id
 order by recipient_count desc, d.event_id desc
 limit 50;
+
+-- 11) Backlog and oldest-event age by event type for fair scheduling review.
+select
+  event_type,
+  count(*) filter (where processed_at is null and dead_lettered_at is null) as open_events,
+  count(*) filter (where processed_at is null and dead_lettered_at is null and next_attempt_at <= now() and locked_at is null) as ready_events,
+  count(*) filter (where processed_at is null and dead_lettered_at is null and next_attempt_at > now()) as backoff_events,
+  count(*) filter (where processed_at is null and dead_lettered_at is null and locked_at is not null) as leased_events,
+  now() - min(created_at) filter (where processed_at is null and dead_lettered_at is null) as oldest_open_age
+from public.push_outbox
+group by event_type
+order by open_events desc, event_type;
+
+-- 12) Pending delivery age and retry pressure. Error values are bounded and
+-- contain provider status summaries, not subscription endpoints or payloads.
+select
+  count(*) as pending_deliveries,
+  count(*) filter (where attempts > 0) as pending_after_retry,
+  count(*) filter (where updated_at < now() - interval '15 minutes') as pending_older_than_15m,
+  max(attempts) as highest_pending_attempt_count,
+  now() - min(created_at) as oldest_pending_delivery_age
+from public.push_outbox_deliveries
+where status = 'pending';
+
+select
+  left(coalesce(last_error, 'no recorded error'), 100) as bounded_error_summary,
+  count(*) as affected_deliveries,
+  max(attempts) as highest_attempt_count,
+  max(updated_at) as last_seen_at
+from public.push_outbox_deliveries
+where attempts > 0
+group by left(coalesce(last_error, 'no recorded error'), 100)
+order by affected_deliveries desc, last_seen_at desc
+limit 20;
+
+-- 13) Observed end-to-end ledger completion distribution for completed events.
+-- This is historical DB-side duration, not a provider-confirmed delivery SLA.
+with event_durations as (
+  select
+    d.event_id,
+    max(d.updated_at) - min(d.created_at) as duration
+  from public.push_outbox_deliveries d
+  join public.push_outbox o on o.id = d.event_id
+  where o.processed_at is not null
+  group by d.event_id
+)
+select
+  count(*) as completed_events_with_recipients,
+  percentile_cont(0.50) within group (order by extract(epoch from duration)) as p50_seconds,
+  percentile_cont(0.95) within group (order by extract(epoch from duration)) as p95_seconds,
+  percentile_cont(0.99) within group (order by extract(epoch from duration)) as p99_seconds,
+  max(extract(epoch from duration)) as max_seconds
+from event_durations;
