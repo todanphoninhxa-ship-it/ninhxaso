@@ -139,3 +139,21 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 1. Kiểm tra đầy đủ đường đi dispatcher khi provider timeout/429/5xx ở trước và sau ledger update; xác minh trạng thái pending/delivered và failure budget không bị tính sai.
 2. Đối chiếu toàn bộ notification event type với tag, URL điều hướng và payload chung; giữ nguyên nguyên tắc không đưa nội dung phản ánh riêng tư vào push.
 3. Sau khi CI đạt, cập nhật sổ và chuyển sang mở cổng staging (NX-STAGE-001 trở đi) khi có project staging được xác nhận; không đụng production.
+
+
+## 11. KIỂM TRA RETRY-AFTER VÀ PHÂN LOẠI LỖI PROVIDER — NX-PUSH-015
+
+- Đã tách bộ phân tích Retry-After thành module độc lập supabase/functions/push-dispatch/retry-after.ts để có thể kiểm thử trực tiếp; dispatcher sử dụng lại module này, không còn giữ bản sao hàm.
+- Đã bổ sung Deno unit tests cho delta-seconds, làm tròn số lẻ lên giây, HTTP-date trong tương lai/quá khứ, Headers object, giới hạn tối đa 30 ngày, giá trị thiếu/sai định dạng và số giây âm.
+- Đã sửa trường hợp header số âm: trả null thay vì tiếp tục diễn giải chuỗi âm như HTTP-date. Backoff exponential của database vẫn là mức tối thiểu khi không có Retry-After hợp lệ.
+- Đã bổ sung static guard xác nhận HTTP 404/410 mới đi vào nhánh vô hiệu hóa endpoint và ghi expired; lỗi retryable (bao gồm 429/5xx/timeout) giữ delivery pending; 429 dừng fan-out event hiện tại và chuyển Retry-After sang RPC completion.
+- Bộ SQL integration hiện có kiểm tra Retry-After 120 giây không bị exponential backoff rút ngắn và kiểm tra lỗi 503 chuyển pending rồi có thể delivered ở lần thử sau. Các kiểm thử này là PostgreSQL fixture, không gọi push provider thật.
+- CI run 409, ID 48465407292, thất bại tại static SQL validator vì validator cũ vẫn tìm Number()/Date.parse() trong dispatcher sau khi hàm được tách module. Đây là lỗi test harness, không phải lỗi migration hoặc runtime provider; đã sửa validator để đọc module Retry-After mới.
+- CI run 410, ID 48465593346, commit 3b057ed7134d3fd9126d242cf72310da9879ae37: **success**, đủ 19 bước; static SQL checks, PostgreSQL migrations/integration, dispatcher checks, six Edge Function security invariants, Deno unit tests Retry-After và Deno type-check đều đạt.
+- Trạng thái NX-PUSH-015: module parser + unit tests + static checks + CI đạt trên feature branch. Chưa kiểm thử runtime web-push với provider thật; timeout sau provider accept nhưng trước ledger commit vẫn có ngữ nghĩa at-least-once.
+
+### Việc tiếp theo sau NX-PUSH-015
+
+1. Đối chiếu từng event type (feedback_created, feedback_replied, feedback_resolved, announcement_published) với tag, nội dung chung và URL đích; bảo đảm không rò rỉ nội dung phản ánh riêng tư.
+2. Rà soát lại nhánh DB ambiguous trước/sau ledger update và ghi rõ trường hợp provider có thể nhận push nhưng client không xác nhận được.
+3. Sau khi hoàn tất vòng mã nguồn, chuyển sang NX-STAGE-001: xác nhận project Supabase staging riêng; chạy preflight chỉ đọc; chỉ áp dụng migration sau khi preflight và backup được xác nhận. Không dùng production làm môi trường thử.
