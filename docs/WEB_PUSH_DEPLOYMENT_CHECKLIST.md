@@ -22,7 +22,7 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 12. `20261220000000_push_retry_after.sql` extends completion RPC with bounded provider `Retry-After` scheduling.
 13. `20261221000000_push_fair_chunking.sql` adds fair slice yield/resume, independent lease-expiration accounting and audited recovery reset.
 14. `20261222000000_push_fair_queue_indexes.sql` adds indexes for fair claim order, expired leases and pending delivery cursors.
-15. Run `EXPLAIN (ANALYZE, BUFFERS)` on realistic staging data for the three indexed query paths and retain the results.
+15. Run the read-only script `supabase/diagnostics/20261222_fair_queue_explain.sql` (`EXPLAIN (ANALYZE, BUFFERS)`) on realistic staging data for the three indexed query paths and retain the results.
 16. Deploy the updated `push-dispatch` only after migrations 10–14 succeed; invoke it only with the staging secret after confirming all RPC contracts and tables are present.
 
 These migrations create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff. Migration 10 adds lease-token fencing/recovery; migration 11 adds the delivery ledger; migration 12 honors provider Retry-After; migration 13 adds fair chunk yield/resume and separates delivery failures from expired worker leases; migration 14 adds the matching queue and cursor indexes. The updated dispatcher expects all these contracts and must not be deployed ahead of them.
