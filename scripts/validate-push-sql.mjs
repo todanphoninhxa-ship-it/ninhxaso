@@ -75,6 +75,15 @@ function forbidText(source, pattern, label) {
   if (pattern.test(source)) throw new Error(`Unsafe SQL pattern found: ${label}`);
 }
 
+function extractSqlBranch(source, startMarker, endMarker, label) {
+  const start = source.indexOf(startMarker);
+  if (start < 0) throw new Error(`SQL static check failed: missing ${label} branch`);
+  const bodyStart = start + startMarker.length;
+  const end = source.indexOf(endMarker, bodyStart);
+  if (end < 0) throw new Error(`SQL static check failed: unterminated ${label} branch`);
+  return source.slice(bodyStart, end);
+}
+
 // Push data is private to service_role; verify every private table.
 const privateTables = [
   ["push_subscriptions", base],
@@ -186,9 +195,30 @@ requireText(databaseSnapshot, /on conflict \(event_id, subscription_id\) do noth
 requireText(databaseSnapshot, /limit 10001/i, "database-side recipient snapshot bounds candidate materialization to 10001 rows");
 requireText(databaseSnapshot, /exceeds the 10000-device safety limit/i, "database-side recipient snapshot rejects over-limit events");
 requireText(databaseSnapshot, /with candidates as materialized/i, "candidate count and insert share one bounded materialized SQL snapshot");
-requireText(databaseSnapshot, /v_event_type = 'feedback_created'[\\s\\S]*?ps[.]audience = 'admin'[\\s\\S]*?ps[.]admin_user_id = '96770e00-51d0-494e-91f9-12d2f2dd58fa'/i, "new feedback notifications target only the approved admin audience");
-requireText(databaseSnapshot, /v_event_type = 'announcement_published' and ps[.]audience = 'citizen'/i, "published announcements target citizen subscriptions");
-requireText(databaseSnapshot, /v_event_type in [(]'feedback_replied', 'feedback_resolved'[)][\\s\\S]*?ps[.]audience = 'citizen'[\\s\\S]*?feedback_push_links/i, "feedback replies and resolution target only the linked citizen device");
+const feedbackCreatedBranch = extractSqlBranch(
+  databaseSnapshot,
+  "if v_event_type = 'feedback_created' then",
+  "elsif v_event_type = 'announcement_published' then",
+  "feedback-created",
+);
+requireText(feedbackCreatedBranch, /ps[.]audience = 'admin'/i, "feedback-created recipient branch uses admin audience");
+requireText(feedbackCreatedBranch, /ps[.]admin_user_id = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid/i, "feedback-created recipient branch uses the approved admin UID");
+const announcementBranch = extractSqlBranch(
+  databaseSnapshot,
+  "elsif v_event_type = 'announcement_published' then",
+  "elsif v_event_type in ('feedback_replied', 'feedback_resolved') then",
+  "announcement-published",
+);
+requireText(announcementBranch, /ps[.]audience = 'citizen'/i, "published announcements target citizen subscriptions");
+const feedbackResponseBranch = extractSqlBranch(
+  databaseSnapshot,
+  "elsif v_event_type in ('feedback_replied', 'feedback_resolved') then",
+  "else",
+  "feedback-response",
+);
+requireText(feedbackResponseBranch, /public[.]feedback_push_links/i, "feedback response recipients come from linked device records");
+requireText(feedbackResponseBranch, /ps[.]audience = 'citizen'/i, "feedback responses target citizen subscriptions");
+
 
 const snapshotIntegrationTest = fs.readFileSync("scripts/tests/push-migrations-integration.sql", "utf8");
 requireText(snapshotIntegrationTest, /snapshot_limit_test/i, "PostgreSQL integration test includes the snapshot overflow case");
