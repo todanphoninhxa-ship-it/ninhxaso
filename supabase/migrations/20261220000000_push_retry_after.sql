@@ -19,6 +19,7 @@ set search_path = ''
 as $function$
 declare
   v_snapshot_at timestamptz;
+  v_attempts integer;
   v_backoff_seconds integer;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
@@ -32,7 +33,7 @@ begin
     raise exception 'Retry-After must be between 0 and 2592000 seconds';
   end if;
 
-  select recipients_snapshotted_at into v_snapshot_at
+  select recipients_snapshotted_at, attempts into v_snapshot_at, v_attempts
   from public.push_outbox
   where id = p_id
     and lease_token = p_lease_token
@@ -58,7 +59,7 @@ begin
   end if;
 
   v_backoff_seconds := greatest(
-    least(3600, (30 * power(2, greatest((select attempts from public.push_outbox where id = p_id) - 1, 0)))::integer),
+    least(3600, (30 * power(2, greatest(v_attempts - 1, 0)))::integer),
     coalesce(p_retry_after_seconds, 0)
   );
 
