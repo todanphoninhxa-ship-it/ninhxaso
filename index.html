@@ -621,7 +621,37 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
   filter:drop-shadow(0 1px 1px rgba(0,25,70,.22));
 }
 
-</style>
+
+/* NINH XA UI PREVIEW 2026-12-11: landmark photo + refined two-role layout */
+.hero-image{
+  min-height:clamp(190px,52vw,260px)!important;
+  margin:0 9px;
+  border-radius:16px!important;
+  overflow:hidden;
+  background-color:#dbeafe;
+  background-size:cover!important;
+  background-position:center 48%!important;
+  box-shadow:0 5px 16px rgba(9,48,105,.18);
+}
+.hero-image::before{display:none!important}
+.hero-image::after{
+  background:linear-gradient(0deg,rgba(4,35,82,.22),rgba(4,35,82,0) 55%)!important;
+}
+.hero-slogan{margin-left:8px;margin-right:8px}
+.welcome-card{margin-left:9px;margin-right:9px;border-radius:17px!important}
+.admin-hero{
+  background-image:linear-gradient(110deg,rgba(4,43,105,.96),rgba(5,89,177,.88)),var(--nx-landmark-image);
+  background-size:cover;background-position:center 45%;
+}
+@media(min-width:560px){
+  .hero-image{min-height:260px!important}
+}
+@media(max-width:380px){
+  .hero-image{min-height:178px!important;margin-left:6px;margin-right:6px}
+  .welcome-card{margin-left:6px;margin-right:6px;padding:11px}
+}
+
+  </style>
 </head>
 <body>
   <header>
@@ -678,6 +708,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
             </div>
             <span>TỔ DÂN PHỐ NINH XÁ</span>
           </div>
+          <div class="hero-image" role="img" aria-label="Đình Ninh Xá"></div>
           <div class="welcome-card">
             <div class="welcome-symbol" aria-hidden="true"><svg viewBox="0 0 32 32" role="img" aria-hidden="true">
   <path d="M4 14.2 16 4.8l12 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1417,5 +1448,22 @@ async function saveNewAdminPassword() {
   applyNotificationDeepLink();
 });
   </script>
+
+<script>
+/* Load the supplied Ninh Xa landmark photo from its text-safe staging asset. */
+(function(){
+  fetch('./assets/ninh-xa-hero.jpg.b64',{cache:'no-cache'})
+    .then(function(r){if(!r.ok) throw new Error('Không tải được ảnh đình Ninh Xá');return r.text();})
+    .then(function(raw){
+      var data='data:image/jpeg;base64,'+raw.trim();
+      var hero=document.querySelector('#citizenArea .hero-image');
+      if(hero) hero.style.backgroundImage='linear-gradient(0deg,rgba(4,35,82,.18),rgba(4,35,82,0) 52%),url("'+data+'")';
+      var admin=document.querySelector('#adminArea .admin-hero');
+      if(admin) admin.style.setProperty('--nx-landmark-image','url("'+data+'")');
+    })
+    .catch(function(err){console.warn('Ảnh nhận diện Ninh Xá chưa tải được:',err);});
+})();
+</script>
+
 </body>
 </html>
