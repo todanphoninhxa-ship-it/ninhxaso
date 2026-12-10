@@ -721,6 +721,40 @@ begin
     end if;
   end loop;
 
+  -- SECURITY DEFINER functions must have a locked empty search_path and a
+  -- privileged, non-client owner. This catches unsafe ownership/config drift.
+  foreach signature in array array[
+    'public.nx_validate_feedback_push_link()',
+    'public.nx_enqueue_feedback_created()',
+    'public.nx_enqueue_feedback_replied()',
+    'public.nx_enqueue_announcement_published()',
+    'public.nx_create_feedback_with_push_link(text,text,text,text)',
+    'public.nx_claim_push_outbox(integer)',
+    'public.nx_complete_push_outbox(bigint,uuid,boolean,text)',
+    'public.nx_renew_push_outbox(bigint,uuid)',
+    'public.nx_requeue_dead_push_outbox(bigint,text)',
+    'public.nx_snapshot_push_recipients(bigint,uuid,uuid[])',
+    'public.nx_record_push_delivery(bigint,uuid,bigint,text,text,boolean)',
+    'public.nx_check_push_rate_limit(text,text,integer,integer)'
+  ] loop
+    if not exists (
+      select 1
+      from pg_catalog.pg_proc p
+      join pg_catalog.pg_roles owner_role on owner_role.oid = p.proowner
+      where p.oid = to_regprocedure(signature)
+        and p.prosecdef
+        and owner_role.rolname not in ('anon', 'authenticated')
+        and (owner_role.rolsuper or owner_role.rolbypassrls)
+        and exists (
+          select 1
+          from unnest(coalesce(p.proconfig, array[]::text[])) setting
+          where setting = 'search_path=""'
+        )
+    ) then
+      raise exception 'SECURITY DEFINER function has unsafe owner or search_path: %', signature;
+    end if;
+  end loop;
+
   foreach private_table in array array[
     'push_subscriptions',
     'feedback_push_links',
