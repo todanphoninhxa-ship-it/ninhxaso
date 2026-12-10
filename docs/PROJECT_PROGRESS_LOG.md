@@ -619,3 +619,17 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Kết luận: biểu tượng ngôi nhà nền xanh đậm, nét trắng đã hiển thị đúng trên ứng dụng iPhone; hạng mục **ĐÃ HOÀN THÀNH – ĐƯỢC NGƯỜI DÙNG XÁC NHẬN**.
 - Giữ nguyên thiết kế hiện tại; không cần chỉnh sửa hoặc triển khai thêm cho hạng mục này.
 - Phạm vi: chỉ xác nhận hiển thị giao diện trên Staging. Không merge `main`, không deploy Production; Production không thay đổi.
+
+
+## NX-STAGE-021 — Sửa quyền quản trị Staging cho phản ánh và các khu vực điều hành (10/12/2026)
+
+- Điều tra trên đúng Supabase Staging project `myxzhantovuukuxqldah`: ứng dụng Staging dùng `ADMIN_UID` là UID tài khoản Staging `2f555bd7-d87e-4f02-9ac4-553745e5ba3b`, nhưng 10 chính sách RLS quản trị tại Staging vẫn tham chiếu UID Production `96770e00-51d0-494e-91f9-12d2f2dd58fa`.
+- Nguyên nhân này làm tài khoản quản trị Staging không thỏa điều kiện RLS khi đọc phản ánh; đồng thời ảnh hưởng các thao tác quản trị trên thông báo, nhật ký, thông tin chung và công việc.
+- Đã áp dụng migration Staging có tên `staging_20261210_correct_admin_uid_policies` trên đúng project Staging; thay UID trong 10 chính sách hiện hữu sang UID Staging. Giữ nguyên tên policy, lệnh SELECT/INSERT/UPDATE/DELETE/ALL, phạm vi công khai thông báo đã xuất bản và các quyền công khai thông tin chung. Không tạo policy SELECT công khai cho bảng `feedbacks`.
+- Kiểm tra lại `pg_policies`: cả 10 chính sách quản trị đã tham chiếu UID Staging; chính sách đọc thông báo vẫn chỉ cho phép thông báo đã xuất bản hoặc tài khoản quản trị; chính sách đọc phản ánh vẫn chỉ giới hạn tài khoản quản trị.
+- Kiểm thử RLS trong transaction chỉ đọc bằng role `authenticated` và claim UID Staging: truy vấn `feedbacks` trả đúng 1 bản ghi. Kiểm thử role `anon`: trả 0 bản ghi. Cả hai transaction đều rollback; không sửa/xóa dữ liệu phản ánh.
+- Đối soát dữ liệu: bảng `feedbacks` vẫn có 1 phản ánh, trạng thái `Chờ xử lý`, thời điểm tạo `2026-12-10 13:17:48.611515+00`. Bản ghi không bị mất.
+- Đã lưu SQL vận hành riêng tại `supabase/staging/20261210_correct_admin_uid_policies.sql` trên nhánh `staging/fix-admin-rls-feedback-2026-12-10`; file được ghi rõ **STAGING ONLY — DO NOT APPLY TO PRODUCTION**. Không đưa SQL có UID Staging vào thư mục migration tự động dùng chung.
+- Trạng thái: **ĐÃ SỬA VÀ KIỂM TRA RLS TRÊN STAGING; CHỜ NGƯỜI DÙNG KIỂM TRA DANH SÁCH TRÊN GIAO DIỆN iPHONE.**
+- Push chưa được xử lý: `push_outbox` còn sự kiện `feedback_created` chưa xử lý; `push_subscriptions` chưa có thiết bị quản trị đăng ký. Chưa gửi Push, chưa gọi dispatcher bằng secret hợp lệ, chưa bật Push công khai và chưa tạo cron/scheduler.
+- Không thay đổi Supabase Production, không merge `main`, không deploy Production, không thay đổi dữ liệu phản ánh.
