@@ -1049,7 +1049,7 @@ begin
     'public.nx_enqueue_feedback_created()',
     'public.nx_enqueue_feedback_replied()',
     'public.nx_enqueue_announcement_published()',
-    'public.nx_create_feedback_with_push_link(text,text,text,text)',
+    'public.nx_create_feedback_with_push_link(text,text,text,text,uuid)',
     'public.nx_claim_push_outbox(integer,bigint[])',
     'public.nx_yield_push_outbox(bigint,uuid)',
     'public.nx_complete_push_outbox(bigint,uuid,boolean,text,integer)',

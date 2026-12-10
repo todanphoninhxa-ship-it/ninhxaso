@@ -106,7 +106,7 @@ for (const fn of ["nx_create_feedback_with_push_link", "nx_claim_push_outbox", "
   requireText(functionBody, /security definer[\s\S]*?set search_path = ''/i, `${fn}: hardened definer search path`);
   requireText(functionBody, /auth\.role\(\)[\s\S]{0,100}service_role required/i, `${fn}: service role guard`);
 }
-for (const [name, sql] of [["feedback RPC", feedbackRpc], ["worker RPC", worker], ["rate RPC", rate], ["recovery RPC", recovery], ["delivery ledger RPC", deliveryLedger], ["Retry-After RPC", retryAfter], ["fair chunk RPC", fairChunking]]) {
+for (const [name, sql] of [["feedback idempotency RPC", feedbackIdempotency], ["feedback RPC", feedbackRpc], ["worker RPC", worker], ["rate RPC", rate], ["recovery RPC", recovery], ["delivery ledger RPC", deliveryLedger], ["Retry-After RPC", retryAfter], ["fair chunk RPC", fairChunking]]) {
   requireText(sql, /revoke all on function[\s\S]*?from public, anon, authenticated/i, `${name}: revoke function execution`);
   requireText(sql, /grant execute on function[\s\S]*?to service_role/i, `${name}: grant service role execution`);
 }
@@ -168,6 +168,14 @@ requireText(adminRegister, /headers[.]get[(]"origin"[)] !== allowedOrigin/i, "ad
 requireText(adminUnregister, /headers[.]get[(]"origin"[)] !== allowedOrigin/i, "admin unsubscribe enforces the exact app origin");
 requireText(citizenUnregister, /device_token_hash", hash/i, "citizen unsubscribe is bound to the hashed device token");
 requireText(feedbackCreate, /nx_create_feedback_with_push_link/i, "feedback creation uses the atomic database RPC");
+requireText(feedbackIdempotency, /add column if not exists idempotency_key uuid/i, "feedback rows store an idempotency key");
+requireText(feedbackIdempotency, /create unique index if not exists feedbacks_idempotency_key_uidx/i, "feedback request IDs are uniquely indexed");
+requireText(feedbackIdempotency, /on conflict \\(idempotency_key\\)[\\s\\S]*?do nothing/i, "duplicate feedback requests do not create a second row");
+requireText(feedbackIdempotency, /different feedback payload/i, "reusing a request ID for different content is rejected");
+requireText(feedbackCreate, /p_request_id:\\s*requestId/i, "feedback endpoint passes the idempotency key to PostgreSQL");
+requireText(feedbackCreate, /requestId\\)/i, "feedback endpoint validates the idempotency key");
+requireText(appHtml, /nx_feedback_pending_request/i, "client reuses the pending idempotency key after uncertain network outcomes");
+requireText(appHtml, /nxFeedbackSubmitting/i, "client prevents simultaneous duplicate button submissions");
 requireText(feedbackCreate, /crypto\.subtle\.digest\("SHA-256"/i, "feedback endpoint hashes the device token before lookup");
 forbidText(citizenRegister + citizenUnregister + feedbackCreate, /console\.(log|info|warn|error)\([^\n]*(token|endpoint|private)/i, "device tokens and push secrets are never logged");
 
@@ -219,7 +227,7 @@ requireText(resolution, /feedback_resolved/i, "resolved feedback event");
 requireText(resolution, /new\.status = 'Đã xử lý'/i, "resolved transition");
 requireText(resolution, /push_outbox_target_chk/i, "event target constraint updated");
 requireText(edgeOnly, /drop policy if exists "Dan gui phan anh"/i, "disable direct anonymous feedback insert only in final migration");
-forbidText(base + feedbackRpc + announcement + worker + rate + resolution + recovery + deliveryLedger, /grant\s+all\s+on\s+public\.[a-z_]+\s+to\s+(anon|authenticated)/i, "client role access to private push tables");
+forbidText(base + feedbackRpc + feedbackIdempotency + announcement + worker + rate + resolution + recovery + deliveryLedger, /grant\s+all\s+on\s+public\.[a-z_]+\s+to\s+(anon|authenticated)/i, "client role access to private push tables");
 
 
 requireText(diagnostics, /pg_catalog\.pg_policies/i, "read-only preflight lists every RLS policy");
