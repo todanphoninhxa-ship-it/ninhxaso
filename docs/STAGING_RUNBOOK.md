@@ -61,7 +61,8 @@ Thực hiện từng bước, kiểm tra kết quả sau mỗi bước:
 9. Chỉ sau khi gửi phản ánh end-to-end thành công, mới chạy `20261217000000_feedback_edge_only.sql` để gỡ INSERT công khai trực tiếp.
 10. `20261218000000_outbox_lease_recovery.sql`
 11. `20261219000000_outbox_delivery_ledger.sql`
-12. `20261220000000_push_retry_after.sql` — cập nhật completion RPC để nhận thời gian chờ do provider yêu cầu.\n13. Deploy `push-dispatch` sau khi migration 10–12 hoàn tất; chỉ gọi bằng secret staging qua scheduler/webhook thử nghiệm.
+12. `20261220000000_push_retry_after.sql` — cập nhật completion RPC để nhận thời gian chờ do provider yêu cầu.
+13. Deploy `push-dispatch` sau khi migration 10–12 hoàn tất; chỉ gọi bằng secret staging qua scheduler/webhook thử nghiệm.
 
 Không chạy đồng thời các migration. Xác minh schema_migrations sau mỗi lần chạy. Nếu có lỗi, dừng, lưu lỗi và đối chiếu trạng thái database trước khi thử lại.
 
@@ -97,7 +98,9 @@ Sau khi deploy dispatcher trên staging:
 4. Mô phỏng worker chết ở lần thử thứ 12; sau khi lease hết hạn, event phải chuyển dead-letter.
 5. Event dead-letter không tự chạy lại; chỉ requeue sau khi điều tra và ghi lý do hợp lệ 10–500 ký tự.
 6. Mô phỏng một phần thiết bị nhận thành công, một phần lỗi: lần chạy sau chỉ xử lý recipient còn pending.
-7. Mô phỏng endpoint push trả 404/410: subscription phải bị vô hiệu hóa và delivery thành expired; nếu thao tác vô hiệu hóa thất bại, event phải còn retryable.\n8. Mô phỏng HTTP 429 với `Retry-After: 120`: event phải được lên lịch không sớm hơn 120 giây (và không ngắn hơn exponential backoff); subscription vẫn active. Test thêm `Retry-After` dạng HTTP-date.\n9. Mô phỏng HTTP 500/503 và timeout provider: event phải retry theo exponential backoff; subscription vẫn active; mỗi request provider phải bị giới hạn thời gian chờ 10 giây.
+7. Mô phỏng endpoint push trả 404/410: subscription phải bị vô hiệu hóa và delivery thành expired; nếu thao tác vô hiệu hóa thất bại, event phải còn retryable.
+8. Mô phỏng HTTP 429 với `Retry-After: 120`: event phải được lên lịch không sớm hơn 120 giây (và không ngắn hơn exponential backoff); subscription vẫn active. Test thêm `Retry-After` dạng HTTP-date.
+9. Mô phỏng HTTP 500/503 và timeout provider: event phải retry theo exponential backoff; subscription vẫn active; mỗi request provider phải bị giới hạn thời gian chờ 10 giây.
 8. Chạy báo cáo chỉ đọc `supabase/diagnostics/20261219_outbox_runtime_audit.sql`. Hai kiểm tra consistency phải trả về 0 hàng.
 9. Xác nhận không có nội dung phản ánh, tên người gửi, số điện thoại hoặc secrets trong payload/log.
 10. Chạy kiểm thử đồng thời 20 phiên gửi phản ánh độc lập; mỗi phản ánh phải có đúng một event `feedback_created` trong outbox. Đồng thời xác nhận worker thứ hai không lấy được event đang bị khóa hoặc còn lease hợp lệ. Chạy thêm 20 yêu cầu đồng thời trên cùng một khóa rate-limit thử nghiệm; với giới hạn 5, phải có đúng 5 yêu cầu được cho phép.
