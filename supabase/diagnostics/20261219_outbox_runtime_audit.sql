@@ -1,5 +1,5 @@
 -- NINH XA SO V1 - READ-ONLY outbox and delivery-ledger runtime audit
--- Run only after migrations 20261218000000 and 20261219000000 have been applied.
+-- Run only after migrations 20261218000000 through 20261221000000 have been applied.
 -- All statements are SELECT-only; no rows, leases or retry counters are changed.
 
 -- 1) Aggregate event state.
@@ -8,11 +8,13 @@ select
   count(*) filter (where processed_at is not null) as processed_events,
   count(*) filter (where processed_at is null and dead_lettered_at is null) as open_events,
   count(*) filter (where dead_lettered_at is not null) as dead_lettered_events,
-  count(*) filter (where locked_at is not null and locked_at < now() - interval '15 minutes') as expired_leases
+  count(*) filter (where locked_at is not null and locked_at < now() - interval '15 minutes') as expired_leases,
+  coalesce(sum(attempts), 0) as cumulative_delivery_failures,
+  coalesce(sum(lease_expirations), 0) as cumulative_expired_worker_leases
 from public.push_outbox;
 
 -- 2) Dead-letter events requiring operator review.
-select id, event_type, attempts, created_at, dead_lettered_at, last_error
+select id, event_type, attempts, lease_expirations, last_yielded_at, created_at, dead_lettered_at, last_error
 from public.push_outbox
 where dead_lettered_at is not null
 order by dead_lettered_at desc, id desc
@@ -56,13 +58,13 @@ where status = 'pending'
 order by updated_at;
 
 -- 7) Recent manual dead-letter recovery actions, including the original error.
-select id, event_id, prior_attempts, prior_error, reason, created_at
+select id, event_id, prior_attempts, prior_lease_expirations, prior_error, reason, created_at
 from public.push_outbox_recovery_log
 order by created_at desc
 limit 100;
 
 -- 8) Leases currently held or expired.
-select id, event_type, attempts, locked_at, lease_token is not null as has_lease_token
+select id, event_type, attempts, lease_expirations, last_yielded_at, locked_at, lease_token is not null as has_lease_token
 from public.push_outbox
 where processed_at is null
   and dead_lettered_at is null
@@ -126,6 +128,20 @@ where attempts > 0
 group by left(coalesce(last_error, 'no recorded error'), 100)
 order by affected_deliveries desc, last_seen_at desc
 limit 20;
+
+-- 14) Fair-scheduling state. Yielded events should continue to make progress
+-- while new and older waiting events share the queue; investigate high lease
+-- expiration counts separately from provider/delivery failures.
+select
+  event_type,
+  count(*) filter (where processed_at is null and dead_lettered_at is null) as open_events,
+  count(*) filter (where processed_at is null and dead_lettered_at is null and last_yielded_at is not null) as yielded_events,
+  max(lease_expirations) as max_lease_expirations,
+  max(attempts) as max_delivery_failures,
+  min(coalesce(last_yielded_at, created_at)) filter (where processed_at is null and dead_lettered_at is null) as oldest_scheduling_ticket
+from public.push_outbox
+group by event_type
+order by open_events desc, event_type;
 
 -- 13) Observed end-to-end ledger completion distribution for completed events.
 -- This is historical DB-side duration, not a provider-confirmed delivery SLA.
