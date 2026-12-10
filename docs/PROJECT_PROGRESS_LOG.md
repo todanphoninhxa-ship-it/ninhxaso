@@ -1,6 +1,6 @@
 # SỔ THEO DÕI CÔNG VIỆC — NINH XÁ SỐ V1
 
-Cập nhật: 10/12/2026  
+Cập nhật: 10/12/2026 (bổ sung trạng thái triển khai Staging cuối ngày)
 Nhánh: `feature/audit-push-notifications-2026-12-10`  
 Commit đã kiểm tra gần nhất: `3e848d1159c7192c25c15a422f0dbc89255be505` (GitHub Actions run 411 success).  
 Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằng chứng kiểm tra tương ứng. Kiểm thử CI không được diễn giải thành nghiệm thu staging hoặc production.
@@ -333,16 +333,221 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Đã chạy lại contract test read-only trên staging: không có assertion lỗi. Xác minh từng FK: cả 4 đều có index dẫn đầu hợp lệ. Supabase Advisor không còn cảnh báo performance mức warning; security warning cũng không có. Còn 13 thông tin index chưa được sử dụng; chưa xóa vì staging chưa có tải thực tế.
 - Kiểm tra hành vi RLS bằng hai dòng thông báo thử trong transaction và rollback: anon thấy 1 thông báo đã công khai; authenticated không phải admin thấy 1; UID admin thấy cả 2 gồm bản nháp. Đã xác nhận các dòng thử không được lưu lại.
 - Rà soát 6 Edge Functions: các kiểm tra bảo mật, type-check CI đều đạt. Bảng ánh xạ biến môi trường và trình tự cấu hình được lưu tại `supabase/staging/EDGE_FUNCTION_STAGING_CHECKLIST.md`.
-- Phát hiện điểm chặn trước kiểm thử thiết bị: `index.html` hiện vẫn trỏ tới Supabase production, `PUSH_CLIENT_ENABLED=false`, `PUSH_VAPID_PUBLIC_KEY` còn trống. Không sửa các giá trị production. Cần tạo frontend staging riêng và xác định origin staging trước khi cấu hình `NX_ALLOWED_ORIGIN`.
+- Phát hiện điểm chặn trước kiểm thử thiết bị: `index.html` ở nhánh tính năng/production vẫn trỏ tới Supabase production, `PUSH_CLIENT_ENABLED=false`, `PUSH_VAPID_PUBLIC_KEY` còn trống. Không sửa các giá trị production. Đã tạo nhánh frontend staging riêng `staging/vercel-preview-2026-12-10`, trong đó `index.html` chỉ trỏ tới Supabase staging và Push vẫn tắt.
 - Sáu Edge Functions vẫn chưa deploy; secrets/VAPID và scheduler chưa cấu hình; chưa đăng ký thiết bị hoặc gửi Push thật. Production không thay đổi.
 - Trạng thái NX-STAGE-005: **đã lưu mã nguồn, CI run 463 thành công, migration đã áp dụng và xác minh trên staging; phần RLS/index hoàn tất. Đang chuyển sang chuẩn bị secrets và frontend staging, chưa kích hoạt Push.**
 
 
-## 24. CẤU HÌNH VAPID PUBLIC KEY TRÊN FRONTEND STAGING — NX-STAGE-012 (10/12/2026)
+## 24. TẠO FRONTEND STAGING RIÊNG TRÊN VERCEL — NX-STAGE-006 (10/12/2026)
+
+- Đã tạo nhánh GitHub riêng `staging/vercel-preview-2026-12-10`, tách từ nhánh thử nghiệm `feature/audit-push-notifications-2026-12-10`. Commit frontend staging: `e5ceeac8985c46b90a265cd6d579344adfd21afe`.
+- Chỉ trên nhánh staging: thay URL Supabase thành `https://myxzhantovuukuxqldah.supabase.co` và publishable key thành key public của đúng staging project. Kiểm tra tệp không còn URL/key production; không thay đổi `main` hoặc nhánh production.
+- Tạo Vercel project riêng `ninhxaso-staging`, ID `prj_YXIbjFO5LjwnTdst0YMU5Diz0LX4`, trong team `tung-lam3`. Deployment ID `dpl_vwwQcNP1PmTYx2ePTDjkcXzbzxSf`, trạng thái `READY`.
+- Alias ổn định: `https://ninhxaso-staging.vercel.app/`. Vercel SSO protection đang bật cho mọi deployment URL không gắn custom domain (`all_except_custom_domains)); không tạo link bypass công khai.
+- Đã tải và xác minh HTTP 200 cho trang chủ, `manifest.json`, `sw.js`, `notification-icon.svg`, `notification-badge.svg`. HTML được kiểm tra dùng staging URL; `PUSH_CLIENT_ENABLED=false`, VAPID public key để trống.
+- Deployment được tạo từ năm tệp frontend đã kiểm tra và tải inline lên Vercel; project chưa được liên kết Git tự động. Lần tạo deployment qua Git source bị Vercel API trả 429 do GitHub API rate limit, vì vậy không lặp yêu cầu gây thêm tải. Có thể kết nối tự động sau khi rate limit được giải quyết.
+- Lưu ý phân biệt: Vercel ghi `target=production` cho deployment bên trong project độc lập có tên `ninhxaso-staging`; đây không phải project/site production NINH XÁ SỐ, không có custom domain production và đang được SSO bảo vệ. Supabase production ref `pvjailftlbtmwbtkxovg` không bị truy cập hoặc thay đổi.
+- Chưa cấu hình Supabase secrets, chưa deploy 6 Edge Functions, chưa bật Push, chưa tạo scheduler/cron. `NX_ALLOWED_ORIGIN` dự kiến là origin ổn định `https://ninhxaso-staging.vercel.app` sau khi cấu hình secret ở Supabase staging.
+- Trạng thái NX-STAGE-006: **frontend staging độc lập đã deploy và xác minh HTTP; chưa kiểm thử nghiệp vụ với Edge Functions vì secrets và functions chưa được cấu hình.**
+
+
+## 25. KIỂM TRA CI VÀ CHUẨN HÓA HƯỚNG DẪN SECRETS — NX-STAGE-007 (10/12/2026)
+
+- Kiểm tra lại GitHub Actions run 465 (ID `48494598528`): trạng thái **completed / success**; toàn bộ job `validate` thành công.
+- Kiểm tra trực tiếp Supabase project `ninhxaso-staging` ref `myxzhantovuukuxqldah`: `ACTIVE_HEALTHY`; Edge Functions list trả về rỗng (0 functions). Chưa có function nào được deploy.
+- Tra cứu tài liệu Supabase hiện hành: Edge Functions hosted có sẵn các biến chuẩn `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (cùng các biến runtime khác). Vì vậy không hướng dẫn người dùng copy/paste lại service-role/anon key nếu runtime đã cung cấp; tránh thao tác không cần thiết với credential nhạy cảm.
+- Xác định 6 custom secrets cần cấu hình ở Dashboard staging: `NX_ALLOWED_ORIGIN`, `NX_RATE_LIMIT_SALT`, `NX_PUSH_DISPATCH_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Origin cố định: `https://ninhxaso-staging.vercel.app`. Salt và dispatch secret tối thiểu 32 ký tự; VAPID public/private phải cùng cặp; VAPID subject phải là mailto của địa chỉ liên hệ thật được anh xác nhận.
+- Đường dẫn Dashboard: `https://supabase.com/dashboard/project/myxzhantovuukuxqldah/functions/secrets`. Connector Supabase hiện không cung cấp thao tác ghi secrets; em không giả vờ đã cấu hình và không yêu cầu anh gửi secrets qua chat.
+- Không deploy Edge Functions trước khi secrets có đủ, để tránh mở endpoint chưa sẵn sàng. Không tạo cron, không gọi dispatcher, không gửi Push thật. Production không thay đổi.
+- Trạng thái NX-STAGE-007: **CI 465 đạt; staging được xác nhận khỏe; đã xác định chính xác thao tác secrets còn chờ; đang chặn có chủ đích bước deploy functions cho đến khi secrets được lưu an toàn.**
+
+
+## 26. XÁC NHẬN ĐỊA CHỈ LIÊN HỆ VAPID — NX-STAGE-008 (10/12/2026)
+
+- Anh xác nhận email liên hệ chính thức dùng cho Web Push VAPID Subject: `todanphoninhxa@gmail.com`.
+- Giá trị cấu hình đã chốt: `VAPID_SUBJECT=mailto:todanphoninhxa@gmail.com`.
+- Cập nhật checklist Edge Functions và hồ sơ frontend staging. Email này là thông tin liên hệ VAPID, không phải credential.
+- Còn chờ cấu hình các custom secrets trong Supabase Dashboard staging; đặc biệt cần tạo cặp VAPID public/private đúng chuẩn và đặt private key chỉ trong Supabase Secrets. Không gửi private key/dispatch secret/rate-limit salt qua chat.
+- Chưa deploy Edge Functions, chưa bật Push, chưa tạo scheduler; production không thay đổi.
+- Trạng thái NX-STAGE-008: **địa chỉ liên hệ VAPID đã được xác nhận; bước secrets vẫn đang chờ cấu hình an toàn.**
+
+
+## 27. KIỂM TRA LẠI CỔNG SECRETS VÀ CI — NX-STAGE-009 (10/12/2026)
+
+- Kiểm tra trực tiếp Supabase project staging `myxzhantovuukuxqldah`: trạng thái `ACTIVE_HEALTHY`; truy vấn danh sách Edge Functions trả về `functions=[]` (0 hàm đang triển khai).
+- Kiểm tra GitHub Actions mới nhất trên feature branch: run 467, ID `48495626381`, commit `c18cf0ba0ba3f338496db9f921f2ec599a31af73`, trạng thái `completed / success`.
+- Kết luận: CI và sức khỏe project đạt trong phạm vi đã kiểm tra; không được suy diễn thành Edge Functions đã triển khai hoặc Push đã kiểm thử.
+- Cổng chặn còn lại: chưa có xác nhận rằng 6 custom secrets đã được lưu trong Supabase Dashboard. Connector hiện không hỗ trợ ghi/đọc giá trị secrets; không thể xác minh sự tồn tại của chúng qua công cụ đang có. Không yêu cầu hoặc ghi giá trị bí mật vào chat.
+- Vì chưa xác nhận secrets, không triển khai 6 Edge Functions, không gọi endpoint dispatch, không tạo scheduler, không bật Push. Production vẫn không bị thay đổi.
+- Bước tiếp theo: anh lưu đủ 6 custom secrets trực tiếp tại Dashboard staging theo checklist; chỉ cần xác nhận đã lưu, không gửi giá trị. Sau đó mới deploy và kiểm thử từng luồng trên staging.
+- Trạng thái NX-STAGE-009: **CI mới nhất đạt; staging khỏe; Edge Functions vẫn 0; đang chờ hoàn tất cấu hình secrets để mở cổng triển khai.**
+
+## NX-STAGE-010 — Deploy 6 Edge Functions lên Supabase staging
+- Ngày thực hiện: 10/12/2026.
+- Người quản lý xác nhận đã thay mới và lưu hai custom secrets `NX_RATE_LIMIT_SALT` và `NX_PUSH_DISPATCH_SECRET` trong Supabase staging; không thu thập hoặc ghi lại giá trị bí mật.
+- Đã đọc lại checklist `supabase/staging/EDGE_FUNCTION_STAGING_CHECKLIST.md` và lấy mã nguồn trực tiếp từ nhánh `feature/audit-push-notifications-2026-12-10`.
+- Đã deploy thành công 6 Edge Functions vào project staging `myxzhantovuukuxqldah`: `feedback-create`, `push-dispatch`, `push-register-admin`, `push-register-citizen`, `push-unregister-admin`, `push-unregister-citizen`.
+- `push-dispatch` được deploy kèm đủ `retry-after.ts` và `send-and-record.ts`.
+- Cả 6 function được cấu hình `verify_jwt=false` theo checklist và thiết kế handler hiện tại; handler tự kiểm tra origin, JWT quản trị hoặc dispatch secret theo từng endpoint.
+- Đã gọi công cụ liệt kê Edge Functions sau triển khai: xác nhận đúng 6 function và cả 6 ở trạng thái `ACTIVE`.
+- Chưa thực hiện kiểm thử HTTP chức năng/đăng ký thiết bị trong bước này; chưa gọi dispatcher, chưa tạo cron/scheduler, chưa gửi Push thực tế.
+- Frontend staging vẫn giữ `PUSH_CLIENT_ENABLED=false`; chưa bật đăng ký Push trên giao diện.
+- Production project `pvjailftlbtmwbtkxovg` không bị thay đổi.
+- Trạng thái: **Đã triển khai staging; còn kiểm thử an toàn trước khi thử Push trên thiết bị thử nghiệm.**
+
+## NX-STAGE-011 — Kiểm tra hậu triển khai và điểm chặn cấu hình frontend Push
+- Ngày thực hiện: 10/12/2026.
+- Xác minh project `ninhxaso-staging` ref `myxzhantovuukuxqldah` ở trạng thái `ACTIVE_HEALTHY`; danh sách Supabase xác nhận đủ 6 Edge Functions trạng thái `ACTIVE`.
+- Kiểm tra read-only số bản ghi: `push_subscriptions=0`, `push_outbox=0`, `feedbacks=0`; không phát sinh dữ liệu thử hoặc thông báo.
+- Truy vấn Edge logs: chưa có request nào tới đường dẫn `/functions/v1/*`; do đó chưa thể kết luận endpoint runtime đã được kiểm thử. Các request REST công khai từ frontend staging trước đó trả HTTP 200.
+- Đã thử truy cập endpoint bằng công cụ đọc web nhưng host Supabase Edge Function không được công cụ đó hỗ trợ; không xem đây là kiểm thử endpoint thành công.
+- Rà soát frontend staging branch `staging/vercel-preview-2026-12-10`: Supabase URL/key đang trỏ staging đúng; `PUSH_CLIENT_ENABLED=false`, `PUSH_VAPID_PUBLIC_KEY=''`.
+- Cần lấy đúng giá trị **VAPID public key** từ cặp đã tạo để điền vào frontend staging và bật riêng cờ Push của bản staging. Giá trị public key không được suy ra từ secret đã lưu; private key tuyệt đối không yêu cầu/không đưa vào Git hoặc chat.
+- Trạng thái: **Staging backend đã deploy; kiểm tra runtime endpoint và bật đăng ký Push staging đang chờ VAPID public key. Chưa gửi Push, chưa tạo scheduler/cron, production không thay đổi.**
+
+
+## NX-STAGE-012 — Cấu hình VAPID public key trên frontend Staging (10/12/2026)
 
 - Người dùng đã tạo một cặp VAPID mới sau khi không tìm lại được public key cũ; xác nhận đã thay cả `VAPID_PUBLIC_KEY` và `VAPID_PRIVATE_KEY` tương ứng trong Supabase Secrets của dự án staging. Private key không được đưa vào Git hoặc cuộc trò chuyện.
-- Nhận public key từ người dùng và cập nhật riêng `index.html` trên nhánh `staging/vercel-preview-2026-12-10`: `PUSH_CLIENT_ENABLED=true`, `PUSH_VAPID_PUBLIC_KEY` được điền bằng public key tương ứng.
-- Thay đổi chỉ ở frontend staging, commit `c19d1819b89e73f9dccf8e1a69e1d390ae47f6d8`. Chưa thay đổi production.
-- Đây mới là cấu hình phía trình duyệt; chưa xác minh HTTP runtime của các Edge Functions, chưa đăng ký thiết bị/subscription, chưa gửi thông báo thật, chưa chạy dispatcher hoặc scheduler/cron.
-- Trước khi thử đăng ký thiết bị, cần kiểm tra deployment staging và kiểm tra endpoint an toàn. Không dùng khóa riêng tư ở frontend/GitHub.
+- Đã cập nhật riêng `index.html` trên nhánh `staging/vercel-preview-2026-12-10`: `PUSH_CLIENT_ENABLED=true`, `PUSH_VAPID_PUBLIC_KEY` được điền bằng public key mới tương ứng.
+- Commit cấu hình frontend trên staging branch: `c19d1819b89e73f9dccf8e1a69e1d390ae47f6d8`. Sau đó cập nhật sổ trên staging branch tại commit `c7f55fb622427d8bc22f811d71a0bf4a214be73f`.
+- Đây mới là cấu hình phía trình duyệt trong mã nguồn; chưa được triển khai lên deployment mới, chưa xác minh HTTP runtime của Edge Functions, chưa đăng ký thiết bị/subscription, chưa gửi thông báo thật, chưa chạy dispatcher hoặc scheduler/cron.
 - Production không bị thay đổi.
+
+## NX-STAGE-013 — Kiểm tra và thử triển khai frontend Staging, bị giới hạn API (10/12/2026)
+
+- Xác nhận Vercel project riêng `ninhxaso-staging`, project ID `prj_YXIbjFO5LjwnTdst0YMU5Diz0LX4`, team ID `team_qxsWUyNBigFOJteI2YdVpHtq`; alias Staging hiện có: `https://ninhxaso-staging.vercel.app/`.
+- Vercel project chưa liên kết Git tự động. Đã yêu cầu tạo deployment Preview từ GitHub branch `staging/vercel-preview-2026-12-10`, commit `c7f55fb622427d8bc22f811d71a0bf4a214be73f`.
+- Nhiều lần gọi tạo deployment đều bị Vercel API từ chối với HTTP `429 rate_limited`, thông báo `GitHub API rate limit exceeded`. Đây là giới hạn API ở bước lấy nguồn GitHub; chưa có bằng chứng build đã bắt đầu hoặc có lỗi build của ứng dụng.
+- Đã kiểm tra deployment theo đúng project và branch sau các lần thử; Vercel trả về `No deployment found yet`. Vì vậy chưa có deployment mới chứa cấu hình VAPID frontend; deployment cũ vẫn là bản trước đó.
+- Kết luận hiện tại: frontend staging đã được commit trên GitHub nhưng **chưa deploy**. Cần đợi giới hạn API được gỡ rồi thử lại, sau đó kiểm tra trạng thái BUILDING/READY và log. Không khẳng định thời gian hết rate limit; mốc 10–30 phút chỉ là thời điểm thử lại, không phải cam kết.
+- Trong lúc chờ, không cần người dùng thao tác trên máy tính; không tạo lại VAPID pair hoặc thay secrets lần nữa.
+- Supabase staging vẫn ở trạng thái khỏe; sáu Edge Functions `feedback-create`, `push-dispatch`, `push-register-admin`, `push-register-citizen`, `push-unregister-admin`, `push-unregister-citizen` đã được xác nhận `ACTIVE`. Các custom secrets staging đã được người dùng xác nhận lưu trực tiếp trong Dashboard; không ghi giá trị bí mật vào sổ.
+- Các số liệu read-only gần nhất: `push_subscriptions=0`, `push_outbox=0`, `feedbacks=0`. Chưa có request endpoint `/functions/v1/*` trong Edge logs tại lần kiểm tra trước; runtime endpoint vẫn chưa được nghiệm thu.
+- Chưa đăng ký thiết bị, chưa gửi Push thật, chưa gọi dispatcher, chưa tạo scheduler/cron. Không được coi việc bật cờ trong source là đã bật Push trên deployment thực tế.
+- Production project `pvjailftlbtmwbtkxovg`, nhánh `main` và domain production không bị thay đổi; không merge, không deploy production.
+- Trạng thái: **Supabase staging database + 6 Edge Functions đã triển khai; frontend staging có commit cấu hình VAPID nhưng deployment mới bị chặn bởi HTTP 429; kiểm thử endpoint, thiết bị và Push thật còn chờ.**
+
+### Việc tiếp theo
+
+1. Kiểm tra lại deployment của đúng branch/project; khi API cho phép, tạo Preview deployment từ commit mới nhất.
+2. Khi deployment READY, kiểm tra URL, HTML, manifest, Service Worker và xác nhận frontend đang trỏ Supabase staging với VAPID public key đúng.
+3. Kiểm thử OPTIONS/preflight và các phản hồi từ chối an toàn của Edge Functions; chưa tạo subscription và chưa gửi Push.
+4. Chỉ sau khi người dùng đồng ý rõ ràng mới đăng ký thiết bị thử nghiệm; chưa tạo scheduler/cron hoặc kích hoạt gửi Push thực tế.
+5. Giữ nguyên ranh giới staging/production; mọi thao tác production cần phê duyệt riêng.
+
+## NX-STAGE-014 — Triển khai frontend Staging và xác minh HTTP (10/12/2026)
+
+- Lần tạo deployment bằng Git source từ commit `c7f55fb622427d8bc22f811d71a0bf4a214be73f` không còn bị HTTP 429; Vercel chấp nhận tạo deployment nhưng kết thúc `ERROR` với `git_info_fail`. Kiểm tra project cho thấy Vercel project chưa có liên kết Git repository (repo=null); đây là lỗi lấy metadata/nguồn Git, không phải lỗi biên dịch ứng dụng.
+- Đã kiểm tra repo GitHub công khai và lấy đúng 5 tệp frontend tại commit staging nói trên: `index.html`, `manifest.json`, `sw.js`, `notification-icon.svg`, `notification-badge.svg`. Không đưa mã nguồn Edge Functions, migration, tài liệu hoặc secrets vào deployment frontend.
+- Đã xác minh trước khi deploy: HTML trỏ đúng Supabase staging `myxzhantovuukuxqldah`; Supabase key trong HTML khớp với publishable key đang hoạt động của project staging; `PUSH_CLIENT_ENABLED=true`; VAPID public key đã được cấu hình. Không in/ghi lại giá trị khóa vào sổ.
+- Khắc phục đường triển khai bằng cách tạo deployment từ 5 tệp frontend inline, giữ nguyên nội dung của commit staging; không sửa mã nguồn hoặc nhánh Git. Deployment ID `dpl_CMLQJuk6uih8Eu8EHNjMC7MPbVzG`, trạng thái cuối cùng `READY`, target `staging`.
+- Đã gán alias ổn định `https://ninhxaso-staging.vercel.app/` sang deployment mới; alias trước đó trỏ về deployment cũ. Việc gán alias chỉ tác động domain staging, không tác động production.
+- Xác minh HTTP qua Vercel: trang chủ trả 200 và đúng title; HTML qua alias ổn định trỏ Supabase staging, Push flag true; `manifest.json`, `sw.js`, `notification-icon.svg`, `notification-badge.svg` đều trả 200 với content-type phù hợp. Service Worker có handler push.
+- Phạm vi đạt: **frontend Staging đã deploy READY và các tài nguyên tĩnh đã xác minh HTTP 200**. Chưa kiểm thử đầy đủ tương tác trình duyệt/iPhone, chưa xác minh runtime Edge Function, chưa đăng ký thiết bị/subscription, chưa gửi Push thật, chưa gọi dispatcher và chưa tạo scheduler/cron.
+- Không thay đổi khóa Supabase trong lần triển khai này; không thay đổi Supabase production, không merge nhánh `main`, không deploy production.
+
+### Việc tiếp theo sau NX-STAGE-014
+
+1. Kiểm tra endpoint Edge Functions theo hướng an toàn (OPTIONS/preflight và các yêu cầu thiếu/không hợp lệ để xác nhận phản hồi từ chối); chưa dùng dispatch secret hợp lệ.
+2. Kiểm tra cấu hình frontend qua domain staging ổn định và hành vi đăng nhập/đọc dữ liệu staging; không ghi dữ liệu thử vào production.
+3. Chỉ đăng ký thiết bị thử nghiệm sau khi người dùng đồng ý rõ ràng; chưa gửi Push thật, chưa chạy dispatcher hoặc tạo scheduler/cron.
+
+## NX-STAGE-015 — Rà soát an toàn 6 Edge Functions sau deploy frontend (10/12/2026)
+
+- Xác nhận lại Supabase staging project `myxzhantovuukuxqldah` ở trạng thái `ACTIVE_HEALTHY`.
+- Liệt kê Edge Functions: đủ 6 hàm `feedback-create`, `push-dispatch`, `push-register-admin`, `push-register-citizen`, `push-unregister-admin`, `push-unregister-citizen`; tất cả trạng thái `ACTIVE`, version 3, `verify_jwt=false`. Việc `verify_jwt=false` là cấu hình đã có từ trước; mỗi handler phải tự kiểm tra quyền theo thiết kế.
+- Đọc mã nguồn đang deploy của cả 6 hàm. Rà soát các cổng chính: origin allowlist và method cho các endpoint có CORS; yêu cầu Bearer token + xác minh user UID quản trị ở luồng admin; device token hash ở luồng citizen unregister; VAPID public key match và kiểm tra host HTTPS cho luồng citizen register; dispatch secret kiểm tra constant-time trước mọi thao tác claim outbox; giới hạn kích thước body và rate limit ở các luồng tương ứng.
+- Truy vấn SQL chỉ đọc sau rà soát: `push_subscriptions=0`, `push_outbox=0`, `feedbacks=0`. Không có subscription, outbox hoặc phản ánh thử phát sinh.
+- Truy vấn unified Edge logs không tìm thấy log function invocation phù hợp tại thời điểm kiểm tra; chưa có bằng chứng endpoint đã nhận request.
+- Đã thử mở trực tiếp cả 6 endpoint qua công cụ web, nhưng host Supabase Edge Functions không được công cụ này hỗ trợ. Bộ công cụ connector hiện có không cung cấp thao tác HTTP invoke với method/headers/body tùy chỉnh; do đó **chưa thực hiện được OPTIONS/POST negative tests qua Supabase Gateway**. Không diễn giải việc đọc source hoặc status ACTIVE thành runtime test.
+- Không gọi `push-dispatch`, không gửi body hợp lệ tới register/unregister/feedback, không tạo subscription, không kích hoạt Push, không tạo scheduler/cron.
+- Production không bị thay đổi; không merge `main`, không deploy production.
+- Trạng thái: **Rà soát mã nguồn 6 Edge Functions đạt trong phạm vi đọc; staging project khỏe và dữ liệu thử vẫn bằng 0; runtime HTTP/CORS/auth negative tests còn CHỜ công cụ HTTP có method/headers hoặc kiểm thử từ trình duyệt/PowerShell.**
+
+## NX-STAGE-016 — Kiểm thử HTTP an toàn các Edge Functions và xác minh VAPID public key (10/12/2026)
+
+- Thực hiện kiểm thử trực tiếp qua PowerShell/curl.exe tới Supabase staging project `myxzhantovuukuxqldah`, với Origin `https://ninhxaso-staging.vercel.app`.
+- Cả 5 endpoint dành cho trình duyệt đều trả OPTIONS HTTP 200 và CORS allow-origin đúng:
+  - `feedback-create`
+  - `push-register-admin`
+  - `push-register-citizen`
+  - `push-unregister-admin`
+  - `push-unregister-citizen`
+- `push-dispatch` trả OPTIONS HTTP 405 Method not allowed. Đây là hành vi đúng theo thiết kế server-to-server, không phải endpoint trình duyệt; không bật CORS cho dispatcher.
+- `push-dispatch` POST không có dispatch secret trả HTTP 401 Unauthorized: xác nhận request thiếu secret bị chặn.
+- `push-register-admin` POST thiếu JWT trả HTTP 401 Authentication required: xác nhận endpoint admin yêu cầu xác thực.
+- `push-register-citizen` là endpoint tự đăng ký công dân và theo thiết kế không yêu cầu JWT. POST body rỗng/missing applicationServerKey trả HTTP 400; sau đó POST JSON hợp lệ có trường `applicationServerKey` đúng với public key đang cấu hình trên frontend staging trả HTTP 400 `Invalid subscription` vì cố ý không gửi subscription.
+- Kết quả `Invalid subscription` xác nhận JSON đã được phân tích và phép so sánh public VAPID key giữa frontend request và `VAPID_PUBLIC_KEY` của Edge Function đã vượt qua. Đây chỉ là xác nhận public key khớp; không chứng minh private VAPID key tương ứng hoặc provider Push hoạt động.
+- Lần thử đầu gửi JSON trực tiếp bằng PowerShell/curl gặp `Invalid JSON`; chuyển sang ghi JSON UTF-8 không BOM vào tệp tạm và gửi bằng `--data-binary` thì nhận được kết quả `Invalid subscription` như mong đợi.
+- Theo thứ tự xử lý trong mã nguồn `push-register-citizen`, request thiếu subscription bị dừng trước rate-limit và trước mọi truy vấn/ghi bảng `push_subscriptions`; do đó phép thử này không tạo đăng ký thiết bị. Các truy vấn read-only trước đó ghi nhận `push_subscriptions=0`, `push_outbox=0`, `feedbacks=0`; chưa có kiểm tra số đếm mới sau lượt này.
+- Phạm vi đạt: **đã kiểm tra runtime HTTP/CORS và một số negative-auth/secret cases trên staging; đã xác nhận public VAPID key khớp**. Chưa thử subscription hợp lệ, chưa xác minh private key bằng provider, chưa gửi Push thật, chưa chạy dispatcher với secret hợp lệ, chưa tạo scheduler/cron.
+- Production không thay đổi; không merge `main`, không deploy production.
+
+### Việc tiếp theo
+
+1. Rà soát lại số lượng bảng staging bằng truy vấn chỉ đọc sau các lượt kiểm thử; xác nhận không có bản ghi thử ngoài dự kiến.
+2. Xác nhận riêng rằng cặp VAPID public/private đã được lưu cùng một lần tạo khóa (không gửi private key qua chat); chỉ sau đó mới cân nhắc đăng ký một thiết bị thử nghiệm có sự đồng ý rõ ràng.
+3. Chưa gửi Push thật, chưa gọi dispatcher bằng secret hợp lệ và chưa tạo scheduler/cron nếu chưa có phê duyệt riêng.
+
+## NX-STAGE-017 — Đối soát số bản ghi sau kiểm thử endpoint (10/12/2026)
+
+- Xác nhận đúng Supabase project `ninhxaso-staging`, ref `myxzhantovuukuxqldah`, trạng thái `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Chạy một truy vấn SQL chỉ đọc (SELECT COUNT) trên đúng ba bảng staging:
+  - `public.push_subscriptions`: 0 bản ghi.
+  - `public.push_outbox`: 0 bản ghi.
+  - `public.feedbacks`: 0 bản ghi.
+- Kết luận: không có đăng ký thiết bị, outbox hoặc phản ánh nào được tạo trong các lượt kiểm thử HTTP vừa thực hiện; trạng thái dữ liệu đúng như mong đợi.
+- Không có câu lệnh INSERT/UPDATE/DELETE/DDL; không thay đổi schema hoặc dữ liệu.
+- Trạng thái: **Đối soát dữ liệu staging đạt — cả ba bảng đều bằng 0.**
+- Chưa đăng ký thiết bị, chưa yêu cầu quyền thông báo, chưa gửi Push thật, chưa gọi dispatcher với secret hợp lệ, chưa tạo scheduler/cron. Production không thay đổi.
+
+### Cổng tiếp theo — thiết bị thử nghiệm
+
+- Muốn kiểm tra tiếp cần có sự đồng ý riêng của anh cho việc đăng ký một thiết bị thử nghiệm trên Staging. Bước này sẽ tạo một bản ghi subscription trong `push_subscriptions` và lưu token thiết bị dạng hash; không phải chỉ là truy vấn đọc.
+- Trước khi làm, cần xác nhận cặp VAPID public/private đã được lưu cùng một lần tạo khóa. Không gửi private key vào chat.
+- Chỉ sau khi anh đồng ý rõ ràng mới hướng dẫn bật quyền thông báo và đăng ký một thiết bị; không gửi Push thật hoặc chạy dispatcher nếu chưa có phê duyệt riêng.
+
+## NX-STAGE-018 — Sửa URL chuyển hướng đặt lại mật khẩu và chờ triển khai Staging (10/12/2026)
+
+- Đã kiểm tra mã nguồn `index.html` trên nhánh `staging/vercel-preview-2026-12-10`; trong luồng `resetPasswordForEmail`, tham số `redirectTo` đã được sửa thành URL Staging chính xác: `https://ninhxaso-staging.vercel.app/`.
+- Blob SHA của `index.html` sau chỉnh sửa: `7cd312e500f6b17274b3bc27c3767d1c6e1c9c56`. Nội dung đã được đọc lại và xác nhận đúng tại dòng 954–962.
+- Đối chiếu nhánh Staging với commit đang triển khai trước đó `c7f55fb622427d8bc22f811d71a0bf4a214be73f`: nhánh Staging đang ahead 1 commit, behind 0; thay đổi khác biệt được ghi nhận chỉ là `index.html` (1 dòng thêm, 1 dòng xóa). Vì vậy mã mới đã có trên GitHub nhưng chưa có bằng chứng được đưa vào deployment.
+- Đã thử tạo deployment mới từ đúng repository `todanphoninhxa-ship-it/ninhxaso`, đúng branch `staging/vercel-preview-2026-12-10`, đúng Vercel project `ninhxaso-staging` và target `staging`; Vercel API trả HTTP `429 rate_limited`, thông báo GitHub API rate limit exceeded. Yêu cầu chưa tạo được deployment mới; chưa có build mới để đánh giá.
+- Deployment Staging cũ vẫn là deployment ID `dpl_CMLQJuk6uih8Eu8EHNjMC7MPbVzG`, trạng thái `READY`, URL `https://ninhxaso-staging-2ub4ig7kv-tung-lam3.vercel.app`; deployment này được tạo từ commit cũ `c7f55fb622427d8bc22f811d71a0bf4a214be73f`, nên không chứa redirect vừa sửa. Không dùng deployment cũ để kết luận luồng đặt lại mật khẩu đã được sửa.
+- Người dùng đã mở được ứng dụng Staging từ biểu tượng trên màn hình chính iPhone. Chưa gửi email khôi phục, chưa mở liên kết đặt lại mật khẩu, chưa thay mật khẩu và chưa nghiệm thu luồng reset end-to-end.
+- Trạng thái: **Mã nguồn redirect đã sửa và xác minh trên nhánh Staging; triển khai mới đang CHỜ do giới hạn API 429; kiểm thử đặt lại mật khẩu CHƯA THỰC HIỆN.**
+- Bước tiếp theo: đợi giới hạn API được gỡ, tạo lại deployment từ đúng nhánh/commit Staging, xác nhận deployment mới `READY` và URL alias Staging trỏ đúng bản mới. Sau đó kiểm tra cấu hình allow-list redirect của Supabase staging trước khi hướng dẫn người dùng gửi email khôi phục.
+- Trong thời gian chờ, người dùng không cần thao tác trên iPhone và không cần tạo lại VAPID key hoặc thay đổi secrets.
+- Không thay đổi Supabase production, Vercel production, nhánh `main`; không merge hoặc deploy production. Không đăng ký thêm thiết bị, không gửi Push, không gọi dispatcher bằng secret hợp lệ và không tạo scheduler/cron trong công việc này.
+
+
+
+## NX-STAGE-019 — Triển khai lại frontend Staging và xác minh alias (10/12/2026)
+
+- Sau khi Vercel tiếp tục trả HTTP 429 khi lấy GitHub source, đã chuyển sang phương án triển khai từ các tệp frontend được đọc trực tiếp từ đúng nhánh `staging/vercel-preview-2026-12-10`; không sửa nội dung tệp.
+- Đã lấy và đóng gói đúng 5 tệp: `index.html`, `manifest.json`, `sw.js`, `notification-icon.svg`, `notification-badge.svg`. Blob SHA lần lượt: `7cd312e500f6b17274b3bc27c3767d1c6e1c9c56`, `c2fef414f652d09e82a2cf606ca3e3716a2f32cf`, `9c951324aa5cadada6db3097c358c9931e9acd4f`, `6736521f37d4bb11e91889f877a62cc7e4148b03`, `a3e3e6c6b401b31f372fe4ab27d4db1d13658e92`.
+- Trước khi deploy đã kiểm tra trong `index.html`: redirect khôi phục mật khẩu là `https://ninhxaso-staging.vercel.app/`; Supabase URL trỏ đúng project staging `myxzhantovuukuxqldah`; Push client flag bật và public VAPID key có giá trị. Không ghi giá trị khóa vào sổ.
+- Vercel deployment mới `dpl_CzDH1DqpJC5TJhFcVqCEKsk5Wd2m`, URL riêng `ninhxaso-staging-7imk4hip7-tung-lam3.vercel.app`, target `staging`, trạng thái `READY`.
+- Đã chuyển alias ổn định `https://ninhxaso-staging.vercel.app/` từ deployment cũ sang deployment mới; kiểm tra lại alias xác nhận đúng deployment ID mới.
+- Kiểm tra HTTP qua alias ổn định: trang chủ 200, nội dung có redirect mới và đúng Supabase staging; `manifest.json` 200 với content-type JSON; `sw.js` 200 với content-type JavaScript và cache version `ninhxaso-v1.6`.
+- Phạm vi đạt: **frontend Staging đã deploy READY, alias ổn định đã trỏ đúng bản mới, các tài nguyên chính trả HTTP 200**. Deployment được tạo từ 5 tệp frontend đã xác minh; không phải Git-linked deployment.
+- Chưa xác minh được Supabase Auth Additional Redirect URLs trong Dashboard/Management API; cần kiểm tra URL `https://ninhxaso-staging.vercel.app/` được cho phép trước khi gửi email khôi phục. Chưa gửi email, chưa đổi mật khẩu, chưa nghiệm thu luồng reset end-to-end.
+- Supabase staging project vẫn được xác nhận `ACTIVE_HEALTHY`. Chưa tạo subscription mới, chưa gửi Push, chưa gọi dispatcher bằng secret hợp lệ, chưa tạo scheduler/cron.
+- Không thay đổi Supabase production, Vercel production hoặc nhánh `main`; không merge và không deploy production.
+
+### Việc tiếp theo
+1. Kiểm tra Supabase Dashboard > Authentication > URL Configuration của đúng project `ninhxaso-staging`; xác nhận `https://ninhxaso-staging.vercel.app/` nằm trong Additional Redirect URLs. Nếu chưa có, chỉ bổ sung sau khi được người dùng đồng ý.
+2. Sau khi allow-list đạt, hướng dẫn người dùng tự gửi email khôi phục và thử mở link trên iPhone; không yêu cầu người dùng chia sẻ link/token/mật khẩu.
+3. Ghi nhận riêng kết quả nhận email, mở link, hiển thị form đặt mật khẩu mới và đăng nhập lại; không coi HTTP 200 là nghiệm thu reset end-to-end.
+
+## NX-STAGE-020 — Sửa luồng giữ phiên xác thực khi đặt lại mật khẩu trên Staging (10/12/2026)
+
+- Điều tra lỗi người dùng gặp sau khi mở email khôi phục và nhập mật khẩu mới: Supabase trả `Auth session missing!`.
+- Đối chiếu mã nguồn cho thấy tài khoản kiểm thử Staging vừa tạo có UID khác `ADMIN_UID`. Trong bước khởi tạo ứng dụng, mã hiện tại gọi `signOut()` với mọi phiên không thuộc UID quản trị; điều này vô tình kết thúc chính phiên `PASSWORD_RECOVERY` trước khi `updateUser({ password })` chạy.
+- Đã sửa `index.html` trên nhánh riêng `fix/password-recovery-session-2026-12-10` (tạo từ nhánh Staging): đánh dấu riêng sự kiện `PASSWORD_RECOVERY`, giữ phiên tạm chỉ trong luồng khôi phục, không cấp quyền quản trị và không thay đổi quy tắc từ chối các phiên người dùng khác; thêm kiểm tra phiên trước khi cập nhật mật khẩu để hiển thị hướng dẫn rõ ràng nếu phiên hết hạn.
+- Blob SHA mới của `index.html`: `3f113ab85f4933e7c30cf28158e382b33dced606`; commit mã nguồn: `c9a03ee5b885c8e31a6edb6fe49f55a3d3ff8167`.
+- Kiểm tra tĩnh: nhánh có cờ `passwordRecoveryActive`, điều kiện giữ phiên giới hạn trong PASSWORD_RECOVERY, kiểm tra `getSession()` trước `updateUser()`; redirect vẫn trỏ đúng Staging; không có URL project Production trong tệp vừa sửa.
+- Trạng thái: **Đã sửa mã nguồn trên nhánh riêng; CHƯA triển khai và CHƯA kiểm thử end-to-end trên iPhone.**
+- Bước tiếp theo: triển khai đúng bản sửa lên Staging, xác minh deployment READY và alias Staging; sau đó người dùng gửi email khôi phục mới, mở liên kết mới nhất và thử đổi mật khẩu. Không dùng lại liên kết đã mở trước khi sửa.
+- Không merge `main`, không deploy Production, không thay đổi Supabase Production, không đổi UID hoặc mật khẩu tài khoản bằng công cụ, không tạo Push/cron/scheduler.
