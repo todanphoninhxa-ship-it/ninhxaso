@@ -194,7 +194,7 @@ Deno.serve(async (req: Request) => {
   });
   webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
-  let processed = 0, failed = 0, yielded = 0;
+  let processed = 0, failed = 0, yielded = 0, claimedEvents = 0;
   const invocationStartedAt = Date.now();
   const yieldedEventIds: number[] = [];
 
@@ -226,6 +226,7 @@ Deno.serve(async (req: Request) => {
     if (!claimedJobs.length) break;
 
     const job = claimedJobs[0] as OutboxJob;
+    claimedEvents++;
     let retryAfterSeconds: number | null = null;
     try {
       const { data: outboxState, error: outboxStateError } = await supabase.from("push_outbox")
@@ -459,5 +460,8 @@ Deno.serve(async (req: Request) => {
       failed++;
     }
   }
-  return json({ processed, failed, yielded });
+  const durationMs = Date.now() - invocationStartedAt;
+  const metrics = { component: "push-dispatch", claimed: claimedEvents, processed, failed, yielded, duration_ms: durationMs };
+  console.info(JSON.stringify(metrics));
+  return json(metrics);
 });
