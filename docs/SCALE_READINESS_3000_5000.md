@@ -10,7 +10,7 @@ Trạng thái: **Đánh giá kỹ thuật sơ bộ — chưa phải xác nhận 
 - Không thể suy ra 5.000 nhân khẩu = 5.000 người dùng đồng thời. Phải đo riêng số tài khoản, số thiết bị đăng ký push, số phiên đồng thời, lưu lượng đọc/ghi và đỉnh gửi phản ánh/thông báo.
 - Bộ gửi push hiện có outbox, phân trang 500, lease, retry và delivery ledger. Fan-out tuần tự từng thiết bị, chia lát tối đa 25 recipient/45 giây, invocation tối đa 90 giây; vẫn có nhiều round-trip tới database cho từng thiết bị. Chưa có kiểm thử tải Supabase thật.
 - Quan trọng hơn: nhánh hiện tại có dấu hiệu được thiết kế cho **một TDP / một đơn vị quản trị** (UID quản trị cố định; chưa có bằng chứng tenant_id xuyên suốt dữ liệu và chính sách RLS). Không được triển khai cho nhiều TDP độc lập chỉ bằng cách tăng giới hạn người nhận. Cần hoàn thiện mô hình đa TDP và kiểm thử cách ly dữ liệu trước.
-- Giới hạn snapshot người nhận hiện tại là 10.000 subscription IDs/sự kiện. Đây là giới hạn kỹ thuật, không phải cam kết hiệu năng. Cách truyền và lưu snapshot hiện cần được đánh giá lại khi tăng quy mô.
+- Giới hạn snapshot người nhận hiện tại là 10.000 subscription/sự kiện. RPC `nx_snapshot_push_recipients_from_db` tạo snapshot trực tiếp trong PostgreSQL, không truyền mảng UUID/danh sách endpoint qua Edge Function. Đây là giới hạn kỹ thuật, không phải cam kết hiệu năng; cần đo thời gian transaction và dung lượng ledger ở staging.
 
 ## 2. Phân biệt các chỉ số tải
 
@@ -34,13 +34,13 @@ Không dùng tổng nhân khẩu làm đại diện cho concurrency hoặc số 
 - RPC claim hỗ trợ tối đa 50 job/lần, nhưng dispatcher chủ động claim từng event (`p_limit = 1`) ngay trước khi xử lý; mỗi invocation xử lý tối đa 20 lượt claim và bị chặn thêm bởi ngân sách thời gian 90 giây.
 - Subscription và delivery ledger đọc theo trang 500.
 - Lease token, lease renewal, retry/backoff và dead-letter.
-- Recipient snapshot bất biến; ledger lưu trạng thái từng thiết bị.
+- Recipient snapshot bất biến được tạo trong PostgreSQL; ledger lưu trạng thái từng thiết bị.
 - CI mô phỏng PostgreSQL kiểm tra nhiều worker, lease fencing, retry và hơn 3.000 người nhận (3.003 thiết bị giả lập trong bài stress test); kiểm thử đồng thời 20 giao dịch tạo phản ánh, xác nhận mỗi phản ánh có đúng một event outbox; và 20 yêu cầu rate-limit cạnh tranh cùng một khóa với đúng 5 yêu cầu được phép. Đây chỉ là kiểm thử database/ledger, không phải kiểm thử gửi push qua mạng.
 - Payload push không chứa nội dung riêng tư của phản ánh.
 
 ### Điểm nghẽn / việc cần xác minh
 - Dispatcher vẫn gửi tuần tự từng thiết bị, nhưng đã được chia lát: tối đa 25 recipient hoặc 45 giây/event/lát; invocation tối đa 90 giây. Khi còn recipient, worker yield lease có fencing, lưu trạng thái trong delivery ledger và chuyển sang event khác; nếu không còn event khác sẵn sàng, nó resume event đã yield lâu nhất ngay trong invocation hiện tại. Trang 500 chỉ là giới hạn truy vấn; giới hạn lát 25/45 giây mới giới hạn công việc mỗi lần giữ lease. Thay đổi đã được CI run 336 xác nhận trên PostgreSQL mô phỏng; chưa được staging hoặc push provider thật xác nhận.
-- Hàm lấy subscription gom toàn bộ người nhận vào một mảng trong bộ nhớ trước khi snapshot. RPC snapshot nhận mảng UUID tối đa 10.000 phần tử. Cần đo kích thước payload, memory và thời gian transaction ở staging.
+- Đã bỏ bước gom toàn bộ subscription/UUID vào RAM. PostgreSQL insert snapshot theo event type và áp dụng trần 10.000 trong cùng giao dịch; Edge Function chỉ đọc tối đa 500 delivery rows và tối đa 500 subscription rows mỗi trang. Cần đo memory peak, thời gian snapshot transaction, truy vấn cursor và dung lượng ledger trên staging. Các truy vấn đọc chính có abort timeout 8 giây; các RPC ghi/claim không bị abort cưỡng bức do rủi ro mutation đã commit nhưng client không nhận được phản hồi.
 - Worker giữ tối đa 90 giây cho một invocation, thấp hơn request idle timeout 150 giây của Supabase Edge Functions. Wall-clock tối đa theo plan có thể khác, nhưng không dùng giới hạn 400 giây làm ngân sách vận hành. Migration mới tách `attempts` (lỗi xử lý/gửi) khỏi `lease_expirations` (worker crash); yield có chủ đích không tiêu hao failure budget. Các con số 25 recipient/45 giây/90 giây là giới hạn an toàn ban đầu, phải đo staging trước khi chốt.
 - Chưa có giới hạn concurrency gửi push được cấu hình/đo kiểm; không được chuyển sang Promise.all không giới hạn. Nếu tối ưu, phải dùng concurrency pool có giới hạn và backpressure.
 - Đã bổ sung completion RPC nhận `Retry-After` tối đa 30 ngày; dispatcher đọc `Retry-After` ở HTTP 429, dừng gửi tiếp event ngay khi gặp 429 và đặt timeout 10 giây cho từng request provider. HTTP 5xx và timeout vẫn dùng exponential backoff, không vô hiệu hóa subscription. Chưa xác minh runtime compatibility/headers của `web-push` trên Supabase Edge Runtime thật.
