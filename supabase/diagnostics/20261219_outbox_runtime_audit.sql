@@ -100,7 +100,7 @@ select
   count(*) filter (where processed_at is null and dead_lettered_at is null and next_attempt_at <= now() and locked_at is null) as ready_events,
   count(*) filter (where processed_at is null and dead_lettered_at is null and next_attempt_at > now()) as backoff_events,
   count(*) filter (where processed_at is null and dead_lettered_at is null and locked_at is not null) as leased_events,
-  now() - min(created_at) filter (where processed_at is null and dead_lettered_at is null) as oldest_open_age
+  now() - (min(created_at) filter (where processed_at is null and dead_lettered_at is null)) as oldest_open_age
 from public.push_outbox
 group by event_type
 order by open_events desc, event_type;
