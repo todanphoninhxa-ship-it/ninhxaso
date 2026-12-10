@@ -68,18 +68,18 @@ Migration `20261219000000_outbox_delivery_ledger.sql` tạo snapshot người nh
 
 Nếu một thiết bị lỗi tạm thời, sự kiện được retry nhưng chỉ các delivery còn `pending` được gửi lại; thiết bị đã ghi nhận `delivered` không bị gửi lại chỉ vì thiết bị khác lỗi. Notification tag ổn định vẫn là lớp giảm trùng ở giao diện. Tuy nhiên, nếu nhà cung cấp đã nhận push nhưng worker chết trước khi ghi trạng thái `delivered`, một thiết bị đó vẫn có thể nhận trùng; không thể cam kết exactly-once.
 
-Thiết bị trả 404/410 được vô hiệu hóa và ghi `expired`; nếu vô hiệu hóa thất bại, delivery vẫn `pending` để retry. HTTP 429 giữ subscription hoạt động và lấy `Retry-After` (delta seconds hoặc HTTP-date) nếu provider gửi; thời gian chờ này được chuyển vào completion RPC và không ngắn hơn exponential backoff thông thường. Vì backoff được áp dụng ở cấp event, các recipient còn pending trong cùng event sẽ cùng chờ; đây là lựa chọn thận trọng để không tiếp tục gây áp lực lên push provider. Giá trị Retry-After được giới hạn ở 30 ngày để tránh dữ liệu bất thường làm treo hàng đợi vô hạn. HTTP 5xx và lỗi mạng tiếp tục dùng exponential backoff. Mỗi lần gọi provider có timeout 10 giây; timeout không làm subscription bị vô hiệu hóa. Sự kiện có tối đa 12 lần thử; sự kiện quá ngưỡng ngừng tự động claim và cần quy trình xem xét thủ công. ### Giới hạn fairness và chunking còn mở
+Thiết bị trả 404/410 được vô hiệu hóa và ghi `expired`; nếu vô hiệu hóa thất bại, delivery vẫn `pending` để retry. HTTP 429 giữ subscription hoạt động và lấy `Retry-After` (delta seconds hoặc HTTP-date) nếu provider gửi; thời gian chờ này được chuyển vào completion RPC và không ngắn hơn exponential backoff thông thường. Vì backoff được áp dụng ở cấp event, các recipient còn pending trong cùng event sẽ cùng chờ; đây là lựa chọn thận trọng để không tiếp tục gây áp lực lên push provider. Giá trị Retry-After được giới hạn ở 30 ngày để tránh dữ liệu bất thường làm treo hàng đợi vô hạn. HTTP 5xx và lỗi mạng tiếp tục dùng exponential backoff. Mỗi lần gọi provider có timeout 10 giây; timeout không làm subscription bị vô hiệu hóa. Sự kiện có tối đa 12 lần thử; sự kiện quá ngưỡng ngừng tự động claim và cần quy trình xem xét thủ công. ### Chia lát và điều phối công bằng — đã triển khai trên nhánh, chờ CI
 
-Hiện tại `DELIVERY_PAGE_SIZE = 500` chỉ giới hạn kích thước mỗi truy vấn; dispatcher vẫn lặp qua mọi trang pending cho đến hết một event rồi mới claim event kế tiếp. Do đó chưa có giới hạn số recipient hoặc thời gian xử lý cho một event trong một invocation, và chưa thể cam kết event nhỏ không bị chờ sau một event fan-out lớn.
+Migration `20261221000000_push_fair_chunking.sql` và dispatcher hiện triển khai cơ chế:
+- Mỗi event xử lý tối đa 25 recipient hoặc 45 giây trong một lát; toàn invocation đặt ngân sách tối đa 100 giây để chừa headroom trước idle timeout.
+- Khi còn recipient pending, worker gọi `nx_yield_push_outbox` với lease token hiện hành. RPC nhả lease có fencing; không tăng số lần lỗi gửi.
+- Worker claim tiếp event khác trong cùng invocation; danh sách `p_exclude_ids` ngăn claim lại event vừa yield.
+- Claim ưu tiên event chưa từng yield (`last_yielded_at IS NULL`), sau đó round-robin theo thời điểm yield. Event lớn vì vậy nhường cơ hội cho event nhỏ đang chờ.
+- `attempts` chỉ tăng khi xử lý/gửi thất bại; `lease_expirations` theo dõi riêng worker crash hoặc bỏ lease quá hạn. Cả hai đều có ngưỡng dead-letter riêng.
+- HTTP 429 dừng fan-out ngay tại recipient lỗi và lên lịch lại theo Retry-After; không tiếp tục gửi phần còn lại trong cùng event.
+- Nhánh thông báo đã bị gỡ cũng chia lát khi chuyển các delivery pending sang skipped.
 
-Trước khi mở staging tải lớn, cần hoàn thiện:
-- Ngân sách thời gian cho toàn invocation thấp hơn request idle timeout; dừng nhận recipient mới khi gần hết ngân sách.
-- Yield RPC có lease-token fencing để nhả event còn pending mà không ghi nhận là lỗi và không tăng bộ đếm retry.
-- Tách số lần lỗi thật khỏi số lần worker claim/yield; worker crash vẫn phải được tính retry sau khi lease hết hạn.
-- Lịch claim phải cho event nhỏ khác cơ hội chạy giữa các lát của event lớn; không để event cũ vừa yield lập tức chiếm lại toàn bộ lượt tiếp theo.
-- Kiểm thử event lớn xen giữa các event nhỏ, worker crash giữa lát, lease cũ không ghi được ledger, và không bỏ sót recipient.
-
-Đây là hạng mục thiết kế/triển khai còn mở, chưa được tính là đã đạt bởi CI fan-out 3.001 recipient hiện tại.
+Kiểm thử PostgreSQL được mở rộng để mô phỏng 3.001 recipient qua các lát 25 thiết bị, kiểm tra yield/resume không tiêu hao failure attempts và xác nhận hai event nhỏ được xử lý trước khi event lớn tiếp tục. CI phải xác nhận các bài kiểm thử này; sau đó vẫn cần staging đo thời gian thực, worker crash giữa lát và kiểm chứng provider thật.
 
 ## 5. RLS — điều kiện bắt buộc phải xác minh
 
@@ -89,7 +89,7 @@ Trước khi chạy migration, phải dùng truy vấn chỉ đọc tại:
 
 `supabase/diagnostics/20261210_push_security_preflight.sql`
 
-Sau khi áp dụng migration 18–20, dùng báo cáo vận hành chỉ đọc `supabase/diagnostics/20261219_outbox_runtime_audit.sql` để kiểm tra dead-letter, delivery pending, lease hết hạn và lịch sử phục hồi.
+Sau khi áp dụng migration 18–21, dùng báo cáo vận hành chỉ đọc `supabase/diagnostics/20261219_outbox_runtime_audit.sql` để kiểm tra dead-letter, delivery pending, lease hết hạn và lịch sử phục hồi.
 
 Đối chiếu toàn bộ policy trên `feedbacks`, `announcements`, `audit_logs`, `public_info`, `tasks`; kiểm tra quyền anon/authenticated/service_role, RLS flags, owner/ACL/search_path của security-definer functions và trigger. Không chạy migration nếu kết quả khác giả định hoặc còn policy công khai có thể đọc phản ánh. Không tự ý sửa/xóa policy chưa xác định chức năng.
 
@@ -102,7 +102,7 @@ Sau khi áp dụng migration 18–20, dùng báo cáo vận hành chỉ đọc `
 5. Test anon, admin UID đúng, authenticated UID khác, JWT giả/thiếu và forged device token.
 6. Test `feedback-create`: thành công/thất bại, rate limit, IP header, liên kết đúng thiết bị và rollback nguyên tử.
 7. Chỉ sau khi `feedback-create` đạt end-to-end mới áp dụng migration 8 (`feedback_edge_only`) để gỡ INSERT công khai trực tiếp. Kiểm tra lại anon không thể SELECT/INSERT trực tiếp phản ánh.
-8. Áp dụng migration 9–11 (lease/recovery, delivery ledger, Retry-After); xác minh RPC, RLS, grants và migration history.
+8. Áp dụng migration 9–12 (lease/recovery, delivery ledger, Retry-After, fair chunking); xác minh RPC, RLS, grants và migration history.
 9. Deploy bản `push-dispatch` mới; chỉ gọi thủ công bằng secret staging sau khi xác nhận cả hai migration trên đã thành công.
 10. Test worker chạy đồng thời: worker cũ không được complete hoặc ghi ledger sau khi lease bị thay; worker đang chạy được gia hạn; crash ở lần thử 12 phải thành dead-letter sau khi lease hết hạn; requeue phải yêu cầu lý do và tạo recovery log có lỗi cũ.
 11. Test delivery ledger: snapshot không đổi khi retry; thiết bị đã delivered không bị gửi lại khi thiết bị khác lỗi; 404/410 thành expired; unsubscribe thành skipped; worker chết giữa provider accept và ledger update được ghi nhận là tình huống at-least-once có thể trùng. Test số lượng recipient trên 500, worker đọc delivery theo lô 500 bằng cursor ID ổn định đến hết, và giới hạn snapshot 10.000 thiết bị.
