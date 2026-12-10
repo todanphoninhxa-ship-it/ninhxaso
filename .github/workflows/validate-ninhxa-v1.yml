@@ -88,6 +88,9 @@ jobs:
       - name: Validate lease-safe push dispatcher
         run: node scripts/validate-push-dispatch.mjs
 
+      - name: Validate six Edge Function security invariants
+        run: node scripts/validate-edge-security.mjs
+
       - name: Setup Deno
         uses: denoland/setup-deno@v2
         with:
