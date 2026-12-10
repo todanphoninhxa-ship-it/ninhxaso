@@ -100,7 +100,7 @@ Sau khi deploy dispatcher trên staging:
 7. Mô phỏng endpoint push trả 404/410: subscription phải bị vô hiệu hóa và delivery thành expired; nếu thao tác vô hiệu hóa thất bại, event phải còn retryable.
 8. Chạy báo cáo chỉ đọc `supabase/diagnostics/20261219_outbox_runtime_audit.sql`. Hai kiểm tra consistency phải trả về 0 hàng.
 9. Xác nhận không có nội dung phản ánh, tên người gửi, số điện thoại hoặc secrets trong payload/log.
-10. Chạy kiểm thử đồng thời 20 phiên gửi phản ánh độc lập; mỗi phản ánh phải có đúng một event `feedback_created` trong outbox. Đồng thời xác nhận worker thứ hai không lấy được event đang bị khóa hoặc còn lease hợp lệ.
+10. Chạy kiểm thử đồng thời 20 phiên gửi phản ánh độc lập; mỗi phản ánh phải có đúng một event `feedback_created` trong outbox. Đồng thời xác nhận worker thứ hai không lấy được event đang bị khóa hoặc còn lease hợp lệ. Chạy thêm 20 yêu cầu đồng thời trên cùng một khóa rate-limit thử nghiệm; với giới hạn 5, phải có đúng 5 yêu cầu được cho phép.
 11. Đối chiếu các chỉ số trong runtime audit:
    - `open_events`, `ready_unlocked_events`, `backoff_events`, `actively_leased_events` và tuổi event chờ lâu nhất.
    - `pending_deliveries`, `pending_after_retry`, `pending_older_than_15m`, tuổi delivery pending lâu nhất và nhóm lỗi provider.
