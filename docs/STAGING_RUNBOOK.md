@@ -64,7 +64,7 @@ Thực hiện từng bước, kiểm tra kết quả sau mỗi bước:
 12. `20261220000000_push_retry_after.sql` — cập nhật completion RPC để nhận thời gian chờ do provider yêu cầu.
 13. `20261221000000_push_fair_chunking.sql` — thêm yield lease, lịch claim công bằng và tách failure attempts khỏi lease expirations.
 14. `20261222000000_push_fair_queue_indexes.sql` — thêm index cho fair claim, expired lease recovery và pending delivery cursor.
-15. Chạy `EXPLAIN (ANALYZE, BUFFERS)` cho fair claim, expired lease recovery và pending delivery cursor; lưu kết quả với dữ liệu staging có quy mô gần thực tế.
+15. Chạy script chỉ đọc `supabase/diagnostics/20261222_fair_queue_explain.sql` (`EXPLAIN (ANALYZE, BUFFERS)`) cho fair claim, expired lease recovery và pending delivery cursor; lưu kết quả với dữ liệu staging có quy mô gần thực tế.
 16. Deploy `push-dispatch` sau khi migration 10–14 hoàn tất; chỉ gọi bằng secret staging qua scheduler/webhook thử nghiệm.
 
 Không chạy đồng thời các migration. Xác minh schema_migrations sau mỗi lần chạy. Nếu có lỗi, dừng, lưu lỗi và đối chiếu trạng thái database trước khi thử lại.
