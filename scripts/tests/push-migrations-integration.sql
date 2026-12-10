@@ -459,8 +459,10 @@ declare
   v_event_id bigint;
   v_job record;
   v_logged_attempts integer;
+  v_logged_lease_expirations integer;
   v_logged_error text;
   v_attempts integer;
+  v_lease_expirations integer;
   v_dead_lettered_at timestamptz;
 begin
   v_feedback_id := public.nx_create_feedback_with_push_link(
@@ -473,6 +475,7 @@ begin
 
   update public.push_outbox
   set attempts = 12,
+      lease_expirations = 7,
       dead_lettered_at = now(),
       locked_at = null,
       lease_token = null,
@@ -484,23 +487,25 @@ begin
     'Đã kiểm tra nguyên nhân và xác nhận có thể thử lại'
   );
 
-  select prior_attempts, prior_error
-  into v_logged_attempts, v_logged_error
+  select prior_attempts, prior_lease_expirations, prior_error
+  into v_logged_attempts, v_logged_lease_expirations, v_logged_error
   from public.push_outbox_recovery_log
   where event_id = v_event_id
   order by id desc
   limit 1;
 
-  if v_logged_attempts <> 12 or v_logged_error <> 'Simulated terminal delivery failure' then
-    raise exception 'Dead-letter recovery did not preserve the prior attempt count and error';
+  if v_logged_attempts <> 12
+     or v_logged_lease_expirations <> 7
+     or v_logged_error <> 'Simulated terminal delivery failure' then
+    raise exception 'Dead-letter recovery did not preserve failure count, lease expirations and prior error';
   end if;
 
-  select attempts, dead_lettered_at
-  into v_attempts, v_dead_lettered_at
+  select attempts, lease_expirations, dead_lettered_at
+  into v_attempts, v_lease_expirations, v_dead_lettered_at
   from public.push_outbox
   where id = v_event_id;
 
-  if v_attempts <> 0 or v_dead_lettered_at is not null then
+  if v_attempts <> 0 or v_lease_expirations <> 0 or v_dead_lettered_at is not null then
     raise exception 'Dead-letter event was not reset to a claimable state';
   end if;
 
