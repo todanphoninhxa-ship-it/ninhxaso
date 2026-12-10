@@ -30,6 +30,7 @@
 10. `20261219000000_outbox_delivery_ledger.sql` — chụp danh sách người nhận bất biến và theo dõi trạng thái gửi riêng từng thiết bị.
 11. `20261220000000_push_retry_after.sql` — bổ sung lịch retry tôn trọng `Retry-After` từ push provider, vẫn giữ exponential backoff và lease fencing.
 12. `20261221000000_push_fair_chunking.sql` — chia lát fan-out, yield/resume có lease fencing, lịch claim công bằng và tách failure attempts khỏi lease expirations.
+13. `20261222000000_push_fair_queue_indexes.sql` — thêm chỉ mục cho lịch claim công bằng, lease hết hạn và cursor delivery pending.
 
 ### Edge Functions
 
@@ -74,6 +75,8 @@ Thiết bị trả 404/410 được vô hiệu hóa và ghi `expired`; nếu vô
 ### Chia lát và điều phối công bằng — CI run 295 đã đạt; staging còn chờ
 
 Migration `20261221000000_push_fair_chunking.sql` và dispatcher hiện triển khai cơ chế:
+
+Migration 22 bổ sung ba partial/expression indexes để tránh sort/scan toàn bộ outbox khi claim, tìm lease hết hạn và đọc trang delivery pending. Chỉ mục giúp đường truy vấn có khả năng mở rộng tốt hơn; staging vẫn phải xác nhận bằng `EXPLAIN (ANALYZE, BUFFERS)` trên dữ liệu giả lập có quy mô gần thực tế.
 - Mỗi event xử lý tối đa 25 recipient hoặc 45 giây trong một lát; toàn invocation đặt ngân sách tối đa 90 giây để chừa headroom trước idle timeout.
 - Khi còn recipient pending, worker gọi `nx_yield_push_outbox` với lease token hiện hành. RPC nhả lease có fencing; không tăng số lần lỗi gửi.
 - Worker claim tiếp event khác trong cùng invocation; danh sách `p_exclude_ids` ngăn claim lại event vừa yield. Nếu không còn event khác sẵn sàng, worker được phép resume event đã yield lâu nhất ngay trong invocation hiện tại, tránh phải chờ scheduler tick kế tiếp.
