@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - feature/audit-push-notifications-2026-12-10
+      - 'staging/**'
   pull_request:
     branches:
       - main
@@ -46,6 +47,9 @@ jobs:
           fs.writeFileSync('/tmp/ninhxa-inline.js', scripts[0][1]);
           NODE
           node --check /tmp/ninhxa-inline.js
+
+      - name: Validate Service Worker navigation fallback
+        run: node scripts/validate-sw-navigation.mjs
 
       - name: Check Service Worker JavaScript
         run: node --check sw.js
