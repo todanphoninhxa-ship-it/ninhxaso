@@ -320,3 +320,14 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Giới hạn còn lại: Supabase managed DB từ chối ALTER DEFAULT PRIVILEGES, nên default ACL toàn schema chưa được thay đổi. Mọi migration tạo sequence mới trong `public` phải chủ động revoke quyền client; migration cuối hiện đã làm việc đó cho bộ push hiện tại. SQL corrective được lưu tại `supabase/staging/20261210000001_revoke_client_sequence_access.sql`.
 - Chưa deploy Edge Functions (staging hiện 0 functions); chưa cấu hình secrets/VAPID, scheduler/cron; chưa chạy push thật hoặc kiểm thử qua API frontend. Chưa kiểm tra đầy đủ cấu hình exposed schemas của PostgREST. Production không bị thay đổi.
 - Trạng thái NX-STAGE-004: **baseline + 15 migration đã áp dụng thành công trên staging; kiểm tra cấu trúc và quyền cơ bản đạt; còn các cảnh báo hiệu năng và các bước tích hợp Edge Functions/chạy thử cần thực hiện tiếp.**
+
+
+## 23. TỐI ƯU RLS VÀ BỔ SUNG INDEX KHÓA NGOẠI — NX-STAGE-005 (10/12/2026)
+
+- Rà soát lại trực tiếp catalog của staging ref `myxzhantovuukuxqldah` trước khi sửa; xác nhận đúng 5 policy admin gọi `auth.uid()` trực tiếp, 2 bảng `announcements`/`public_info` có policy SELECT chồng lặp đối với authenticated, và đúng 4 FK thiếu index dẫn đầu.
+- Đối chiếu baseline và migration hiện hữu. Không sửa ngược các migration đã áp dụng; tạo migration mới `20261224000000_optimize_rls_and_fk_indexes.sql` để thay đổi tăng dần, không xóa dữ liệu.
+- Thiết kế chính sách: `announcements` có một policy SELECT duy nhất cho anon/authenticated, cho đọc thông báo đã công khai và cho UID quản trị đọc cả bản nháp; tách quyền INSERT/UPDATE/DELETE quản trị thành policy riêng. `public_info` giữ SELECT công khai duy nhất, tách quyền INSERT/UPDATE/DELETE quản trị. Ba bảng `audit_logs`, `feedbacks`, `tasks` giữ quyền quản trị hiện hữu nhưng chuyển `auth.uid()` sang scalar SELECT.
+- Bổ sung index cho `feedback_push_links.subscription_id`, `push_outbox.announcement_id`, `push_outbox.feedback_id`, `push_outbox_recovery_log.event_id`. Không xóa 9 index đang được advisor đánh dấu chưa sử dụng vì staging chưa có tải thực tế.
+- Bổ sung contract test hậu migration và cập nhật workflow CI để chạy migration mới cùng test ngay sau 15 migration hiện có. Đây là thay đổi mã nguồn trên nhánh thử nghiệm; chưa áp dụng staging cho đến khi CI thành công.
+- Sáu Edge Functions vẫn chưa được deploy; secrets/VAPID và scheduler chưa cấu hình; chưa gửi Push thật. Production không thay đổi.
+- Trạng thái NX-STAGE-005 tại thời điểm ghi: **đã thiết kế và lưu migration/test/CI; đang chờ CI và bước áp dụng staging**.

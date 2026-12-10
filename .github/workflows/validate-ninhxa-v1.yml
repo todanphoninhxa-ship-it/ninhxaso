@@ -88,11 +88,13 @@ jobs:
             supabase/migrations/20261221000000_push_fair_chunking.sql
             supabase/migrations/20261222000000_push_fair_queue_indexes.sql
             supabase/migrations/20261223000000_push_snapshot_in_database.sql
+            supabase/migrations/20261224000000_optimize_rls_and_fk_indexes.sql
           )
           for migration in "${migrations[@]}"; do
             echo "Applying $migration"
             psql -v ON_ERROR_STOP=1 -f "$migration"
           done
+          psql -v ON_ERROR_STOP=1 -f scripts/tests/staging-performance-contract.sql
           psql -v ON_ERROR_STOP=1 -f supabase/diagnostics/20261210_feedback_idempotency_postflight.sql
           psql -v ON_ERROR_STOP=1 -f scripts/tests/push-migrations-integration.sql
           psql -v ON_ERROR_STOP=1 -f supabase/diagnostics/20261222_fair_queue_explain.sql
