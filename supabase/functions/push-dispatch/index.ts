@@ -21,6 +21,14 @@ type OutboxJob = {
   lease_token: string;
 };
 
+type PushSubscriptionRow = {
+  id: string;
+  endpoint: string;
+  p256dh: string;
+  auth_key: string;
+  is_active: boolean;
+};
+
 type DeliveryRow = {
   id: number;
   subscription_id: string | null;
@@ -82,6 +90,19 @@ function getRetryAfterSeconds(error: unknown): number | null {
   const retryAt = Date.parse(trimmed);
   if (!Number.isFinite(retryAt)) return null;
   return Math.min(2_592_000, Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)));
+}
+
+async function snapshotRecipients(
+  supabase: any,
+  job: OutboxJob,
+  subscriptionIds: string[],
+) {
+  const { error } = await supabase.rpc("nx_snapshot_push_recipients", {
+    p_id: job.id,
+    p_lease_token: job.lease_token,
+    p_subscription_ids: subscriptionIds,
+  });
+  if (error) throw new Error("Could not persist the empty recipient snapshot");
 }
 
 async function recordDelivery(
