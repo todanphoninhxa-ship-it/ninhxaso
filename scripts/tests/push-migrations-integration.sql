@@ -592,6 +592,7 @@ declare
   v_resume_job record;
   v_attempts_before integer;
   v_attempts_after integer;
+  v_exclude_ids bigint[];
 begin
   v_big_feedback := public.nx_create_feedback_with_push_link(
     'Góp ý', 'Fairness test', 'Large event used to test fair fan-out yielding', null
@@ -614,8 +615,14 @@ begin
   update public.push_outbox set created_at = now() - interval '2 hours' where id = v_small_one_id;
   update public.push_outbox set created_at = now() - interval '1 hour' where id = v_small_two_id;
 
+  select coalesce(array_agg(id), '{}'::bigint[]) into v_exclude_ids
+  from public.push_outbox
+  where id not in (v_big_id, v_small_one_id, v_small_two_id)
+    and processed_at is null
+    and dead_lettered_at is null;
+
   select * into v_big_job
-  from public.nx_claim_push_outbox(1, '{}'::bigint[])
+  from public.nx_claim_push_outbox(1, v_exclude_ids)
   where id = v_big_id;
   if v_big_job.id is null or v_big_job.lease_token is null then
     raise exception 'Oldest large event was not claimed first';
@@ -631,7 +638,7 @@ begin
   end if;
 
   select * into v_small_one_job
-  from public.nx_claim_push_outbox(1, array[v_big_id]::bigint[])
+  from public.nx_claim_push_outbox(1, v_exclude_ids || array[v_big_id]::bigint[])
   where id = v_small_one_id;
   if v_small_one_job.id is null then
     raise exception 'First untouched event did not get priority over the yielded large event';
@@ -640,7 +647,7 @@ begin
   perform public.nx_complete_push_outbox(v_small_one_id, v_small_one_job.lease_token, true, null);
 
   select * into v_small_two_job
-  from public.nx_claim_push_outbox(1, array[v_big_id, v_small_one_id]::bigint[])
+  from public.nx_claim_push_outbox(1, v_exclude_ids || array[v_big_id, v_small_one_id]::bigint[])
   where id = v_small_two_id;
   if v_small_two_job.id is null then
     raise exception 'Second untouched event did not get priority over the yielded large event';
@@ -649,7 +656,7 @@ begin
   perform public.nx_complete_push_outbox(v_small_two_id, v_small_two_job.lease_token, true, null);
 
   select * into v_resume_job
-  from public.nx_claim_push_outbox(1, array[v_small_one_id, v_small_two_id]::bigint[])
+  from public.nx_claim_push_outbox(1, v_exclude_ids || array[v_small_one_id, v_small_two_id]::bigint[])
   where id = v_big_id;
   if v_resume_job.id is null then
     raise exception 'Yielded large event was not resumable after smaller events';
