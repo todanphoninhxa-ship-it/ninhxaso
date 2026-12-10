@@ -131,6 +131,8 @@ requireText(fairChunking, /order by o\.last_yielded_at asc nulls first/i, "unsta
 requireText(fairChunking, /nx_yield_push_outbox/i, "worker can release a lease without recording a delivery failure");
 requireText(fairChunking, /attempts = v_next_attempt/i, "delivery failure count increments only when completion fails");
 requireText(fairChunking, /lease_expirations = o\.lease_expirations \+ 1/i, "expired worker leases have an independent recovery counter");
+requireText(fairChunking, /prior_lease_expirations integer not null default 0/i, "dead-letter recovery audit stores the prior expired-lease count");
+requireText(fairChunking, /lease_expirations = 0/i, "manual dead-letter recovery resets expired-lease budget");
 requireText(citizenRegister, /req\.headers\.get\("origin"\) !== allowedOrigin/i, "citizen registration enforces the exact app origin");
 requireText(citizenRegister, /VAPID_PUBLIC_KEY/i, "citizen registration requires the configured VAPID public key");
 requireText(appHtml, /PUSH_CLIENT_ENABLED = false/i, "client push opt-in remains disabled until staging approval");
@@ -168,7 +170,7 @@ requireText(dispatcher, /p_retry_after_seconds:\s*retryAfterSeconds/i, "dispatch
 requireText(dispatcher, /timeout:\s*10_000/i, "each provider request has a bounded 10-second timeout");
 requireText(dispatcher, /MAX_DELIVERIES_PER_SLICE = 25/i, "dispatcher caps recipients per event slice");
 requireText(dispatcher, /MAX_SLICE_MS = 45_000/i, "dispatcher caps the time spent on one event slice");
-requireText(dispatcher, /MAX_INVOCATION_MS = 100_000/i, "dispatcher reserves headroom below the Edge Function idle timeout");
+requireText(dispatcher, /MAX_INVOCATION_MS = 90_000/i, "dispatcher reserves headroom below the Edge Function idle timeout");
 requireText(dispatcher, /p_exclude_ids:\s*yieldedEventIds/i, "dispatcher avoids reclaiming a yielded event in the same invocation");
 requireText(dispatcher, /yieldJobLease\(supabase, job\)/i, "dispatcher yields unfinished events without counting them as failures");
 requireText(dispatcher, /providerRateLimited = true/i, "dispatcher stops fan-out immediately after HTTP 429");
