@@ -633,3 +633,23 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Trạng thái: **ĐÃ SỬA VÀ KIỂM TRA RLS TRÊN STAGING; CHỜ NGƯỜI DÙNG KIỂM TRA DANH SÁCH TRÊN GIAO DIỆN iPHONE.**
 - Push chưa được xử lý: `push_outbox` còn sự kiện `feedback_created` chưa xử lý; `push_subscriptions` chưa có thiết bị quản trị đăng ký. Chưa gửi Push, chưa gọi dispatcher bằng secret hợp lệ, chưa bật Push công khai và chưa tạo cron/scheduler.
 - Không thay đổi Supabase Production, không merge `main`, không deploy Production, không thay đổi dữ liệu phản ánh.
+
+
+## NX-QA-001 — Khởi động rà soát toàn diện Người dân và Ban điều hành trên Staging (10/12/2026)
+
+- Theo yêu cầu người dùng, bắt đầu kiểm tra toàn bộ chức năng V1 ở cả hai phía Người dân và Ban điều hành trước khi xem xét vận hành chính thức.
+- Tạo nhánh kiểm thử riêng `staging/qa-full-app-2026-12-10` từ nhánh đã ghi nhận sửa RLS Staging; không merge `main`, không triển khai Production.
+- Tạo tài liệu `docs/QA_CHECKLIST_V1.md` làm ma trận kiểm thử: chức năng Người dân, Ban điều hành, hệ thống/bảo mật; phân biệt đã xác minh, chờ kiểm thử iPhone, chờ dữ liệu, chưa có chức năng và bị khóa theo chủ trương.
+- Rà soát tĩnh `index.html`: 44 hàm JavaScript; 47 inline event handlers đều tham chiếu hàm đã khai báo; không phát hiện ID HTML trùng. Đây chỉ là kiểm tra tĩnh, không thay thế thao tác thực tế.
+- Xác nhận Supabase Staging `myxzhantovuukuxqldah` ở trạng thái `ACTIVE_HEALTHY`; có 19 migration đã ghi nhận; 6 Edge Functions ở trạng thái `ACTIVE`.
+- Kiểm tra dữ liệu Staging: `announcements=0`, `public_info=0`, `feedbacks=1`, `tasks=0`, `audit_logs=0`, `push_outbox=1` sự kiện chưa xử lý, `push_subscriptions=0`. Không tạo hoặc xóa dữ liệu trong đợt kiểm kê này.
+- Kiểm tra quyền: RLS bật trên các bảng nghiệp vụ; bảng Push nội bộ không cấp quyền truy cập dữ liệu cho `anon`/`authenticated`, chỉ `service_role`; tài khoản quản trị Staging đọc được phản ánh, tài khoản thường không đọc được phản ánh/công việc/nhật ký. Các màn hình chưa có dữ liệu chưa thể nghiệm thu hiển thị dữ liệu.
+- Đã xác nhận domain ổn định `https://ninhxaso-staging.vercel.app/` thuộc Vercel project `ninhxaso-staging`.
+- Phát hiện 2 Edge Functions `push-register-admin` và `push-unregister-admin` vẫn hard-code UID Production `96770e00-51d0-494e-91f9-12d2f2dd58fa`, trong khi tài khoản quản trị Staging là `2f555bd7-d87e-4f02-9ac4-553745e5ba3b`. Ghi nhận lỗi cấu hình theo môi trường; chưa gọi các hàm đăng ký/hủy Push.
+- Phát hiện `PUSH_CLIENT_ENABLED=true` và VAPID public key đang được nhúng trong `index.html`, trong khi bộ kiểm tra CI `scripts/validate-push-client.mjs` bắt buộc flag false và khóa rỗng khi chưa được phê duyệt Staging. Đây là sai lệch giữa mã nguồn và hàng rào an toàn; cần khóa lại trước khi tiếp tục thử nghiệm Push. Chưa yêu cầu quyền thông báo, chưa tạo subscription và chưa gửi Push.
+- Ghi nhận chức năng mã QR hiện chỉ là màn hình giới thiệu, chưa quét mã; giao diện Người dân chưa có phần tra cứu trạng thái/xem phản hồi riêng cho phản ánh đã gửi; mục PCCC có lưu dữ liệu nhưng chưa có điểm hiển thị tương ứng ở giao diện Người dân.
+- Workflow CI hiện chỉ tự chạy trên nhánh feature đã chỉ định hoặc pull request vào `main`; chưa tự chạy khi push nhánh `staging/**`. Vì vậy không có CI run cho commit ghi nhận Staging hiện tại; cần bổ sung nhánh Staging vào phạm vi CI kiểm thử.
+- Ghi nhận cần kiểm thử Service Worker với deep link ở đường dẫn gốc `/` khi offline; mã hiện nhận diện riêng đường dẫn `/index.html`, chưa có bằng chứng fallback đúng cho deep link root.
+- Security advisors: 6 INFO về bảng Push bật RLS nhưng không có policy (đang phù hợp mô hình bảng nội bộ service-role-only); 1 WARN về leaked-password protection đang tắt. Performance advisors: 11 index chưa được dùng, chưa xem là lỗi khi queue chưa vận hành; không tự ý xóa index. Health advisor không có finding.
+- Trạng thái NX-QA-001: **ĐANG THỰC HIỆN — ĐÃ LẬP MA TRẬN VÀ HOÀN TẤT KIỂM KÊ MÃ NGUỒN/DỮ LIỆU BAN ĐẦU; CHƯA NGHIỆM THU TOÀN BỘ CHỨC NĂNG TRÊN IPHONE.**
+- Phạm vi an toàn: không thay đổi dữ liệu nghiệp vụ; không đăng ký thiết bị Push, không gọi dispatcher, không tạo cron/scheduler; không thay đổi Supabase Production, Vercel Production hoặc `main`.
