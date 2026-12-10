@@ -16,6 +16,7 @@ const migrations = [
   "20261219000000_outbox_delivery_ledger.sql",
   "20261220000000_push_retry_after.sql",
   "20261221000000_push_fair_chunking.sql",
+  "20261222000000_push_fair_queue_indexes.sql",
 ];
 
 // Check every migration in the folder for a numeric, unique version.
@@ -52,6 +53,7 @@ const recovery = read("20261218000000_outbox_lease_recovery.sql");
 const deliveryLedger = read("20261219000000_outbox_delivery_ledger.sql");
 const retryAfter = read("20261220000000_push_retry_after.sql");
 const fairChunking = read("20261221000000_push_fair_chunking.sql");
+const fairQueueIndexes = read("20261222000000_push_fair_queue_indexes.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
 const runtimeAudit = fs.readFileSync("supabase/diagnostics/20261219_outbox_runtime_audit.sql", "utf8");
 const dispatcher = fs.readFileSync("supabase/functions/push-dispatch/index.ts", "utf8");
@@ -133,6 +135,10 @@ requireText(fairChunking, /attempts = v_next_attempt/i, "delivery failure count 
 requireText(fairChunking, /lease_expirations = o\.lease_expirations \+ 1/i, "expired worker leases have an independent recovery counter");
 requireText(fairChunking, /prior_lease_expirations integer not null default 0/i, "dead-letter recovery audit stores the prior expired-lease count");
 requireText(fairChunking, /lease_expirations = 0/i, "manual dead-letter recovery resets expired-lease budget");
+requireText(fairQueueIndexes, /push_outbox_fair_claim_idx/i, "fair outbox scheduling uses an expression index");
+requireText(fairQueueIndexes, /push_outbox_expired_lease_idx/i, "expired worker leases have a dedicated recovery index");
+requireText(fairQueueIndexes, /push_outbox_deliveries_pending_cursor_idx/i, "pending recipient cursor pagination uses a partial index");
+requireText(fairQueueIndexes, /where status = 'pending'/i, "delivery cursor index excludes terminal ledger rows");
 requireText(citizenRegister, /req\.headers\.get\("origin"\) !== allowedOrigin/i, "citizen registration enforces the exact app origin");
 requireText(citizenRegister, /VAPID_PUBLIC_KEY/i, "citizen registration requires the configured VAPID public key");
 requireText(appHtml, /PUSH_CLIENT_ENABLED = false/i, "client push opt-in remains disabled until staging approval");
