@@ -159,3 +159,6 @@ Do chưa có thông báo, nội dung công khai và công việc, các màn hìn
 
 - CI mới nhất trên commit d4a4c63e4f707b548aebed084ccd54263870a987: run ID 48571912585 — **SUCCESS**, tất cả bước đều đạt, bao gồm SQL migrations/PostgreSQL và Deno type-check.
 - Vercel Staging deployment dpl_AwYjdhRpRDrFu3wQqWzdsXzymvjF — **READY**, target staging; alias https://ninhxaso-staging.vercel.app/ đã được xác minh trỏ về deployment này. Chưa nghiệm thu giao diện/ảnh trên iPhone sau deploy.
+
+- Service Worker cache được tăng lên v1.11 để iPhone tải giao diện biểu mẫu mới; script validate-sw-navigation.mjs kiểm tra v1.11. CI run #501 (48573298860) — **SUCCESS** toàn bộ.
+- Vercel deployment cuối cùng dpl_9fDk2Trm4Ftx3QhaoJvTN1fZvCX4 — **READY**, file tree đủ 5 tài nguyên app; alias ổn định https://ninhxaso-staging.vercel.app/ trỏ đúng deployment.
