@@ -695,3 +695,17 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Hoàn tất cập nhật cache PWA: Service Worker được tăng từ ninhxaso-v1.10 lên **ninhxaso-v1.11** để buộc iPhone nhận index.html mới; validator CI cũng được cập nhật tương ứng. GitHub Actions run #501, ID 48573298860 trên commit 2e458c4e451ff4f43af71d9622281fd51a80d49b kết luận **success** toàn bộ.
 - Deployment cuối cùng cho cache v1.11: dpl_9fDk2Trm4Ftx3QhaoJvTN1fZvCX4, **READY**, target staging; file tree xác nhận đủ 5 tài nguyên dưới src/ (index.html, manifest.json, sw.js, notification-icon.svg, notification-badge.svg). Alias https://ninhxaso-staging.vercel.app/ đã được xác minh trỏ tới deployment này.
 - Cập nhật trạng thái NX-QA-003: **CI ĐẠT; SCHEMA/EDGE FUNCTION/GIAO DIỆN/CACHE ĐÃ CẬP NHẬT TRÊN STAGING; CHỜ ANH KIỂM TRA BIỂU MẪU MỚI TRÊN iPHONE.**
+
+## NX-QA-004 — Nâng giới hạn và hỗ trợ nhiều ảnh phản ánh (10/12/2026)
+
+- Người dùng phê duyệt phương án: tối đa **3 ảnh/phản ánh**, mỗi ảnh gốc tối đa **10 MB**, tự động nén trước khi gửi; tiếp tục chỉ nhận JPEG/PNG/WEBP và giữ bucket private.
+- Đã cập nhật biểu mẫu index.html: cho phép chọn tối đa 3 ảnh; giới hạn từng ảnh gốc 10 MB; nén trên thiết bị về WebP tối đa 900 KB/ảnh trước khi gửi. Giới hạn này giữ payload Edge Function nhỏ và tránh truyền ảnh nguyên gốc dạng base64 quá lớn.
+- Đã cập nhật Edge Function feedback-create trên Supabase Staging lên **ACTIVE version 6**: nhận tối đa 3 ảnh; xác minh chữ ký/MIME; giới hạn mỗi ảnh sau nén 900 KB; upload từng ảnh; nếu có lỗi giữa chừng thì xóa các object vừa upload để tránh lưu bộ ảnh thiếu; cập nhật image_paths và giữ image_path tương thích.
+- Đã áp dụng migration 20261225000000_feedback_multiple_attachments trên Supabase Staging: thêm image_paths text[], giới hạn tối đa 3 đường dẫn bằng CHECK constraint; backfill đường dẫn cũ từ image_path; nâng giới hạn bucket private lên 10 MB; không đổi RLS policy.
+- Truy vấn xác minh Staging: có 3 phản ánh; 1 phản ánh có image_path cũ và đã có image_paths tương ứng; không có bản ghi vượt quá 3 ảnh. Bucket feedback-attachments vẫn private, giới hạn 10,485,760 bytes, chỉ nhận JPEG/PNG/WEBP.
+- Đã cập nhật giao diện Ban điều hành: hiển thị nút mở riêng từng ảnh, signed URL 5 phút; vẫn hỗ trợ các phản ánh cũ chỉ có image_path.
+- CI GitHub Actions run **#509**, ID 48575641250, commit b1b0723e270e37c797097ed950ce616a0be941ab: **SUCCESS**; JavaScript check, static SQL checks, PostgreSQL migration/integration steps, Edge security invariants, Deno tests và type-check Edge Functions đều đạt.
+- Vercel Staging deployment dpl_BudGSrU7EyzAWm85yTN4dxdZcUy5, trạng thái **READY**, target staging; alias https://ninhxaso-staging.vercel.app/ đã được gán và đọc lại xác nhận trỏ tới deployment mới.
+- Chưa kiểm thử trên iPhone với 2–3 ảnh thực tế và ảnh gốc dung lượng gần 10 MB. Đây là bước nghiệm thu còn lại; không ghi nhận tính năng mới là hoàn tất trước khi người dùng xác nhận.
+- Không sửa Production, không merge main, không kích hoạt Push, không tạo scheduler.
+- Trạng thái NX-QA-004: **SOURCE / MIGRATION / EDGE FUNCTION / CI / DEPLOYMENT STAGING ĐÃ ĐẠT; CHỜ KIỂM THỬ iPHONE VỚI NHIỀU ẢNH.**
