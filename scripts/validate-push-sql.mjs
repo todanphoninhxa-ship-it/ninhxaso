@@ -42,6 +42,18 @@ for (const file of migrations) {
   if (!fs.existsSync(path.join(root, file))) throw new Error(`Missing required migration: ${file}`);
 }
 
+// Keep the read-only staging migration-history preflight in exact sync with
+// every migration file: no omitted, duplicated, stale, or out-of-order versions.
+const preflightSql = fs.readFileSync(diagnosticsPath, "utf8");
+const historyBlock = preflightSql.match(/where version in \(([\s\S]*?)\)\s*order by version;/i);
+if (!historyBlock) throw new Error("Staging preflight migration-history query is missing");
+const preflightVersions = [...historyBlock[1].matchAll(/'(\d{14})'/g)].map((match) => match[1]);
+const expectedPreflightVersions = allVersions.map(({ version }) => version).sort();
+if (preflightVersions.length !== expectedPreflightVersions.length ||
+    preflightVersions.some((version, index) => version !== expectedPreflightVersions[index])) {
+  throw new Error("Staging preflight migration versions must exactly match all migration files in ascending order");
+}
+
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const base = read("20261210000000_web_push_tables.sql");
 const feedbackRpc = read("20261211000000_feedback_push_atomic_rpc.sql");
