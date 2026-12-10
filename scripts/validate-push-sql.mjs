@@ -199,6 +199,10 @@ requireText(feedbackIdempotency, /different feedback payload/i, "reusing a reque
 requireText(feedbackCreate, /p_request_id:\s*requestId/i, "feedback endpoint passes the idempotency key to PostgreSQL");
 requireText(feedbackCreate, /requestId/i, "feedback endpoint validates the idempotency key");
 requireText(appHtml, /nx_feedback_pending_request/i, "client reuses the pending idempotency key after uncertain network outcomes");
+const strictRequestIdRegex = "/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i";
+if (!appHtml.includes(strictRequestIdRegex) || !feedbackCreate.includes(strictRequestIdRegex)) {
+  throw new Error("Feedback request ID validation must use the same strict UUID format in the client and Edge Function");
+}
 requireText(appHtml, /nxFeedbackSubmitting/i, "client prevents simultaneous duplicate button submissions");
 requireText(feedbackCreate, /crypto\.subtle\.digest\("SHA-256"/i, "feedback endpoint hashes the device token before lookup");
 forbidText(citizenRegister + citizenUnregister + feedbackCreate, /console\.(log|info|warn|error)\([^\n]*(token|endpoint|private)/i, "device tokens and push secrets are never logged");

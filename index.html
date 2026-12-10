@@ -1050,7 +1050,7 @@ async function saveNewAdminPassword() {
         const pendingKey = 'nx_feedback_pending_request';
         let pending = null;
         try { pending = JSON.parse(localStorage.getItem(pendingKey) || 'null'); } catch { pending = null; }
-        const requestId = pending?.fingerprint === fingerprint && /^[0-9a-f-]{36}$/i.test(pending?.requestId || '')
+        const requestId = pending?.fingerprint === fingerprint && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pending?.requestId || '')
           ? pending.requestId : crypto.randomUUID();
         // Persist only the opaque request ID and payload fingerprint, never the feedback text.
         localStorage.setItem(pendingKey, JSON.stringify({ requestId, fingerprint }));

@@ -258,3 +258,11 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 
 - Cập nhật mốc CI hiện hành trong các tài liệu staging/security/design theo run 437; làm rõ thứ tự migration bằng version timestamp thay vì cách gọi dễ nhầm “migration 18–23”. Run 437, ID `48470959996`, commit `84ffbbd685840fd3c1e8eb98af0e6df768d02112`: **success** toàn bộ, bao gồm thực thi postflight fail-closed trên PostgreSQL.
 - Tình trạng cuối lượt: NX-PUSH-017/018, NX-STAGE-001A/001B và NX-DOC-001 đã đạt trong phạm vi source/CI. NX-STAGE-001 đến NX-STAGE-009 vẫn chờ môi trường Supabase staging riêng, quyền kết nối, backup và nghiệm thu runtime; không được coi CI là staging, không deploy production.
+
+
+## 18. ĐỒNG NHẤT KIỂM TRA UUID IDEMPOTENCY Ở CLIENT VÀ EDGE FUNCTION — NX-PUSH-019
+
+- Rà soát luồng gửi phản ánh từ `index.html` đến `feedback-create`: Edge Function đã kiểm tra UUID theo đúng cấu trúc UUID có version/variant; client chỉ kiểm tra chuỗi 36 ký tự gồm hex và dấu gạch ngang. Nếu localStorage chứa giá trị 36 ký tự sai cấu trúc, client sẽ tái sử dụng request ID đó và server từ chối lặp lại, khiến yêu cầu hợp lệ không thể tiến tiếp cho đến khi fingerprint thay đổi hoặc dữ liệu lưu cục bộ được làm mới.
+- Đã thay kiểm tra lỏng ở client bằng cùng một regex UUID chặt như Edge Function; thêm static validator buộc hai nơi dùng cùng mẫu để tránh lệch chuẩn về sau.
+- Không thay đổi cách tạo request ID (`crypto.randomUUID()`), fingerprint, dữ liệu lưu localStorage, RPC, migration hoặc nội dung phản ánh. Chỉ làm chặt kiểm tra dữ liệu request ID đã lưu.
+- Trạng thái NX-PUSH-019: sửa trên feature branch; đang chờ CI kiểm tra JavaScript và static validators. Chưa triển khai production/staging.
