@@ -37,20 +37,20 @@ type DeliveryRow = {
 };
 
 
-class DatabaseRequestTimeoutError extends Error {
+class AmbiguousDatabaseRequestError extends Error {
   constructor(cause?: unknown) {
     super("Supabase request failed before a response; database outcome may be ambiguous", { cause });
-    this.name = "DatabaseRequestTimeoutError";
+    this.name = "AmbiguousDatabaseRequestError";
   }
 }
 
 function isAmbiguousDatabaseError(error: unknown, depth = 0): boolean {
   if (depth > 3 || !error || typeof error !== "object") return false;
-  if (error instanceof DatabaseRequestTimeoutError) return true;
+  if (error instanceof AmbiguousDatabaseRequestError) return true;
   const candidate = error as { name?: unknown; message?: unknown; cause?: unknown };
   const name = typeof candidate.name === "string" ? candidate.name : "";
   const message = typeof candidate.message === "string" ? candidate.message : "";
-  if (name === "FetchError" || name === "DatabaseRequestTimeoutError" ||
+  if (name === "FetchError" || name === "AmbiguousDatabaseRequestError" ||
       /fetch failed|network request failed|connection (?:reset|closed|refused)|timed? ?out|aborted/i.test(message)) {
     return true;
   }
@@ -78,7 +78,7 @@ async function fetchWithDbTimeout(input: RequestInfo | URL, init: RequestInit = 
     // A timeout, DNS failure, reset, or lost response can happen after the
     // database committed. Treat all transport failures as ambiguous and let
     // the lease be yielded/recovered instead of charging a processing failure.
-    throw new DatabaseRequestTimeoutError(error);
+    throw new AmbiguousDatabaseRequestError(error);
   } finally {
     clearTimeout(timeoutId);
     callerSignal?.removeEventListener("abort", abortFromCaller);
