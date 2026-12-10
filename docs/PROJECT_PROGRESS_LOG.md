@@ -2,23 +2,23 @@
 
 Cập nhật: 10/12/2026  
 Nhánh: `feature/audit-push-notifications-2026-12-10`  
-Commit đã kiểm tra gần nhất: `487a3638e48d3420649d0318fc1a03d655e09f90` (CI run 395 success).  
+Commit đã kiểm tra gần nhất: `dcc34c87ca1b00ecff26162f23d7d8173456f6a6` (CI run 397 success).  
 Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằng chứng kiểm tra tương ứng. Kiểm thử CI không được diễn giải thành nghiệm thu staging hoặc production.
 
 ## 1. ĐÃ HOÀN THÀNH – ĐẠT TRONG PHẠM VI CI / MÃ NGUỒN
 
 | Mã | Hạng mục | Bằng chứng | Phạm vi kết luận |
 |---|---|---|---|
-| NX-PUSH-001 | Bộ kiểm tra CI cho NINH XÁ SỐ V1 | GitHub Actions run 387, run ID `48459810508`, commit `5eaa05c`, conclusion `success` | Tất cả bước của job validate đều hoàn tất thành công. |
-| NX-PUSH-002 | Kiểm tra JavaScript ứng dụng inline | Run 387, step “Check inline application JavaScript” success | Kiểm tra tĩnh/CI, không thay thế kiểm thử giao diện trên thiết bị. |
-| NX-PUSH-003 | Kiểm tra tĩnh SQL migration và cấu hình fail-closed/CORS | Run 387: các step SQL migrations, Web Push client, Edge Function CORS đều success | Xác nhận các invariant trong mã nguồn được kiểm tra. |
-| NX-PUSH-004 | Chạy bộ 14 migration và integration SQL trên PostgreSQL CI | Run 387, step “Execute Web Push migrations against PostgreSQL” success | PostgreSQL CI fixture; không phải Supabase staging/production. |
-| NX-PUSH-005 | Kiểm tra dispatcher, lease/fairness và giới hạn fan-out | Run 387, step “Validate lease-safe push dispatcher” success | Validator mã nguồn; chưa đo tải trên hạ tầng thật. |
-| NX-PUSH-006 | Kiểm tra 6 Edge Function security invariants | Run 387, step “Validate six Edge Function security invariants” success | Kiểm tra tĩnh; chưa xác minh JWT/RLS/gateway trên Supabase thật. |
-| NX-PUSH-007 | Deno type-check cho Supabase Edge Functions | Run 387, step “Type-check Supabase Edge Functions” success | Xác nhận kiểu biên dịch; chưa chứng minh runtime provider tương thích. |
+| NX-PUSH-001 | Bộ kiểm tra CI cho NINH XÁ SỐ V1 | GitHub Actions run 397, ID `48462942596`, commit `dcc34c8`, conclusion `success` | Tất cả 18 bước của job validate đều hoàn tất thành công. |
+| NX-PUSH-002 | Kiểm tra JavaScript ứng dụng inline | Run 397, step “Check inline application JavaScript” success | Kiểm tra tĩnh/CI, không thay thế kiểm thử giao diện trên thiết bị. |
+| NX-PUSH-003 | Kiểm tra tĩnh SQL migration và cấu hình fail-closed/CORS | Run 397: các step SQL migrations, Web Push client, Edge Function CORS đều success | Xác nhận các invariant trong mã nguồn được kiểm tra. |
+| NX-PUSH-004 | Chạy bộ 15 migration và integration SQL trên PostgreSQL CI | Run 397, step “Execute Web Push migrations against PostgreSQL” success | PostgreSQL CI fixture; không phải Supabase staging/production. |
+| NX-PUSH-005 | Kiểm tra dispatcher, lease/fairness và giới hạn fan-out | Run 397, step “Validate lease-safe push dispatcher” success | Validator mã nguồn; chưa đo tải trên hạ tầng thật. |
+| NX-PUSH-006 | Kiểm tra 6 Edge Function security invariants | Run 397, step “Validate six Edge Function security invariants” success | Kiểm tra tĩnh; chưa xác minh JWT/RLS/gateway trên Supabase thật. |
+| NX-PUSH-007 | Deno type-check cho Supabase Edge Functions | Run 397, step “Type-check Supabase Edge Functions” success | Xác nhận kiểu biên dịch; chưa chứng minh runtime provider tương thích. |
 | NX-PUSH-008 | Bổ sung xử lý kết quả DB không xác định do lỗi mạng/timeout | Commit `a1d05dd`; validator dispatcher và Deno type-check ở run 387 đạt | Lỗi transport có thể xảy ra sau commit được coi là ambiguous; tránh tăng failure budget sai và dựa vào lease recovery. |
 | NX-PUSH-009 | Bảo toàn nguyên nhân lỗi qua các lớp bọc lỗi DB | Commit `a1d05dd`; static validator run 387 đạt | Giúp nhận diện lỗi mạng/timeout ở lớp xử lý ngoài. |
-| NX-PUSH-010 | Bổ sung test giới hạn snapshot 10.001 recipient và dọn fixture | Integration SQL test chạy trong run 387 thành công | Kiểm tra từ chối vượt giới hạn 10.000, không ghi snapshot/delivery một phần trong PostgreSQL CI fixture. |
+| NX-PUSH-010 | Bổ sung test giới hạn snapshot 10.001 recipient và dọn fixture | Integration SQL test chạy trong run 397 thành công | Kiểm tra từ chối vượt giới hạn 10.000, không ghi snapshot/delivery một phần trong PostgreSQL CI fixture. |
 | NX-PUSH-011 | Cập nhật tài liệu staging, checklist triển khai và scale readiness | Commit trên feature branch; nội dung được rà soát cùng runbook | Tài liệu đã phản ánh migration 23, giới hạn snapshot và timeout DB; không đồng nghĩa đã triển khai. |
 
 ## 2. ĐANG CÓ – CHƯA ĐỦ BẰNG CHỨNG NGHIỆM THU THỰC TẾ
@@ -75,24 +75,12 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - GitHub Actions run 395, ID `48462617900`, commit `487a3638e48d3420649d0318fc1a03d655e09f90`: **success**. PostgreSQL migration/integration tests, effective RLS/ACL regression, concurrency script, static validators, Edge Function security checks và Deno type-check đều thành công. Đây là CI PostgreSQL fixture, không phải Supabase staging.
 - Các run 391–394 có thất bại trong quá trình hoàn thiện test harness: lần lượt là chữ ký hàm cũ trong ACL test, biểu thức regex validator, assertion regex không khớp và khai báo biến validator trùng. Đã sửa; run 395 là lần kiểm tra đầy đủ sau các sửa đổi và đạt.
 - Đã thay cache version Service Worker từ `ninhxaso-v1.4` sang `ninhxaso-v1.5` để khi triển khai bản giao diện mới, trình duyệt cũ nhận bản HTML có request ID bắt buộc. Thay đổi này cần kiểm thử cập nhật PWA trên thiết bị thật ở staging.
-- Trạng thái mục: **Đã triển khai trên feature branch + CI đạt**; chưa áp dụng migration 24 lên Supabase; chưa deploy Edge Function; chưa kiểm thử thiết bị thật.
+- Trạng thái mục NX-PUSH-012: **Đã triển khai trên feature branch + CI đạt**; chưa áp dụng migration 24 lên Supabase; chưa deploy Edge Function; chưa kiểm thử thiết bị thật.
+- CI run 397, ID `48462942596`, commit `dcc34c87ca1b00ecff26162f23d7d8173456f6a6`, đã kiểm tra lại toàn bộ feature branch sau cập nhật tài liệu và Service Worker cache v1.5: **success**, đủ 18 bước. Run 396 bị hủy do commit tài liệu mới hơn thay thế; không phải lỗi kiểm thử.
+- Đối chiếu mới nhất với `main`: ahead 476, behind 0; không merge/deploy production.
 
 ### Việc tiếp theo sau mục idempotency
 
 1. Hoàn tất rà soát quyền truy cập và bảo vệ dữ liệu (RLS/grants/JWT, X-Forwarded-For, CORS và log) ở mức mã nguồn; các kiểm tra phụ thuộc Gateway phải chờ staging.
 2. Sau đó kiểm thử phục hồi end-to-end: phản ánh có phản hồi mạng bị mất, gửi lại cùng mã; worker timeout/khởi động lại; lease hết hạn; gửi tiếp từ ledger mà không mất hoặc gửi trùng thông báo.
 3. Chỉ khi các kiểm thử trên đạt mới chuyển sang đo tải và độ trễ với quy mô thiết bị thực tế.
-
-
-
-## 7. KHẮC PHỤC GỬI PHẢN ÁNH TRÙNG — IDEMPOTENCY
-
-- **Phát hiện:** thao tác gửi hai lần hoặc gửi lại sau timeout/mất phản hồi có thể tạo nhiều bản ghi phản ánh và nhiều sự kiện push cho cùng một yêu cầu. Trước sửa, RPC `nx_create_feedback_with_push_link` không nhận mã yêu cầu duy nhất.
-- **Đã triển khai trên feature branch:** migration `20261224000000_feedback_idempotency.sql` thêm `feedbacks.idempotency_key` và unique partial index; RPC nhận `p_request_id`, trả lại ID cũ nếu cùng mã và cùng payload; từ chối dùng lại mã với payload khác. Yêu cầu từ client được gắn UUID; client lưu tạm UUID + fingerprint nội dung (không lưu nội dung phản ánh trong khóa chờ), tái sử dụng khóa sau kết quả mạng không chắc chắn, chặn nhấn gửi đồng thời.
-- **Phạm vi chống trùng:** một request ID tạo tối đa một feedback row và một trigger event; retry cùng payload trả về cùng feedback ID. Nội dung khác dùng cùng request ID bị từ chối. Người dân gửi một phản ánh mới sau khi lần trước thành công sẽ nhận request ID mới.
-- **Kiểm thử được bổ sung:** PostgreSQL integration test cho retry cùng mã / khác payload; concurrency script gửi 20 request đồng thời cùng request ID và xác minh một feedback row, một outbox event. Bộ validator tĩnh kiểm tra migration, Edge Function, client và test.
-- **CI:** các run 391–394 thất bại trong quá trình hoàn thiện validator (lỗi pattern kiểm tra, rồi khai báo biến trùng); đã sửa theo log cụ thể, không bỏ qua bước. Run 395 (ID `48462617900`) trên commit `487a3638e48d3420649d0318fc1a03d655e09f90` **success**, toàn bộ 18 bước trong job validate thành công: JavaScript, static SQL, fail-closed client, CORS, migrations + PostgreSQL integration, dispatcher, 6 Edge Function security invariants và Deno type-check.
-- **Kết luận:** mục NX-PUSH-012 **ĐÃ TRIỂN KHAI TRÊN NHÁNH + CI ĐẠT**. Chưa áp dụng migration hoặc deploy Edge Function lên Supabase staging/production; chưa có kiểm thử người dùng thật.
-- **Điểm cần lưu ý ở lần rà soát kế tiếp:** xác minh hành vi retry khi rate-limit gần ngưỡng, các luồng nhiều tab/thiết bị, và bảo đảm migration thay đổi chữ ký RPC tương thích với các lời gọi hiện có. Không đánh dấu staging đạt trước khi chạy trên staging.
-- **CI các lượt sửa:** run 391–394 là các lần kiểm tra thất bại trong khi đang chỉnh validator; run 395 mới là bằng chứng đạt cho bộ mã nguồn hiện tại.
-- **Branch:** đối chiếu sau commit mã nguồn cho thấy ahead 476, behind 0 so với `main`; không merge/deploy.
