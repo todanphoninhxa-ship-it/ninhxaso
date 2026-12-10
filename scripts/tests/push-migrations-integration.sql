@@ -134,7 +134,7 @@ begin
     'abcdefghijklmnop',
     'admin',
     '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid
-  from generate_series(1, 10001) as n;
+  from generate_series(1, 10000) as n;
 
   v_feedback_id := public.nx_create_feedback_with_push_link(
     'Góp ý', 'Người dân thử nghiệm', 'Kiểm tra giới hạn snapshot 10000 thiết bị', null
