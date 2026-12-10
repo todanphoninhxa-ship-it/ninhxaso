@@ -144,7 +144,7 @@ The feature branch already contains the citizen/admin enable and disable control
 
 ## Cập nhật rà soát tiếp theo
 
-- 10/12/2026: CI run 336 tại commit `25e4940aec1a2c5e29db3859e1018c9fe86fd6db` hoàn thành **success** cho toàn bộ các bước: JavaScript, static SQL security, fail-closed client, 13 migrations trên PostgreSQL fixture, integration tests, fairness/lease/index checks và Deno type-check 6 Edge Functions. Đây không phải xác nhận đã áp dụng migration lên Supabase.
+- 10/12/2026: CI run 336 tại commit `61d37c142af103645091691e15b66a3daa9ca3d4` hoàn thành **success** cho toàn bộ các bước: JavaScript, static SQL security, fail-closed client, 13 migrations trên PostgreSQL fixture, integration tests, fairness/lease/index checks, read-only EXPLAIN ANALYZE xác nhận ba đường truy vấn dùng đúng index và Deno type-check 6 Edge Functions. Đây không phải xác nhận đã áp dụng migration lên Supabase.
 - 10/12/2026: cập nhật lại mục trạng thái tích hợp client để tránh mâu thuẫn với các phần mô tả sau: UI và lời gọi Edge Function đã có trong mã nguồn, nhưng feature flag vẫn khóa; chưa có thiết bị nào đăng ký push thật.
 - 10/12/2026: năm Edge Functions có giao diện trình duyệt được chuyển sang đọc `NX_ALLOWED_ORIGIN` (giữ fallback production origin); bổ sung CI kiểm tra không dùng wildcard CORS. Staging phải cấu hình đúng origin riêng trước khi test trình duyệt.
 
