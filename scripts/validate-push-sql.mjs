@@ -221,7 +221,7 @@ requireText(runtimeAudit, /lease_expirations/i, "runtime diagnostics distinguish
 requireText(runtimeAudit, /prior_lease_expirations/i, "runtime diagnostics expose prior lease expirations in recovery audit");
 requireText(runtimeAudit, /oldest_scheduling_ticket/i, "runtime diagnostics report queue scheduling fairness state");
 requireText(fairQueueExplain, /begin read only/i, "fair queue EXPLAIN diagnostics run in a read-only transaction");
-requireText(fairQueueExplain, /explain \\(analyze, buffers, verbose\\)/i, "fair queue diagnostics use EXPLAIN ANALYZE with buffer statistics");
+requireText(fairQueueExplain, /explain\\s+\\(analyze,\\s*buffers,\\s*verbose\\)/i, "fair queue diagnostics use EXPLAIN ANALYZE with buffer statistics");
 requireText(fairQueueExplain, /push_outbox_fair_claim_idx/i, "fair claim index has a documented plan check");
 requireText(fairQueueExplain, /push_outbox_expired_lease_idx/i, "expired lease index has a documented plan check");
 requireText(fairQueueExplain, /push_outbox_deliveries_pending_cursor_idx/i, "pending delivery cursor index has a documented plan check");
