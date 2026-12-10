@@ -46,7 +46,7 @@ Deno.test("provider still in flight after lease takeover: stale worker cannot wr
 
   const workerA = sendAndRecordDelivery(
     async () => {
-      providerStarted.resolve();
+      providerStarted.resolve(undefined);
       await releaseProvider.promise;
     },
     async () => {

@@ -191,6 +191,8 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 
 ## 13. FAULT-INJECTION PUSH PROVIDER / LEASE IN-FLIGHT — NX-PUSH-017 (ĐÃ TÍCH HỢP, CHỜ CI)
 
+- Lưu ý quy trình: một commit trung gian (run 417) dùng tree nền cũ nên không mang theo các static checks bổ sung từ commit cha về payload/deep-link; CI phát hiện ở bước dispatcher validator. Đã khôi phục nguyên vẹn tree của commit cha trước khi tiếp tục, không bỏ các kiểm tra đó. Bản tích hợp được kiểm tra lại ở run kế tiếp.
+
 - Đã tạo seam kiểm thử dùng chung với dispatcher tại `supabase/functions/push-dispatch/send-and-record.ts`. Dispatcher gọi đúng helper này để giữ thứ tự: provider resolve thành công trước, sau đó mới ghi ledger `delivered`. Lỗi provider được trả về nhánh xử lý hiện có; lỗi ghi ledger/lease được ném ra ngoài, không bị nhầm thành lỗi provider.
 - Đã thêm `scripts/tests/push-delivery.test.ts` với hai fault injection:
   1. Fake provider đã chấp nhận thông báo nhưng làm mất response/kết nối bị reset: helper không ghi `delivered`, trả lỗi để dispatcher đi vào nhánh retry hiện hữu. Đây là kiểm thử at-least-once, không tuyên bố exactly-once.
