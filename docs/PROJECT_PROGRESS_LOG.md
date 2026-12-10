@@ -611,3 +611,11 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Đã kiểm tra mã nguồn trước triển khai: CSS nằm trong `<style>`, URL Supabase vẫn là Staging, bản sửa luồng PASSWORD_RECOVERY vẫn còn.
 - Trạng thái: **Đã triển khai và xác minh HTTP/mã nguồn/cache; chờ người dùng kiểm tra trực quan trên iPhone.**
 - Production không thay đổi; không merge `main`, không thay đổi Supabase/dữ liệu, không bật Push/cron/scheduler.
+
+
+### Nghiệm thu trực quan trên iPhone — NX-V1-UI-ICON-001 (10/12/2026)
+
+- Sau khi hướng dẫn người dùng đóng/mở lại ứng dụng để làm mới cache, người dùng xác nhận: “Được rồi”.
+- Kết luận: biểu tượng ngôi nhà nền xanh đậm, nét trắng đã hiển thị đúng trên ứng dụng iPhone; hạng mục **ĐÃ HOÀN THÀNH – ĐƯỢC NGƯỜI DÙNG XÁC NHẬN**.
+- Giữ nguyên thiết kế hiện tại; không cần chỉnh sửa hoặc triển khai thêm cho hạng mục này.
+- Phạm vi: chỉ xác nhận hiển thị giao diện trên Staging. Không merge `main`, không deploy Production; Production không thay đổi.
