@@ -63,7 +63,8 @@ Thực hiện từng bước, kiểm tra kết quả sau mỗi bước:
 11. `20261219000000_outbox_delivery_ledger.sql`
 12. `20261220000000_push_retry_after.sql` — cập nhật completion RPC để nhận thời gian chờ do provider yêu cầu.
 13. `20261221000000_push_fair_chunking.sql` — thêm yield lease, lịch claim công bằng và tách failure attempts khỏi lease expirations.
-14. Deploy `push-dispatch` sau khi migration 10–13 hoàn tất; chỉ gọi bằng secret staging qua scheduler/webhook thử nghiệm.
+14. `20261222000000_push_fair_queue_indexes.sql` — thêm index cho fair claim, expired lease recovery và pending delivery cursor.
+15. Deploy `push-dispatch` sau khi migration 10–14 hoàn tất; chỉ gọi bằng secret staging qua scheduler/webhook thử nghiệm.
 
 Không chạy đồng thời các migration. Xác minh schema_migrations sau mỗi lần chạy. Nếu có lỗi, dừng, lưu lỗi và đối chiếu trạng thái database trước khi thử lại.
 
@@ -93,7 +94,7 @@ Sau khi deploy dispatcher trên staging:
 
 **Cách lấy lease hiện hành:** dispatcher claim từng event ngay trước khi xử lý, tối đa 20 event trong một invocation. Không claim trước một lô 20 lease rồi mới xử lý tuần tự; cách cũ có thể làm lease của các event chờ hết hạn. Trong staging cần đo thời gian thực tế của một event nhiều thiết bị, thời gian invocation và độ trễ hàng đợi trước khi quyết định lịch gọi worker.
 
-**Cơ chế fairness đã có trên nhánh và CI run 295 đã đạt, nhưng chưa được staging nghiệm thu:** dispatcher giới hạn 25 recipient hoặc 45 giây mỗi lát, tối đa 90 giây mỗi invocation; yield lease có fencing, chuyển event vừa yield về cuối hàng đợi và không tiêu hao failure attempts; khi không còn event khác sẵn sàng, worker resume event đã yield lâu nhất trong cùng invocation. Migration 21 tách số lần lỗi thực tế khỏi số lần lease hết hạn. CI mô phỏng 3.003 recipient qua các lát 25 thiết bị và kiểm tra event nhỏ được xử lý trước khi event lớn tiếp tục. Staging vẫn phải xác minh worker runtime, scheduler cadence, độ trễ thực tế và provider response.
+**Cơ chế fairness đã có trên nhánh và CI run 295 đã đạt, nhưng chưa được staging nghiệm thu:** dispatcher giới hạn 25 recipient hoặc 45 giây mỗi lát, tối đa 90 giây mỗi invocation; yield lease có fencing, chuyển event vừa yield về cuối hàng đợi và không tiêu hao failure attempts; khi không còn event khác sẵn sàng, worker resume event đã yield lâu nhất trong cùng invocation. Migration 21 tách số lần lỗi thực tế khỏi số lần lease hết hạn; migration 22 thêm ba index cho queue/ledger. Sau khi áp dụng migration 22, chạy `EXPLAIN (ANALYZE, BUFFERS)` cho claim query, expired-lease recovery và truy vấn pending-delivery cursor trên dữ liệu giả lập 3.000–5.000 subscription. CI mô phỏng 3.003 recipient qua các lát 25 thiết bị và kiểm tra event nhỏ được xử lý trước khi event lớn tiếp tục. Staging vẫn phải xác minh worker runtime, scheduler cadence, độ trễ thực tế và provider response.
 
 1. Tạo event thử nghiệm và xác nhận event được claim kèm lease token.
 2. Chạy hai worker cạnh tranh; chỉ worker sở hữu lease hiện tại được ghi ledger/complete.
