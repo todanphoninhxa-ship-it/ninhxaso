@@ -490,3 +490,21 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 2. Xác nhận riêng rằng cặp VAPID public/private đã được lưu cùng một lần tạo khóa (không gửi private key qua chat); chỉ sau đó mới cân nhắc đăng ký một thiết bị thử nghiệm có sự đồng ý rõ ràng.
 3. Chưa gửi Push thật, chưa gọi dispatcher bằng secret hợp lệ và chưa tạo scheduler/cron nếu chưa có phê duyệt riêng.
 
+## NX-STAGE-017 — Đối soát số bản ghi sau kiểm thử endpoint (10/12/2026)
+
+- Xác nhận đúng Supabase project `ninhxaso-staging`, ref `myxzhantovuukuxqldah`, trạng thái `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Chạy một truy vấn SQL chỉ đọc (SELECT COUNT) trên đúng ba bảng staging:
+  - `public.push_subscriptions`: 0 bản ghi.
+  - `public.push_outbox`: 0 bản ghi.
+  - `public.feedbacks`: 0 bản ghi.
+- Kết luận: không có đăng ký thiết bị, outbox hoặc phản ánh nào được tạo trong các lượt kiểm thử HTTP vừa thực hiện; trạng thái dữ liệu đúng như mong đợi.
+- Không có câu lệnh INSERT/UPDATE/DELETE/DDL; không thay đổi schema hoặc dữ liệu.
+- Trạng thái: **Đối soát dữ liệu staging đạt — cả ba bảng đều bằng 0.**
+- Chưa đăng ký thiết bị, chưa yêu cầu quyền thông báo, chưa gửi Push thật, chưa gọi dispatcher với secret hợp lệ, chưa tạo scheduler/cron. Production không thay đổi.
+
+### Cổng tiếp theo — thiết bị thử nghiệm
+
+- Muốn kiểm tra tiếp cần có sự đồng ý riêng của anh cho việc đăng ký một thiết bị thử nghiệm trên Staging. Bước này sẽ tạo một bản ghi subscription trong `push_subscriptions` và lưu token thiết bị dạng hash; không phải chỉ là truy vấn đọc.
+- Trước khi làm, cần xác nhận cặp VAPID public/private đã được lưu cùng một lần tạo khóa. Không gửi private key vào chat.
+- Chỉ sau khi anh đồng ý rõ ràng mới hướng dẫn bật quyền thông báo và đăng ký một thiết bị; không gửi Push thật hoặc chạy dispatcher nếu chưa có phê duyệt riêng.
+
