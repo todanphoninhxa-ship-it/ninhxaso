@@ -209,6 +209,9 @@ forbidText(diagnosticSql, /^\s*(insert|update|delete|truncate|alter|create|drop|
 
 requireText(runtimeAudit, /push_outbox_deliveries/i, "runtime audit inspects per-recipient outcomes");
 requireText(runtimeAudit, /prior_error/i, "runtime audit preserves original dead-letter errors");
+requireText(runtimeAudit, /lease_expirations/i, "runtime diagnostics distinguish expired worker leases from delivery failures");
+requireText(runtimeAudit, /prior_lease_expirations/i, "runtime diagnostics expose prior lease expirations in recovery audit");
+requireText(runtimeAudit, /oldest_scheduling_ticket/i, "runtime diagnostics report queue scheduling fairness state");
 requireText(runtimeAudit, /oldest_pending_delivery_age/i, "runtime diagnostics report oldest pending recipient age");
 requireText(runtimeAudit, /pending_older_than_15m/i, "runtime diagnostics report stale pending recipient deliveries");
 requireText(runtimeAudit, /percentile_cont\(0\.95\)/i, "runtime diagnostics report p95 completed fan-out ledger duration");
