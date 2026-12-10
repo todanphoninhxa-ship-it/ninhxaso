@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ninhxaso-v1.9';
+const CACHE_NAME = 'ninhxaso-v1.10';
 const ASSETS = ['./', './index.html', './manifest.json', './notification-icon.svg', './notification-badge.svg'];
 
 self.addEventListener('install', (e) => {
@@ -25,7 +25,8 @@ self.addEventListener('fetch', (e) => {
   const appShellUrl = new URL('index.html', scopeUrl);
   const isAppNavigation = e.request.mode === 'navigate' &&
     requestUrl.origin === scopeUrl.origin &&
-    requestUrl.pathname === appShellUrl.pathname;
+    (requestUrl.pathname === scopeUrl.pathname ||
+      requestUrl.pathname === appShellUrl.pathname);
 
   if (isAppNavigation) {
     // Deep links retain their query string while reusing the cached app shell
