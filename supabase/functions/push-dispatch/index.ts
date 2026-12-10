@@ -37,7 +37,14 @@ type DeliveryRow = {
 };
 
 
-function fetchWithDbTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+class DatabaseRequestTimeoutError extends Error {
+  constructor() {
+    super("Supabase request exceeded the database timeout");
+    this.name = "DatabaseRequestTimeoutError";
+  }
+}
+
+async function fetchWithDbTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const controller = new AbortController();
   const callerSignal = init.signal ?? (input instanceof Request ? input.signal : undefined);
   const abortFromCaller = () => controller.abort(callerSignal?.reason);
@@ -45,15 +52,21 @@ function fetchWithDbTimeout(input: RequestInfo | URL, init: RequestInit = {}): P
   if (callerSignal?.aborted) abortFromCaller();
   else callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
 
-  const timeoutId = setTimeout(
-    () => controller.abort(new DOMException("Database request timed out", "TimeoutError")),
-    DB_REQUEST_TIMEOUT_MS,
-  );
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, DB_REQUEST_TIMEOUT_MS);
 
-  return fetch(input, { ...init, signal: controller.signal }).finally(() => {
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (timedOut) throw new DatabaseRequestTimeoutError();
+    throw error;
+  } finally {
     clearTimeout(timeoutId);
     callerSignal?.removeEventListener("abort", abortFromCaller);
-  });
+  }
 }
 
 async function completeJob(
@@ -468,6 +481,15 @@ Deno.serve(async (req: Request) => {
       await completeJob(supabase, job, true);
       processed++;
     } catch (err) {
+      if (err instanceof DatabaseRequestTimeoutError) {
+        // A timed-out database request may have committed even though its
+        // response was lost. Yield without charging a delivery failure; if
+        // the yield RPC also times out, lease recovery safely reclaims it.
+        await yieldJobLease(supabase, job).catch(() => undefined);
+        yieldedEventIds.push(job.id);
+        yielded++;
+        continue;
+      }
       const msg = err instanceof Error ? err.message : "Dispatch error";
       // If the lease was lost/expired, this fails safely; the next claim or
       // dead-letter sweep will recover the event after lease expiry.
