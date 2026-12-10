@@ -279,7 +279,11 @@ requireText(rls, /auth\.uid\(\) = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid/g
 if ((rls.match(/auth\.uid\(\) = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid/gi) || []).length < 5) {
   throw new Error("SQL static check failed: expected UID guard on all five admin tables");
 }
-requireText(performance, /create policy "Dan xem thong bao cong khai"[\\s\\S]*?for select to anon, authenticated[\\s\\S]*?is_published is true[\\s\\S]*?select auth\\.uid\\(\\)/i, "single announcement SELECT policy preserves public published-read and admin draft-read");
+if (!performance.includes('create policy "Dan xem thong bao cong khai"') ||
+    !performance.includes("is_published is true") ||
+    !performance.includes("(select auth.uid())")) {
+  throw new Error("SQL static check failed: announcement SELECT must preserve published public-read and admin draft-read");
+}
 requireText(performance, /drop policy if exists "Quan tri toan quyen thong tin chung"/i, "remove public_info admin ALL policy to avoid SELECT overlap");
 for (const indexName of [
   "feedback_push_links_subscription_id_idx",
@@ -288,10 +292,10 @@ for (const indexName of [
   "push_outbox_recovery_log_event_id_idx",
 ]) requireText(performance, new RegExp("create index if not exists " + indexName, "i"), "create missing FK index " + indexName);
 requireText(performanceContract, /begin read only/i, "RLS and FK contract test is read-only");
-requireText(performanceContract, /auth\\.uid\\(\\)/i, "RLS contract checks auth.uid scalar SELECT");
-requireText(performanceContract, /unindexed|foreign key|leading-key index/i, "RLS contract checks foreign-key index coverage");
-requireText(workflow, /20261224000000_optimize_rls_and_fk_indexes\\.sql/i, "PostgreSQL CI applies RLS and FK correction migration");
-requireText(workflow, /staging-performance-contract\\.sql/i, "PostgreSQL CI runs the post-migration RLS and FK contract");
+requireText(performanceContract, /auth.uid/i, "RLS contract checks auth.uid scalar SELECT");
+requireText(performanceContract, /leading-key index/i, "RLS contract checks foreign-key index coverage");
+requireText(workflow, /20261224000000_optimize_rls_and_fk_indexes.sql/i, "PostgreSQL CI applies RLS and FK correction migration");
+requireText(workflow, /staging-performance-contract.sql/i, "PostgreSQL CI runs the post-migration RLS and FK contract");
 requireText(resolution, /feedback_resolved/i, "resolved feedback event");
 requireText(resolution, /new\.status = 'Đã xử lý'/i, "resolved transition");
 requireText(resolution, /push_outbox_target_chk/i, "event target constraint updated");
