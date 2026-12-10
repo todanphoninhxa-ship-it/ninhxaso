@@ -62,6 +62,7 @@ const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
 const runtimeAudit = fs.readFileSync("supabase/diagnostics/20261219_outbox_runtime_audit.sql", "utf8");
 const fairQueueExplain = fs.readFileSync("supabase/diagnostics/20261222_fair_queue_explain.sql", "utf8");
 const dispatcher = fs.readFileSync("supabase/functions/push-dispatch/index.ts", "utf8");
+const retryAfterParser = fs.readFileSync("supabase/functions/push-dispatch/retry-after.ts", "utf8");
 const appHtml = fs.readFileSync("index.html", "utf8");
 const citizenRegister = fs.readFileSync("supabase/functions/push-register-citizen/index.ts", "utf8");
 const citizenUnregister = fs.readFileSync("supabase/functions/push-unregister-citizen/index.ts", "utf8");
@@ -192,9 +193,9 @@ if (!snapshotIntegrationTest.includes("from generate_series(1, 10000) as n;")) {
 }
 requireText(snapshotIntegrationTest, /partial delivery rows/i, "snapshot overflow test asserts atomic rollback without partial delivery rows");
 requireText(dispatcher, /getRetryAfterSeconds\(providerError\)/i, "dispatcher reads provider Retry-After for HTTP 429");
-requireText(dispatcher, /headers\.get\("retry-after"\)/i, "dispatcher reads Retry-After from Headers responses");
-requireText(dispatcher, /Date\.parse\(trimmed\)/i, "dispatcher supports HTTP-date Retry-After values");
-requireText(dispatcher, /Number\(trimmed\)/i, "dispatcher supports delta-seconds Retry-After values");
+requireText(retryAfterParser, /headers\.get\("retry-after"\)/i, "Retry-After parser reads Headers responses");
+requireText(retryAfterParser, /Date\.parse\(trimmed\)/i, "Retry-After parser supports HTTP-date values");
+requireText(retryAfterParser, /Number\(trimmed\)/i, "Retry-After parser supports delta-seconds values");
 
 requireText(dispatcher, /p_retry_after_seconds:\s*retryAfterSeconds/i, "dispatcher passes Retry-After to the completion RPC");
 requireText(dispatcher, /timeout:\s*10_000/i, "each provider request has a bounded 10-second timeout");
