@@ -108,6 +108,9 @@ CREATE POLICY "Quan tri xem va ghi nhat ky" ON public.audit_logs
 REVOKE ALL ON TABLE public.announcements, public.feedbacks, public.tasks, public.public_info, public.audit_logs
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON TABLE public.announcements, public.public_info TO anon;
+-- SELECT is granted on feedbacks so clients receive an empty result under RLS, not a table-privilege error.
+-- No SELECT policy exists for anon, so feedback rows remain inaccessible.
+GRANT SELECT ON TABLE public.feedbacks TO anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE
   public.announcements, public.feedbacks, public.tasks, public.public_info, public.audit_logs
   TO authenticated;
