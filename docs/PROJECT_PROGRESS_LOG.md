@@ -381,3 +381,16 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Vì chưa xác nhận secrets, không triển khai 6 Edge Functions, không gọi endpoint dispatch, không tạo scheduler, không bật Push. Production vẫn không bị thay đổi.
 - Bước tiếp theo: anh lưu đủ 6 custom secrets trực tiếp tại Dashboard staging theo checklist; chỉ cần xác nhận đã lưu, không gửi giá trị. Sau đó mới deploy và kiểm thử từng luồng trên staging.
 - Trạng thái NX-STAGE-009: **CI mới nhất đạt; staging khỏe; Edge Functions vẫn 0; đang chờ hoàn tất cấu hình secrets để mở cổng triển khai.**
+
+## NX-STAGE-010 — Deploy 6 Edge Functions lên Supabase staging
+- Ngày thực hiện: 10/12/2026.
+- Người quản lý xác nhận đã thay mới và lưu hai custom secrets `NX_RATE_LIMIT_SALT` và `NX_PUSH_DISPATCH_SECRET` trong Supabase staging; không thu thập hoặc ghi lại giá trị bí mật.
+- Đã đọc lại checklist `supabase/staging/EDGE_FUNCTION_STAGING_CHECKLIST.md` và lấy mã nguồn trực tiếp từ nhánh `feature/audit-push-notifications-2026-12-10`.
+- Đã deploy thành công 6 Edge Functions vào project staging `myxzhantovuukuxqldah`: `feedback-create`, `push-dispatch`, `push-register-admin`, `push-register-citizen`, `push-unregister-admin`, `push-unregister-citizen`.
+- `push-dispatch` được deploy kèm đủ `retry-after.ts` và `send-and-record.ts`.
+- Cả 6 function được cấu hình `verify_jwt=false` theo checklist và thiết kế handler hiện tại; handler tự kiểm tra origin, JWT quản trị hoặc dispatch secret theo từng endpoint.
+- Đã gọi công cụ liệt kê Edge Functions sau triển khai: xác nhận đúng 6 function và cả 6 ở trạng thái `ACTIVE`.
+- Chưa thực hiện kiểm thử HTTP chức năng/đăng ký thiết bị trong bước này; chưa gọi dispatcher, chưa tạo cron/scheduler, chưa gửi Push thực tế.
+- Frontend staging vẫn giữ `PUSH_CLIENT_ENABLED=false`; chưa bật đăng ký Push trên giao diện.
+- Production project `pvjailftlbtmwbtkxovg` không bị thay đổi.
+- Trạng thái: **Đã triển khai staging; còn kiểm thử an toàn trước khi thử Push trên thiết bị thử nghiệm.**
