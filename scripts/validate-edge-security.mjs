@@ -29,7 +29,7 @@ for (const key of ["feedback", "citizenRegister", "adminRegister", "citizenUnreg
 for (const key of ["adminRegister", "adminUnregister"]) {
   const code = source[key];
   if (!code.includes('authorization.startsWith("Bearer ")')) fail(`${key}: Bearer token check missing`);
-  if (!code.includes("auth.getUser()") || !/\\w+\\.user\\?\\.id !== ADMIN_UID/.test(code)) {
+  if (!code.includes("auth.getUser()") || !/\w+\.user\?\.id !== ADMIN_UID/.test(code)) {
     fail(`${key}: server-side Supabase user verification and fixed admin UID check required`);
   }
 }
