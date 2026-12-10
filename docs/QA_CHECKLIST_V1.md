@@ -151,7 +151,7 @@ Do chưa có thông báo, nội dung công khai và công việc, các màn hìn
 - C-01: người dùng mở lại PWA Staging, thanh đồng bộ báo màu xanh — **ĐẠT Ở BƯỚC KẾT NỐI BAN ĐẦU**.
 - C-07/C-08: người dùng xác nhận form có Loại, Người gửi, Nội dung; đã xem danh sách 4 loại cũ. Chưa gửi bản ghi thử mới.
 - Danh mục sau khi cập nhật: Phản ánh sự cố; Góp ý cộng đồng; Vệ sinh môi trường; An ninh trật tự; Hạ tầng, điện, nước, đường giao thông; Khác.
-- Biểu mẫu mới có thêm Địa điểm xảy ra và Ảnh đính kèm; hai trường này không bắt buộc. Nội dung bắt buộc tối thiểu 5 ký tự, tối đa 2.000 ký tự. Địa điểm tối đa 250 ký tự. Ảnh chỉ nhận JPEG/PNG/WEBP, tối đa 2 MB.
+- Biểu mẫu mới có thêm Địa điểm xảy ra và Ảnh đính kèm; hai trường này không bắt buộc. Nội dung bắt buộc tối thiểu 5 ký tự, tối đa 2.000 ký tự. Địa điểm tối đa 250 ký tự. **Giới hạn 2 MB/1 ảnh trong ghi nhận ban đầu đã được thay thế bởi NX-QA-004: tối đa 3 ảnh gốc, mỗi ảnh tối đa 10 MB, tự động nén trước khi gửi.**
 - Ảnh được lưu trong bucket private feedback-attachments; người dân không có quyền đọc trực tiếp. Chỉ hai UID quản trị Staging/Production được phép đọc object qua policy; giao diện quản trị tạo signed URL 5 phút. Upload đi qua Edge Function có rate limit sẵn có, kiểm tra kích thước/MIME/chữ ký file.
 - Supabase Staging migration 20261210144024_feedback_location_private_attachments: **APPLIED**. Edge Function feedback-create: **ACTIVE version 5**.
 - Các bước còn chờ: CI trên commit mới; deploy giao diện lên Vercel Staging; người dùng kiểm thử chọn loại, gửi không ảnh, gửi có địa điểm, gửi có ảnh; Ban điều hành xem ảnh/địa điểm; xác minh RLS và dọn dữ liệu thử nếu có.
@@ -162,3 +162,14 @@ Do chưa có thông báo, nội dung công khai và công việc, các màn hìn
 
 - Service Worker cache được tăng lên v1.11 để iPhone tải giao diện biểu mẫu mới; script validate-sw-navigation.mjs kiểm tra v1.11. CI run #501 (48573298860) — **SUCCESS** toàn bộ.
 - Vercel deployment cuối cùng dpl_9fDk2Trm4Ftx3QhaoJvTN1fZvCX4 — **READY**, file tree đủ 5 tài nguyên app; alias ổn định https://ninhxaso-staging.vercel.app/ trỏ đúng deployment.
+
+## 7. Nâng cấp ảnh phản ánh — NX-QA-004 (10/12/2026)
+
+- Phương án đã được người dùng duyệt: tối đa 3 ảnh cho một phản ánh; mỗi ảnh gốc tối đa 10 MB; tự động nén ảnh trước khi tải lên.
+- Giao diện cho phép chọn nhiều ảnh, tối đa 3; chỉ nhận JPEG/PNG/WEBP. Ảnh được nén về WebP tối đa 900 KB/ảnh trên thiết bị trước khi gọi Edge Function.
+- Edge Function Staging version 6 xác minh chữ ký file và MIME, chặn quá 3 ảnh, chặn ảnh sau nén vượt 900 KB; upload riêng tư. Nếu một ảnh lỗi, các object vừa upload trong lượt đó được dọn để không lưu thiếu bộ ảnh.
+- Cột image_paths lưu danh sách đường dẫn; image_path cũ vẫn được giữ và đồng bộ ảnh đầu tiên để tương thích. Giao diện Ban điều hành có nút xem riêng từng ảnh qua signed URL 5 phút.
+- Bucket feedback-attachments: private, giới hạn cấu hình 10 MB, chỉ JPEG/PNG/WEBP. Người dân không được đọc object trực tiếp; policy đọc ảnh của quản trị giữ nguyên.
+- Migration 20261225000000_feedback_multiple_attachments đã áp dụng trên Staging. Đã kiểm tra có 3 phản ánh hiện hữu, 1 đường dẫn ảnh cũ đã được backfill; không có hàng nào vượt giới hạn 3 ảnh.
+- CI run #509 / ID 48575641250: **SUCCESS**. Vercel deployment dpl_BudGSrU7EyzAWm85yTN4dxdZcUy5: **READY**, alias ổn định đã được xác minh.
+- **Chờ kiểm thử trực tiếp trên iPhone:** chọn 2–3 ảnh, trong đó có ảnh gốc gần 10 MB; gửi và xác minh Ban điều hành mở được từng ảnh. Chưa đánh dấu nghiệm thu end-to-end.
