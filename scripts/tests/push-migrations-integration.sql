@@ -768,7 +768,7 @@ begin
     'public.nx_enqueue_announcement_published()',
     'public.nx_create_feedback_with_push_link(text,text,text,text)',
     'public.nx_claim_push_outbox(integer)',
-    'public.nx_complete_push_outbox(bigint,uuid,boolean,text)',
+    'public.nx_complete_push_outbox(bigint,uuid,boolean,text,integer)',
     'public.nx_renew_push_outbox(bigint,uuid)',
     'public.nx_requeue_dead_push_outbox(bigint,text)',
     'public.nx_snapshot_push_recipients(bigint,uuid,uuid[])',
