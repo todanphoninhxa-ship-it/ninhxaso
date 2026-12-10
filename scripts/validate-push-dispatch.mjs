@@ -36,6 +36,11 @@ if (!source.includes("const DB_REQUEST_TIMEOUT_MS = 8_000") ||
 if (source.includes(".abortSignal(")) {
   throw new Error("Dispatcher must not use unsupported PostgREST abortSignal builder methods");
 }
+if (!source.includes("class DatabaseRequestTimeoutError") ||
+    !source.includes("if (err instanceof DatabaseRequestTimeoutError)") ||
+    !source.includes("yieldJobLease(supabase, job).catch(() => undefined)")) {
+  throw new Error("Ambiguous database timeouts must yield the event without consuming its delivery failure budget");
+}
 if (!source.includes("const DELIVERY_PAGE_SIZE = 500")) {
   throw new Error("Recipient delivery pagination must remain bounded at 500 rows");
 }
