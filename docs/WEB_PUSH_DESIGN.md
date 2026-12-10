@@ -50,6 +50,7 @@ Giao diện nhánh thử nghiệm mới hiển thị trạng thái chuẩn bị/
 - Giới hạn tần suất dự thảo: phản ánh 5 lần/10 phút/IP; đăng ký citizen 6 lần/giờ/IP; đăng ký admin 10 lần/giờ/IP; hủy citizen 10 lần/giờ/IP.
 - IP được HMAC-SHA256 trước khi lưu; không lưu IP thô. Cần xác minh nguồn IP do Supabase gateway cung cấp, không tin header do client tự đặt.
 - Request body giới hạn 16 KiB; endpoint push chỉ cho HTTPS và hostname nhà cung cấp đã allow-list.
+- Năm endpoint trình duyệt đọc NX_ALLOWED_ORIGIN để giới hạn CORS theo đúng origin của từng môi trường; nếu không đặt biến, dùng origin production đã duyệt. Không dùng wildcard. Staging và production phải cấu hình riêng.
 - Dispatcher xác minh secret nội bộ; admin endpoints tự xác minh Bearer JWT và UID trong handler.
 
 **Lưu ý:** `verify_jwt = false` trong Supabase config là chủ ý hiện tại; do đó các kiểm tra bên trong từng handler là bắt buộc. Không được bỏ hoặc làm yếu chúng.
@@ -97,7 +98,7 @@ Sau khi áp dụng migration 18–19, dùng báo cáo vận hành chỉ đọc `
 
 ## 7. Secrets và vận hành chưa cấu hình
 
-Các secrets cần thiết: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `NX_PUSH_DISPATCH_SECRET`, `NX_RATE_LIMIT_SALT`.
+Các secrets cần thiết: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `NX_PUSH_DISPATCH_SECRET`, `NX_RATE_LIMIT_SALT`. Cấu hình bổ sung không phải bí mật: `NX_ALLOWED_ORIGIN` — origin HTTPS chính xác của ứng dụng trong môi trường tương ứng.
 
 Chưa có key pair hoặc secret nào được tạo/cấu hình trong Supabase. Chưa có Cron/Queue gọi dispatcher. Chưa xác minh runtime compatibility của `web-push` trong Supabase Edge Runtime. Không tạo secrets trong repository hoặc gửi chúng qua chat.
 
@@ -113,3 +114,13 @@ Chưa có key pair hoặc secret nào được tạo/cấu hình trong Supabase.
 - Chưa merge hoặc deploy production.
 
 **Kết luận:** bộ mã và kiểm thử tự động trên nhánh phát triển đã tiến bộ và đạt CI PostgreSQL fixture; vẫn chưa đủ điều kiện nghiệm thu hoặc vận hành Push thật.
+
+
+## Cập nhật CORS theo môi trường — 10/12/2026
+
+Năm Edge Functions có browser origin check (feedback-create, citizen/admin register và citizen/admin unregister) đã chuyển từ origin cố định sang biến môi trường `NX_ALLOWED_ORIGIN`, với fallback là origin production GitHub Pages đã duyệt. Điều này cho phép staging chạy từ origin riêng mà không phải nới CORS thành wildcard hoặc dùng production origin để gọi staging backend.
+
+- Staging: đặt `NX_ALLOWED_ORIGIN` đúng origin HTTPS của ứng dụng staging.
+- Production: đặt `NX_ALLOWED_ORIGIN=https://todanphoninhxa-ship-it.github.io`.
+- Không thêm dấu `/` cuối; không dùng `*`; không trỏ ứng dụng production vào staging backend.
+- CI có bước kiểm tra tất cả năm handler đều dùng biến cấu hình, giữ fallback production và không khai báo wildcard.
