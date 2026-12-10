@@ -92,9 +92,9 @@ Set these in Supabase Edge Function secrets; never commit their values:
 - `VAPID_PRIVATE_KEY`
 - `VAPID_SUBJECT` (a real `mailto:` contact controlled by the project)
 - `NX_PUSH_DISPATCH_SECRET` (random high-entropy secret, at least 32 characters)
-- `NX_RATE_LIMIT_SALT` (random secret, at least 32 characters; HMAC key used to hash client IPs before rate-limit storage)
+- `NX_RATE_LIMIT_SALT` (random secret, at least 32 characters; HMAC key used to hash client IPs before rate-limit storage)\n- `NX_ALLOWED_ORIGIN` (non-secret exact HTTPS origin of the deployed app; set separately for staging and production, without a trailing slash)
 
-The VAPID public key must be passed by the browser when creating the PushSubscription and included as `applicationServerKey` when calling the registration functions. The private key must remain server-side.
+The VAPID public key must be passed by the browser when creating the PushSubscription and included as `applicationServerKey` when calling the registration functions. The private key must remain server-side. Set `NX_ALLOWED_ORIGIN` to the exact origin of the staging app in staging and the production GitHub Pages origin in production; do not use `*`. The five browser-facing Edge Functions use the production origin as a safe fallback if the variable is absent.
 
 ## Client integration status — wired but intentionally locked
 
@@ -117,7 +117,7 @@ The feature branch already contains the citizen/admin enable and disable control
 - Confirm outbox retry and duplicate behavior, including partial delivery and provider 404/410 responses. The dispatcher now deactivates 404/410 endpoints and does not retry an event solely because of those permanently expired endpoints; if deactivation itself fails, the event remains retryable.
 - Test that anon cannot SELECT feedback, push subscriptions, feedback links or outbox.
 - Test admin JWT, non-admin authenticated JWT, anon requests and forged device tokens.
-- Confirm the Edge Function dispatcher is invoked only by a trusted scheduler/webhook with the secret; `verify_jwt=false` is set for the six functions in `supabase/config.toml`; admin registration/unregistration verify JWT and fixed UID inside the handler, while dispatcher verifies its server-only shared secret. Public citizen/feedback endpoints use origin checks, input validation and rate limiting.
+- Set `NX_ALLOWED_ORIGIN` to the exact staging app origin before browser-based staging tests; verify preflight OPTIONS and POST from that origin succeed, and an unapproved Origin is rejected. Do not point a production-origin app at staging credentials or backend.\n- Confirm the Edge Function dispatcher is invoked only by a trusted scheduler/webhook with the secret; `verify_jwt=false` is set for the six functions in `supabase/config.toml`; admin registration/unregistration verify JWT and fixed UID inside the handler, while dispatcher verifies its server-only shared secret. Public citizen/feedback endpoints use origin checks, input validation and rate limiting.
 - Test iOS Home Screen installation, permission prompt, push while app is backgrounded, tap-through and unsubscribe on a real device.
 - Review retention/deletion policy for subscription endpoints and device links.
 
@@ -137,7 +137,7 @@ The feature branch already contains the citizen/admin enable and disable control
 ## Cập nhật rà soát tiếp theo
 
 - 10/12/2026: CI run `48435604867` tại commit `7c620fa22949101d34173dc0f04313cddaf9ac81` hoàn thành **success** cho toàn bộ các bước: JavaScript, static SQL security, fail-closed client, 10 migrations trên PostgreSQL fixture và Deno type-check 6 Edge Functions. Đây không phải xác nhận đã áp dụng migration lên Supabase.
-- 10/12/2026: cập nhật lại mục trạng thái tích hợp client để tránh mâu thuẫn với các phần mô tả sau: UI và lời gọi Edge Function đã có trong mã nguồn, nhưng feature flag vẫn khóa; chưa có thiết bị nào đăng ký push thật.
+- 10/12/2026: cập nhật lại mục trạng thái tích hợp client để tránh mâu thuẫn với các phần mô tả sau: UI và lời gọi Edge Function đã có trong mã nguồn, nhưng feature flag vẫn khóa; chưa có thiết bị nào đăng ký push thật.\n- 10/12/2026: năm Edge Functions có giao diện trình duyệt được chuyển sang đọc `NX_ALLOWED_ORIGIN` (giữ fallback production origin); bổ sung CI kiểm tra không dùng wildcard CORS. Staging phải cấu hình đúng origin riêng trước khi test trình duyệt.
 
 
 - Đã sửa lỗi ký tự xuống dòng bị escape sai trong migration `20261213000000_web_push_worker_rpc.sql`; đây là lỗi có thể làm SQL không thực thi được. Bản đã sửa vẫn chưa chạy trên database.
