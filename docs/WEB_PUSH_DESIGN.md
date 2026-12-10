@@ -30,7 +30,6 @@
 10. `20261219000000_outbox_delivery_ledger.sql` — chụp danh sách người nhận bất biến và theo dõi trạng thái gửi riêng từng thiết bị.
 11. `20261220000000_push_retry_after.sql` — bổ sung lịch retry tôn trọng `Retry-After` từ push provider, vẫn giữ exponential backoff và lease fencing.
 12. `20261221000000_push_fair_chunking.sql` — chia lát fan-out, yield/resume có lease fencing, lịch claim công bằng và tách failure attempts khỏi lease expirations.
-13. `20261222000000_push_fair_queue_indexes.sql` — index lịch claim công bằng, lease hết hạn và cursor delivery pending.
 13. `20261222000000_push_fair_queue_indexes.sql` — thêm chỉ mục cho lịch claim công bằng, lease hết hạn và cursor delivery pending.
 
 ### Edge Functions
@@ -77,9 +76,7 @@ Thiết bị trả 404/410 được vô hiệu hóa và ghi `expired`; nếu vô
 
 Migration `20261221000000_push_fair_chunking.sql` và dispatcher hiện triển khai cơ chế:
 
-Migration 22 bổ sung ba index: expression index cho scheduling ticket `coalesce(last_yielded_at, created_at)`, partial index cho lease hết hạn và partial index `(event_id, id)` chỉ gồm delivery `pending`. CI xác nhận index tồn tại; hiệu năng thật vẫn cần `EXPLAIN (ANALYZE, BUFFERS)` ở staging với dữ liệu gần quy mô dự kiến.
-
-Migration 22 bổ sung ba partial/expression indexes để tránh sort/scan toàn bộ outbox khi claim, tìm lease hết hạn và đọc trang delivery pending. Chỉ mục giúp đường truy vấn có khả năng mở rộng tốt hơn; staging vẫn phải xác nhận bằng `EXPLAIN (ANALYZE, BUFFERS)` trên dữ liệu giả lập có quy mô gần thực tế.
+Migration 22 bổ sung ba index: expression index cho scheduling ticket `coalesce(last_yielded_at, created_at)`, partial index cho lease hết hạn và partial index `(event_id, id)` chỉ gồm delivery `pending`. CI xác nhận ba index tồn tại; hiệu năng thật vẫn cần `EXPLAIN (ANALYZE, BUFFERS)` ở staging với dữ liệu gần quy mô dự kiến.
 - Mỗi event xử lý tối đa 25 recipient hoặc 45 giây trong một lát; toàn invocation đặt ngân sách tối đa 90 giây để chừa headroom trước idle timeout.
 - Khi còn recipient pending, worker gọi `nx_yield_push_outbox` với lease token hiện hành. RPC nhả lease có fencing; không tăng số lần lỗi gửi.
 - Worker claim tiếp event khác trong cùng invocation; danh sách `p_exclude_ids` ngăn claim lại event vừa yield. Nếu không còn event khác sẵn sàng, worker được phép resume event đã yield lâu nhất ngay trong invocation hiện tại, tránh phải chờ scheduler tick kế tiếp.
@@ -90,7 +87,7 @@ Migration 22 bổ sung ba partial/expression indexes để tránh sort/scan toà
 
 CI PostgreSQL run 314 đã thành công toàn bộ: 13 migration, stress test 3.003 recipient qua các lát 25 thiết bị, fairness/yield fencing, ba index mới, ACL, dispatcher/security validators và Deno type-check. Kết quả này là kiểm thử CI mô phỏng, chưa thay thế staging hoặc push provider thật.
 
-Kiểm thử PostgreSQL mô phỏng 3.003 recipient qua các lát 25 thiết bị đã đạt ở CI run 295; kiểm tra yield/resume không tiêu hao failure attempts, stale worker không thể ghi ledger sau khi yield và hai event nhỏ được xử lý trước khi event lớn tiếp tục. Vẫn cần staging đo thời gian thực, worker crash giữa lát và kiểm chứng provider thật.
+Kiểm thử PostgreSQL mô phỏng 3.003 recipient qua các lát 25 thiết bị đã đạt ở CI run 314; kiểm tra yield/resume không tiêu hao failure attempts, stale worker không thể ghi ledger sau khi yield và hai event nhỏ được xử lý trước khi event lớn tiếp tục. Vẫn cần staging đo thời gian thực, worker crash giữa lát và kiểm chứng provider thật.
 
 ## 5. RLS — điều kiện bắt buộc phải xác minh
 
