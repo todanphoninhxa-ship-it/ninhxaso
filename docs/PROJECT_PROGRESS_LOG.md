@@ -1,0 +1,50 @@
+# SỔ THEO DÕI CÔNG VIỆC — NINH XÁ SỐ V1
+
+Cập nhật: 10/12/2026  
+Nhánh: `feature/audit-push-notifications-2026-12-10`  
+Commit đã kiểm tra: `a1d05dd63fdef85e90611e3da7c13283dcd63f4c`  
+Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằng chứng kiểm tra tương ứng. Kiểm thử CI không được diễn giải thành nghiệm thu staging hoặc production.
+
+## 1. ĐÃ HOÀN THÀNH – ĐẠT TRONG PHẠM VI CI / MÃ NGUỒN
+
+| Mã | Hạng mục | Bằng chứng | Phạm vi kết luận |
+|---|---|---|---|
+| NX-PUSH-001 | Bộ kiểm tra CI cho NINH XÁ SỐ V1 | GitHub Actions run 381, run ID `48458844935`, commit `a1d05dd`, conclusion `success` | Tất cả bước của job validate đều hoàn tất thành công. |
+| NX-PUSH-002 | Kiểm tra JavaScript ứng dụng inline | Run 381, step “Check inline application JavaScript” success | Kiểm tra tĩnh/CI, không thay thế kiểm thử giao diện trên thiết bị. |
+| NX-PUSH-003 | Kiểm tra tĩnh SQL migration và cấu hình fail-closed/CORS | Run 381: các step SQL migrations, Web Push client, Edge Function CORS đều success | Xác nhận các invariant trong mã nguồn được kiểm tra. |
+| NX-PUSH-004 | Chạy bộ 14 migration và integration SQL trên PostgreSQL CI | Run 381, step “Execute Web Push migrations against PostgreSQL” success | PostgreSQL CI fixture; không phải Supabase staging/production. |
+| NX-PUSH-005 | Kiểm tra dispatcher, lease/fairness và giới hạn fan-out | Run 381, step “Validate lease-safe push dispatcher” success | Validator mã nguồn; chưa đo tải trên hạ tầng thật. |
+| NX-PUSH-006 | Kiểm tra 6 Edge Function security invariants | Run 381, step “Validate six Edge Function security invariants” success | Kiểm tra tĩnh; chưa xác minh JWT/RLS/gateway trên Supabase thật. |
+| NX-PUSH-007 | Deno type-check cho Supabase Edge Functions | Run 381, step “Type-check Supabase Edge Functions” success | Xác nhận kiểu biên dịch; chưa chứng minh runtime provider tương thích. |
+| NX-PUSH-008 | Bổ sung xử lý kết quả DB không xác định do lỗi mạng/timeout | Commit `a1d05dd`; validator dispatcher và Deno type-check ở run 381 đạt | Lỗi transport có thể xảy ra sau commit được coi là ambiguous; tránh tăng failure budget sai và dựa vào lease recovery. |
+| NX-PUSH-009 | Bảo toàn nguyên nhân lỗi qua các lớp bọc lỗi DB | Commit `a1d05dd`; static validator run 381 đạt | Giúp nhận diện lỗi mạng/timeout ở lớp xử lý ngoài. |
+| NX-PUSH-010 | Bổ sung test giới hạn snapshot 10.001 recipient và dọn fixture | Integration SQL test chạy trong run 381 thành công | Kiểm tra từ chối vượt giới hạn 10.000, không ghi snapshot/delivery một phần trong PostgreSQL CI fixture. |
+| NX-PUSH-011 | Cập nhật tài liệu staging, checklist triển khai và scale readiness | Commit trên feature branch; nội dung được rà soát cùng runbook | Tài liệu đã phản ánh migration 23, giới hạn snapshot và timeout DB; không đồng nghĩa đã triển khai. |
+
+## 2. ĐANG CÓ – CHƯA ĐỦ BẰNG CHỨNG NGHIỆM THU THỰC TẾ
+
+| Mã | Hạng mục | Trạng thái / điều kiện còn thiếu |
+|---|---|---|
+| NX-STAGE-001 | Áp dụng migration lên Supabase staging | Chưa thực hiện; cần project staging, backup và preflight. |
+| NX-STAGE-002 | Kiểm tra RLS, grants, owner, search_path và ACL trên staging | Chưa xác minh trên project thật. |
+| NX-STAGE-003 | Kiểm chứng X-Forwarded-For và chống giả mạo IP | Chưa kiểm tra qua Supabase gateway staging. |
+| NX-STAGE-004 | Deploy và kiểm thử 6 Edge Functions trên staging | Chưa deploy; chưa xác minh runtime thực tế. |
+| NX-STAGE-005 | Cấu hình VAPID, dispatch secret, rate-limit salt và origin | Chưa cấu hình secrets; không đưa secrets vào repository/chat. |
+| NX-STAGE-006 | Cấu hình scheduler gọi dispatcher | Chưa cấu hình. |
+| NX-STAGE-007 | Push thực tế đến Android/iOS PWA | Chưa thử; iOS cần cài ứng dụng lên Home Screen và người dùng cấp quyền. |
+| NX-STAGE-008 | Kiểm thử tải gần 3.000–5.000 người dân | Chưa chạy trên hạ tầng staging; không suy diễn số người dân thành số phiên đồng thời. |
+| NX-STAGE-009 | Quan sát queue latency, memory, retry, dead-letter và log | Chưa có số đo runtime thật. |
+
+## 3. CÁC KHÓA AN TOÀN ĐANG ĐƯỢC GIỮ
+
+- Mọi thay đổi hiện tại chỉ ở nhánh feature; `main` chưa được merge hoặc deploy.
+- `PUSH_CLIENT_ENABLED = false`; VAPID public key chưa cấu hình; không kích hoạt đăng ký/gửi push cho người dân.
+- Không áp dụng migration, deploy Edge Functions, tạo scheduler hoặc sửa secrets trên production.
+- Không ghi mục staging/production là đạt chỉ dựa vào CI.
+
+## 4. NGUYÊN TẮC CẬP NHẬT SỔ
+
+1. Sau mỗi hạng mục hoàn tất, ghi ngay mã mục, kết quả, commit/run hoặc bằng chứng tương ứng.
+2. Phân biệt rõ: **Đã thiết kế**, **Đã triển khai trên nhánh**, **CI đạt**, **Staging đạt**, **Production đạt**.
+3. Nếu phát hiện lỗi hồi quy, chuyển mục liên quan về trạng thái cần khắc phục; không giữ nhãn đạt sai.
+4. Chỉ kết luận sẵn sàng vận hành khi các cổng staging bắt buộc đã được kiểm chứng.
