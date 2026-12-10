@@ -394,3 +394,13 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Frontend staging vẫn giữ `PUSH_CLIENT_ENABLED=false`; chưa bật đăng ký Push trên giao diện.
 - Production project `pvjailftlbtmwbtkxovg` không bị thay đổi.
 - Trạng thái: **Đã triển khai staging; còn kiểm thử an toàn trước khi thử Push trên thiết bị thử nghiệm.**
+
+## NX-STAGE-011 — Kiểm tra hậu triển khai và điểm chặn cấu hình frontend Push
+- Ngày thực hiện: 10/12/2026.
+- Xác minh project `ninhxaso-staging` ref `myxzhantovuukuxqldah` ở trạng thái `ACTIVE_HEALTHY`; danh sách Supabase xác nhận đủ 6 Edge Functions trạng thái `ACTIVE`.
+- Kiểm tra read-only số bản ghi: `push_subscriptions=0`, `push_outbox=0`, `feedbacks=0`; không phát sinh dữ liệu thử hoặc thông báo.
+- Truy vấn Edge logs: chưa có request nào tới đường dẫn `/functions/v1/*`; do đó chưa thể kết luận endpoint runtime đã được kiểm thử. Các request REST công khai từ frontend staging trước đó trả HTTP 200.
+- Đã thử truy cập endpoint bằng công cụ đọc web nhưng host Supabase Edge Function không được công cụ đó hỗ trợ; không xem đây là kiểm thử endpoint thành công.
+- Rà soát frontend staging branch `staging/vercel-preview-2026-12-10`: Supabase URL/key đang trỏ staging đúng; `PUSH_CLIENT_ENABLED=false`, `PUSH_VAPID_PUBLIC_KEY=''`.
+- Cần lấy đúng giá trị **VAPID public key** từ cặp đã tạo để điền vào frontend staging và bật riêng cờ Push của bản staging. Giá trị public key không được suy ra từ secret đã lưu; private key tuyệt đối không yêu cầu/không đưa vào Git hoặc chat.
+- Trạng thái: **Staging backend đã deploy; kiểm tra runtime endpoint và bật đăng ký Push staging đang chờ VAPID public key. Chưa gửi Push, chưa tạo scheduler/cron, production không thay đổi.**
