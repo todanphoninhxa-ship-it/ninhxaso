@@ -888,6 +888,30 @@ $retry_after_test$;
 
 select 'push migration integration tests passed' as result;
 
+-- Regression checks for queue and ledger indexes used by the fair dispatcher.
+do $fair_queue_indexes_test$
+begin
+  if not exists (
+    select 1 from pg_catalog.pg_indexes
+    where schemaname = 'public' and indexname = 'push_outbox_fair_claim_idx'
+  ) then
+    raise exception 'Fair outbox claim expression index is missing';
+  end if;
+  if not exists (
+    select 1 from pg_catalog.pg_indexes
+    where schemaname = 'public' and indexname = 'push_outbox_expired_lease_idx'
+  ) then
+    raise exception 'Expired lease recovery index is missing';
+  end if;
+  if not exists (
+    select 1 from pg_catalog.pg_indexes
+    where schemaname = 'public' and indexname = 'push_outbox_deliveries_pending_cursor_idx'
+  ) then
+    raise exception 'Pending delivery cursor index is missing';
+  end if;
+end;
+$fair_queue_indexes_test$;
+
 -- Effective ACL regression checks: private data and privileged RPCs must not
 -- become callable by anon/authenticated through direct or inherited grants.
 do $effective_acl_test$
