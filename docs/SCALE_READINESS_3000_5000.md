@@ -25,6 +25,8 @@ Báo cáo vận hành phải theo dõi riêng:
 
 Không dùng tổng nhân khẩu làm đại diện cho concurrency hoặc số thiết bị.
 
+- Migration 22 bổ sung expression index cho lịch claim công bằng, partial index cho lease hết hạn và partial index `(event_id, id)` cho delivery pending cursor. Các index này được kiểm tra tồn tại trong CI PostgreSQL; hiệu quả thực tế vẫn phải đo bằng `EXPLAIN (ANALYZE, BUFFERS)` trên staging.
+
 ## 3. Quan sát mã hiện tại
 
 ### Đã có
