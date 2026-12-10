@@ -27,7 +27,8 @@
 7. `20261216000000_feedback_resolution_push.sql`
 8. `20261217000000_feedback_edge_only.sql` — chỉ áp dụng sau khi `feedback-create` đã chạy tốt ở staging.
 9. `20261218000000_outbox_lease_recovery.sql` — thay hợp đồng claim/complete bằng lease token, gia hạn khóa và phục hồi dead-letter có nhật ký.
-10. `20261219000000_outbox_delivery_ledger.sql` — chụp danh sách người nhận bất biến và theo dõi trạng thái gửi riêng từng thiết bị.\n11. `20261220000000_push_retry_after.sql` — bổ sung lịch retry tôn trọng `Retry-After` từ push provider, vẫn giữ exponential backoff và lease fencing.
+10. `20261219000000_outbox_delivery_ledger.sql` — chụp danh sách người nhận bất biến và theo dõi trạng thái gửi riêng từng thiết bị.
+11. `20261220000000_push_retry_after.sql` — bổ sung lịch retry tôn trọng `Retry-After` từ push provider, vẫn giữ exponential backoff và lease fencing.
 
 ### Edge Functions
 
