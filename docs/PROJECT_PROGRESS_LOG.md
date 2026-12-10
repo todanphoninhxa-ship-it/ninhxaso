@@ -669,3 +669,20 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Push vẫn chưa kích hoạt: `push_subscriptions=0`, `push_outbox` còn 1 sự kiện chưa xử lý. Không gọi đăng ký/hủy thiết bị, không gọi dispatcher, không gửi Push, không tạo cron/scheduler.
 - Trạng thái NX-QA-002: **ĐÃ SỬA VÀ TRIỂN KHAI TRÊN STAGING; ĐÃ KIỂM TRA SOURCE/DEPLOYMENT VÀ MANUAL STATIC ASSERTIONS; CHỜ KIỂM THỬ THAO TÁC iPHONE VÀ CI TỰ ĐỘNG.**
 - Không thay đổi Supabase Production, Vercel Production, `main` hoặc dữ liệu nghiệp vụ.
+
+
+## NX-QA-003 — Hoàn thiện biểu mẫu phản ánh và kiểm tra CI (10/12/2026)
+
+- Người dùng đã mở lại PWA Staging trên iPhone và xác nhận thanh trạng thái đồng bộ **màu xanh**. Đây là xác nhận kết nối ban đầu, chưa thay thế kiểm thử từng luồng.
+- Người dùng trực tiếp xác nhận biểu mẫu hiện có các trường Loại, Người gửi, Nội dung; danh mục cũ gồm Phản ánh sự cố, Góp ý cộng đồng, Vệ sinh môi trường, An ninh trật tự.
+- Người dùng đã duyệt bổ sung loại **Hạ tầng, điện, nước, đường giao thông** và **Khác**; bổ sung **Địa điểm xảy ra** và **Ảnh đính kèm** (cả hai không bắt buộc). Nội dung tiếp tục bắt buộc, giữ Người gửi.
+- Đã bổ sung sáu loại ở giao diện và kiểm tra lại whitelist ở Edge Function feedback-create.
+- Đã bổ sung cột location, image_path cho public.feedbacks trên Supabase Staging; migration 20261210_feedback_location_private_attachments đã áp dụng thành công và được lưu trong repo.
+- Đã tạo bucket feedback-attachments dạng **private**, giới hạn 2 MB, chỉ nhận JPEG/PNG/WEBP. Không có quyền upload trực tiếp từ anon; Edge Function dùng service role sau khi kiểm tra loại ảnh, kích thước và chữ ký file. Storage SELECT policy chỉ cho hai UID quản trị đã định danh; người dân/anon không được đọc ảnh.
+- Đã cập nhật Edge Function feedback-create trên Supabase Staging lên version 5: kiểm tra loại phản ánh hợp lệ, giới hạn địa điểm 250 ký tự, giới hạn ảnh 2 MB, xác minh MIME/signature, upload private, cập nhật image_path. Không thay đổi Production.
+- Đã cập nhật giao diện Người dân: trường địa điểm, chọn ảnh, giới hạn định dạng/kích thước, giữ cơ chế idempotency theo fingerprint; phản hồi sau gửi phân biệt trường hợp ảnh tải lên không thành công.
+- Đã cập nhật giao diện Ban điều hành: hiển thị địa điểm và nút xem ảnh qua signed URL 5 phút sau khi kiểm tra quyền quản trị.
+- Chưa thử gửi phản ánh mới hoặc upload ảnh trên iPhone; chưa xác nhận luồng end-to-end. Chờ CI cho commit cập nhật mới và deployment Staging của giao diện.
+- CI vòng QA trước: GitHub Actions run #482, ID 48568364418, kết luận **success**; toàn bộ bước trong job validate đều thành công. Đây là CI cho commit c99d557f1411af23e5b61649b093fc2dc7386105, không phải commit biểu mẫu mới.
+- Push vẫn khóa; không đăng ký thiết bị, không gọi dispatcher, không gửi Push, không tạo scheduler. Không sửa Production hoặc main.
+- Trạng thái NX-QA-003: **ĐÃ CẬP NHẬT SOURCE VÀ SCHEMA TRÊN STAGING; CHỜ CI MỚI, DEPLOYMENT UI VÀ KIỂM THỬ iPHONE END-TO-END.**
