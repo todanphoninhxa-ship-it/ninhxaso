@@ -311,6 +311,7 @@ declare
   v_total integer;
   v_pending integer;
   v_attempts integer;
+  v_event_attempts integer;
   v_first_delivery_id bigint;
   v_slice_count integer;
   v_pending_after_cursor integer;
@@ -437,6 +438,13 @@ begin
   end if;
   if v_attempts <> 2 then
     raise exception 'Transient retry should count exactly two attempts (found %)', v_attempts;
+  end if;
+
+  select attempts into v_event_attempts
+  from public.push_outbox
+  where id = v_job_id;
+  if v_event_attempts <> 0 then
+    raise exception 'Clean 25-recipient slice yields must not consume delivery failure attempts (found %)', v_event_attempts;
   end if;
 
   perform public.nx_complete_push_outbox(v_job_id, v_lease_token, true, null);
