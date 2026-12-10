@@ -36,7 +36,7 @@ if (!source.includes("const MAX_DELIVERIES_PER_SLICE = 25")) {
 if (!source.includes("const MAX_SLICE_MS = 45_000")) {
   throw new Error("Dispatcher must cap time spent on one event slice");
 }
-if (!source.includes("const MAX_INVOCATION_MS = 100_000")) {
+if (!source.includes("const MAX_INVOCATION_MS = 90_000")) {
   throw new Error("Dispatcher must bound total invocation time below the Edge idle timeout");
 }
 if (!source.includes('supabase.rpc("nx_yield_push_outbox"')) {
