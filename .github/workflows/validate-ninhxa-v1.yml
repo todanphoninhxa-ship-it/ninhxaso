@@ -53,6 +53,9 @@ jobs:
       - name: Fail-closed Web Push client checks
         run: node scripts/validate-push-client.mjs
 
+      - name: Edge Function environment-specific CORS checks
+        run: node scripts/validate-push-edge-config.mjs
+
       - name: Execute Web Push migrations against PostgreSQL
         env:
           PGHOST: 127.0.0.1
