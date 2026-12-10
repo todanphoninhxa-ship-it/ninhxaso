@@ -1,0 +1,63 @@
+# NINH XÁ SỐ V1 — CHECKLIST EDGE FUNCTIONS TRÊN STAGING
+
+Cập nhật: 10/12/2026  
+Môi trường: Supabase staging `myxzhantovuukuxqldah`  
+Trạng thái: rà soát mã nguồn đã hoàn tất; chưa deploy function, chưa cấu hình secrets, chưa bật gửi Push.
+
+## 1. Biến môi trường theo chức năng
+
+| Biến | feedback-create | push-register-admin | push-register-citizen | push-unregister-admin | push-unregister-citizen | push-dispatch |
+|---|---:|---:|---:|---:|---:|---:|
+| `SUPABASE_URL` | Có | Có | Có | Có | Có | Có |
+| `SUPABASE_SERVICE_ROLE_KEY` | Có | Có | Có | Có | Có | Có |
+| `SUPABASE_ANON_KEY` | — | Có | — | Có | — | — |
+| `NX_ALLOWED_ORIGIN` | Có | Có | Có | Có | Có | — |
+| `NX_RATE_LIMIT_SALT` | Có | Có | Có | — | Có | — |
+| `VAPID_PUBLIC_KEY` | — | Có | Có | — | — | Có |
+| `VAPID_PRIVATE_KEY` | — | — | — | — | — | Có |
+| `VAPID_SUBJECT` | — | — | — | — | — | Có |
+| `NX_PUSH_DISPATCH_SECRET` | — | — | — | — | — | Có |
+
+Các biến Supabase tiêu chuẩn được liệt kê vì mã nguồn có đọc chúng. Khi cấu hình phải đối chiếu mục Edge Function Secrets của đúng dự án staging; không sao chép service-role key vào GitHub, frontend hoặc cuộc trò chuyện.
+
+## 2. Biến cần giữ đúng
+
+- `NX_ALLOWED_ORIGIN`: origin chính xác của frontend staging, chỉ gồm scheme + host + port nếu có; không đưa path. Không dùng origin production thay cho origin staging.
+- `NX_RATE_LIMIT_SALT`: mã nguồn yêu cầu tối thiểu 32 ký tự. Tạo giá trị ngẫu nhiên riêng cho staging.
+- `NX_PUSH_DISPATCH_SECRET`: mã nguồn yêu cầu tối thiểu 32 ký tự; dispatcher nhận qua header `x-nx-push-secret`. Chỉ worker/scheduler được giữ khóa này.
+- `VAPID_PUBLIC_KEY` và `VAPID_PRIVATE_KEY`: phải là một cặp được tạo cùng lần; public key được dùng ở frontend staging, private key chỉ lưu ở Supabase Secrets.
+- `VAPID_SUBJECT`: phải bắt đầu bằng `mailto:` và dùng địa chỉ liên hệ thật do đơn vị quản lý xác nhận; không tự đặt địa chỉ giả.
+
+## 3. Điểm chặn ở frontend hiện tại
+
+Tại thời điểm rà soát, `index.html`:
+- đang trỏ tới Supabase production `pvjailftlbtmwbtkxovg`;
+- `PUSH_CLIENT_ENABLED` đang là `false`;
+- `PUSH_VAPID_PUBLIC_KEY` đang để trống.
+
+Không thay đổi các giá trị trên để thử staging. Cần có một bản frontend staging riêng với:
+1. Supabase URL và publishable key của staging;
+2. origin staging riêng để đặt `NX_ALLOWED_ORIGIN`;
+3. VAPID public key tương ứng;
+4. cờ đăng ký thiết bị bật trong bản staging, nhưng không cấu hình scheduler và không gọi `push-dispatch`.
+
+## 4. Trình tự triển khai/kiểm thử an toàn
+
+1. Chốt URL/origin của frontend staging và địa chỉ liên hệ VAPID.
+2. Tạo cặp VAPID; tạo salt và dispatch secret ngẫu nhiên riêng cho staging.
+3. Đặt custom secrets trong Supabase Dashboard của staging; kiểm tra các biến tiêu chuẩn tại cùng nơi. Không ghi giá trị bí mật vào repo.
+4. Deploy 6 Edge Functions vào staging với `verify_jwt=false` theo cấu hình hiện tại; các handler tự kiểm tra origin, JWT admin hoặc dispatch secret tùy endpoint. Với `push-dispatch`, phải upload cả `index.ts`, `retry-after.ts`, `send-and-record.ts`.
+5. Kiểm tra phản ánh: gọi `feedback-create`, xác nhận bản ghi feedback và outbox event; thử phản hồi/đánh dấu xử lý từ admin và xác nhận event tương ứng.
+6. Kiểm tra đăng ký/hủy thiết bị trên frontend staging; xác nhận chỉ hash token được lưu phía máy chủ và quyền sở hữu đúng audience.
+7. Kiểm tra hàng đợi bằng truy vấn read-only và RPC an toàn; chưa gọi dispatcher, chưa tạo scheduler/cron, chưa gửi Push tới người dân.
+8. Chỉ sau khi anh duyệt riêng mới thử gửi Push tới thiết bị thử nghiệm được chỉ định; chưa mở cho người dân.
+
+## 5. Trạng thái hiện tại
+
+- Mã nguồn 6 Edge Functions: đã rà soát; CI security invariants và Deno type-check đạt.
+- Edge Functions trên Supabase staging: chưa deploy.
+- Secrets/VAPID: chưa cấu hình.
+- Frontend staging/origin: chưa có bản riêng.
+- Scheduler/cron: chưa tạo.
+- Gửi Push thực tế: chưa bật.
+- Production: không thay đổi.
