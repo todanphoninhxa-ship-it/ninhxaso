@@ -333,6 +333,19 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Đã chạy lại contract test read-only trên staging: không có assertion lỗi. Xác minh từng FK: cả 4 đều có index dẫn đầu hợp lệ. Supabase Advisor không còn cảnh báo performance mức warning; security warning cũng không có. Còn 13 thông tin index chưa được sử dụng; chưa xóa vì staging chưa có tải thực tế.
 - Kiểm tra hành vi RLS bằng hai dòng thông báo thử trong transaction và rollback: anon thấy 1 thông báo đã công khai; authenticated không phải admin thấy 1; UID admin thấy cả 2 gồm bản nháp. Đã xác nhận các dòng thử không được lưu lại.
 - Rà soát 6 Edge Functions: các kiểm tra bảo mật, type-check CI đều đạt. Bảng ánh xạ biến môi trường và trình tự cấu hình được lưu tại `supabase/staging/EDGE_FUNCTION_STAGING_CHECKLIST.md`.
-- Phát hiện điểm chặn trước kiểm thử thiết bị: `index.html` hiện vẫn trỏ tới Supabase production, `PUSH_CLIENT_ENABLED=false`, `PUSH_VAPID_PUBLIC_KEY` còn trống. Không sửa các giá trị production. Cần tạo frontend staging riêng và xác định origin staging trước khi cấu hình `NX_ALLOWED_ORIGIN`.
+- Phát hiện điểm chặn trước kiểm thử thiết bị: `index.html` ở nhánh tính năng/production vẫn trỏ tới Supabase production, `PUSH_CLIENT_ENABLED=false`, `PUSH_VAPID_PUBLIC_KEY` còn trống. Không sửa các giá trị production. Đã tạo nhánh frontend staging riêng `staging/vercel-preview-2026-12-10`, trong đó `index.html` chỉ trỏ tới Supabase staging và Push vẫn tắt.
 - Sáu Edge Functions vẫn chưa deploy; secrets/VAPID và scheduler chưa cấu hình; chưa đăng ký thiết bị hoặc gửi Push thật. Production không thay đổi.
 - Trạng thái NX-STAGE-005: **đã lưu mã nguồn, CI run 463 thành công, migration đã áp dụng và xác minh trên staging; phần RLS/index hoàn tất. Đang chuyển sang chuẩn bị secrets và frontend staging, chưa kích hoạt Push.**
+
+
+## 24. TẠO FRONTEND STAGING RIÊNG TRÊN VERCEL — NX-STAGE-006 (10/12/2026)
+
+- Đã tạo nhánh GitHub riêng `staging/vercel-preview-2026-12-10`, tách từ nhánh thử nghiệm `feature/audit-push-notifications-2026-12-10`. Commit frontend staging: `e5ceeac8985c46b90a265cd6d579344adfd21afe`.
+- Chỉ trên nhánh staging: thay URL Supabase thành `https://myxzhantovuukuxqldah.supabase.co` và publishable key thành key public của đúng staging project. Kiểm tra tệp không còn URL/key production; không thay đổi `main` hoặc nhánh production.
+- Tạo Vercel project riêng `ninhxaso-staging`, ID `prj_YXIbjFO5LjwnTdst0YMU5Diz0LX4`, trong team `tung-lam3`. Deployment ID `dpl_vwwQcNP1PmTYx2ePTDjkcXzbzxSf`, trạng thái `READY`.
+- Alias ổn định: `https://ninhxaso-staging.vercel.app/`. Vercel SSO protection đang bật cho mọi deployment URL không gắn custom domain (`all_except_custom_domains)); không tạo link bypass công khai.
+- Đã tải và xác minh HTTP 200 cho trang chủ, `manifest.json`, `sw.js`, `notification-icon.svg`, `notification-badge.svg`. HTML được kiểm tra dùng staging URL; `PUSH_CLIENT_ENABLED=false`, VAPID public key để trống.
+- Deployment được tạo từ năm tệp frontend đã kiểm tra và tải inline lên Vercel; project chưa được liên kết Git tự động. Lần tạo deployment qua Git source bị Vercel API trả 429 do GitHub API rate limit, vì vậy không lặp yêu cầu gây thêm tải. Có thể kết nối tự động sau khi rate limit được giải quyết.
+- Lưu ý phân biệt: Vercel ghi `target=production` cho deployment bên trong project độc lập có tên `ninhxaso-staging`; đây không phải project/site production NINH XÁ SỐ, không có custom domain production và đang được SSO bảo vệ. Supabase production ref `pvjailftlbtmwbtkxovg` không bị truy cập hoặc thay đổi.
+- Chưa cấu hình Supabase secrets, chưa deploy 6 Edge Functions, chưa bật Push, chưa tạo scheduler/cron. `NX_ALLOWED_ORIGIN` dự kiến là origin ổn định `https://ninhxaso-staging.vercel.app` sau khi cấu hình secret ở Supabase staging.
+- Trạng thái NX-STAGE-006: **frontend staging độc lập đã deploy và xác minh HTTP; chưa kiểm thử nghiệp vụ với Edge Functions vì secrets và functions chưa được cấu hình.**

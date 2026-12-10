@@ -28,7 +28,15 @@ Các biến Supabase tiêu chuẩn được liệt kê vì mã nguồn có đọ
 - `VAPID_PUBLIC_KEY` và `VAPID_PRIVATE_KEY`: phải là một cặp được tạo cùng lần; public key được dùng ở frontend staging, private key chỉ lưu ở Supabase Secrets.
 - `VAPID_SUBJECT`: phải bắt đầu bằng `mailto:` và dùng địa chỉ liên hệ thật do đơn vị quản lý xác nhận; không tự đặt địa chỉ giả.
 
-## 3. Điểm chặn ở frontend hiện tại
+## 3. Frontend staging đã tạo
+
+- Vercel project: `ninhxaso-staging` (ID `prj_YXIbjFO5LjwnTdst0YMU5Diz0LX4`).
+- URL: `https://ninhxaso-staging.vercel.app/` (được bảo vệ bằng Vercel SSO; cần đăng nhập tài khoản thuộc team).
+- Nhánh nguồn đã chuẩn bị: `staging/vercel-preview-2026-12-10`; commit `e5ceeac8985c46b90a265cd6d579344adfd21afe`.
+- Deployment hiện tại: `READY`; trang chủ và bốn tài nguyên PWA đều trả HTTP 200.
+- Frontend dùng Supabase staging; Push vẫn tắt. Deployment hiện tải inline, chưa tự động liên kết Git.
+
+## 4. Điểm chặn ở frontend production hiện tại
 
 Tại thời điểm rà soát, `index.html`:
 - đang trỏ tới Supabase production `pvjailftlbtmwbtkxovg`;
@@ -41,7 +49,7 @@ Không thay đổi các giá trị trên để thử staging. Cần có một b�
 3. VAPID public key tương ứng;
 4. cờ đăng ký thiết bị bật trong bản staging, nhưng không cấu hình scheduler và không gọi `push-dispatch`.
 
-## 4. Trình tự triển khai/kiểm thử an toàn
+## 5. Trình tự triển khai/kiểm thử an toàn
 
 1. Chốt URL/origin của frontend staging và địa chỉ liên hệ VAPID.
 2. Tạo cặp VAPID; tạo salt và dispatch secret ngẫu nhiên riêng cho staging.
@@ -52,7 +60,7 @@ Không thay đổi các giá trị trên để thử staging. Cần có một b�
 7. Kiểm tra hàng đợi bằng truy vấn read-only và RPC an toàn; chưa gọi dispatcher, chưa tạo scheduler/cron, chưa gửi Push tới người dân.
 8. Chỉ sau khi anh duyệt riêng mới thử gửi Push tới thiết bị thử nghiệm được chỉ định; chưa mở cho người dân.
 
-## 5. Trạng thái hiện tại
+## 6. Trạng thái hiện tại
 
 - Mã nguồn 6 Edge Functions: đã rà soát; CI security invariants và Deno type-check đạt.
 - Edge Functions trên Supabase staging: chưa deploy.
