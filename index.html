@@ -912,7 +912,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       const card = (i) => `<div class="card"><span class="badge">${esc(i.category)}</span><div class="card-title">${esc(i.title)}</div><div class="card-meta">${new Date(i.created_at).toLocaleDateString('vi-VN')}</div><div class="card-body">${esc(i.content)}</div></div>`;
       document.getElementById('homeNewsList').innerHTML = state.news.slice(0,2).map(card).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
       document.getElementById('allNewsList').innerHTML = state.news.map(card).join('') || '<p class="card-meta">Chưa có thông báo.</p>';
-      const feedbackCards = state.feedbacks.map(f => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge warning">${esc(f.type)}</span><span class="badge ${f.status==='Đã xử lý'?'success':''}">${esc(f.status||'Chưa xử lý')}</span></div><div class="card-title">${esc(f.author||'Người dân Ninh Xá')}</div><div class="card-meta">${f.created_at ? new Date(f.created_at).toLocaleDateString('vi-VN') : 'Chưa có ngày gửi'}</div>${f.location ? `<div class="card-meta">Địa điểm: ${esc(f.location)}</div>`:''}<div class="card-body">${esc(f.content)}</div>${f.image_path ? `<button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="openFeedbackImage('${f.id}')">Xem ảnh đính kèm</button>`:''}${f.admin_reply ? `<div class="notice-box" style="margin-top:8px;">Phản hồi của Ban điều hành: ${esc(f.admin_reply)}</div>`:''}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;"><button class="btn btn-outline btn-sm" onclick="openFeedbackReply('${f.id}')">${f.admin_reply ? 'Sửa phản hồi' : 'Trả lời phản ánh'}</button>${f.status!=='Đã xử lý'? `<button class="btn btn-primary btn-sm" onclick="markFeedbackDone('${f.id}')">Đánh dấu đã xử lý</button>`:''}</div></div>`).join('') || '<p class="card-meta">Chưa có phản ánh nào.</p>';
+      const feedbackCards = state.feedbacks.map(f => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge warning">${esc(f.type)}</span><span class="badge ${f.status==='Đã xử lý'?'success':''}">${esc(f.status||'Chưa xử lý')}</span></div><div class="card-title">${esc(f.author||'Người dân Ninh Xá')}</div><div class="card-meta">${f.created_at ? new Date(f.created_at).toLocaleDateString('vi-VN') : 'Chưa có ngày gửi'}</div>${f.location ? `<div class="card-meta">Địa điểm: ${esc(f.location)}</div>`:''}<div class="card-body">${esc(f.content)}</div>${(Array.isArray(f.image_paths) && f.image_paths.length ? f.image_paths : (f.image_path ? [f.image_path] : [])).map((path,index) => '<button class="btn btn-outline btn-sm" style="margin-top:8px;margin-right:5px;" onclick="openFeedbackImage(\''+f.id+'\','+index+')">Xem ảnh '+(index+1)+'</button>').join('')}${f.admin_reply ? `<div class="notice-box" style="margin-top:8px;">Phản hồi của Ban điều hành: ${esc(f.admin_reply)}</div>`:''}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;"><button class="btn btn-outline btn-sm" onclick="openFeedbackReply('${f.id}')">${f.admin_reply ? 'Sửa phản hồi' : 'Trả lời phản ánh'}</button>${f.status!=='Đã xử lý'? `<button class="btn btn-primary btn-sm" onclick="markFeedbackDone('${f.id}')">Đánh dấu đã xử lý</button>`:''}</div></div>`).join('') || '<p class="card-meta">Chưa có phản ánh nào.</p>';
       document.getElementById('feedbackList').innerHTML = '<p class="card-meta">Các phản ánh được tiếp nhận và xử lý riêng bởi Ban điều hành. Anh/chị có thể gửi phản ánh mới tại đây.</p>';
       const adminFeedbackList = document.getElementById('adminFeedbackList');
       if (adminFeedbackList) adminFeedbackList.innerHTML = isAdmin() ? feedbackCards : '';
@@ -1056,68 +1056,79 @@ async function saveNewAdminPassword() {
       const n = localStorage.getItem('nx_citizen_name')||'', x = localStorage.getItem('nx_citizen_xom')||'';
       const types = ['Phản ánh sự cố','Góp ý cộng đồng','Vệ sinh môi trường','An ninh trật tự','Hạ tầng, điện, nước, đường giao thông','Khác'];
       const options = types.map(t => `<option value="${t}" ${dt===t?'selected':''}>${t}</option>`).join('');
-      openModal('Gửi Phản ánh / Góp ý', `<div class="form-group"><label>Loại phản ánh *</label><select id="fbType" class="form-control">${options}</select></div><div class="form-group"><label>Người gửi</label><input id="fbAuthor" class="form-control" maxlength="120" value="${esc(n||(x?'Cư dân '+x:'Người dân Ninh Xá'))}"/></div><div class="form-group"><label>Địa điểm xảy ra <span style="font-weight:400;color:#64748b;">(không bắt buộc)</span></label><input id="fbLocation" class="form-control" maxlength="250" placeholder="Ví dụ: xóm 12, gần nhà văn hóa..."/></div><div class="form-group"><label>Nội dung *</label><textarea id="fbContent" class="form-control" maxlength="2000" placeholder="Mô tả cụ thể nội dung phản ánh..."></textarea></div><div class="form-group"><label>Ảnh đính kèm <span style="font-weight:400;color:#64748b;">(không bắt buộc)</span></label><input id="fbImage" class="form-control" type="file" accept="image/jpeg,image/png,image/webp"/><div class="card-meta" style="margin-top:4px;">Chỉ nhận JPG, PNG, WEBP; tối đa 2 MB.</div></div><button id="submitFeedbackBtn" class="btn btn-primary btn-block" onclick="submitFeedback()">Gửi tới Ban điều hành</button>`);
+      openModal('Gửi Phản ánh / Góp ý', `<div class="form-group"><label>Loại phản ánh *</label><select id="fbType" class="form-control">${options}</select></div><div class="form-group"><label>Người gửi</label><input id="fbAuthor" class="form-control" maxlength="120" value="${esc(n||(x?'Cư dân '+x:'Người dân Ninh Xá'))}"/></div><div class="form-group"><label>Địa điểm xảy ra <span style="font-weight:400;color:#64748b;">(không bắt buộc)</span></label><input id="fbLocation" class="form-control" maxlength="250" placeholder="Ví dụ: xóm 12, gần nhà văn hóa..."/></div><div class="form-group"><label>Nội dung *</label><textarea id="fbContent" class="form-control" maxlength="2000" placeholder="Mô tả cụ thể nội dung phản ánh..."></textarea></div><div class="form-group"><label>Ảnh đính kèm <span style="font-weight:400;color:#64748b;">(không bắt buộc)</span></label><input id="fbImage" class="form-control" type="file" accept="image/jpeg,image/png,image/webp" multiple/><div class="card-meta" style="margin-top:4px;">Tối đa 3 ảnh; mỗi ảnh gốc không quá 10 MB. Chỉ nhận JPG, PNG, WEBP. Ứng dụng tự động nén ảnh trước khi gửi.</div></div><button id="submitFeedbackBtn" class="btn btn-primary btn-block" onclick="submitFeedback()">Gửi tới Ban điều hành</button>`);
+    }
+    async function compressFeedbackImage(file) {
+      const maxInputBytes = 10 * 1024 * 1024, maxOutputBytes = 900 * 1024;
+      if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Chỉ nhận ảnh JPG, PNG hoặc WEBP.');
+      if (file.size > maxInputBytes) throw new Error('Mỗi ảnh gốc không được vượt quá 10 MB.');
+      const bitmap = await createImageBitmap(file);
+      try {
+        let scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+        for (let attempt = 0; attempt < 10; attempt++) {
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('Thiết bị không hỗ trợ xử lý ảnh.');
+          ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          const quality = Math.max(0.48, 0.84 - (attempt % 4) * 0.12);
+          const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Không nén được ảnh.')), 'image/webp', quality));
+          if (blob.size <= maxOutputBytes) {
+            const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => reject(new Error('Không đọc được ảnh đã nén.')); reader.readAsDataURL(blob); });
+            const base64 = String(dataUrl).split(',')[1] || '';
+            if (!base64) throw new Error('Ảnh sau nén không hợp lệ.');
+            return { base64, mimeType: 'image/webp' };
+          }
+          if (attempt % 4 === 3) scale *= 0.82;
+        }
+        throw new Error('Ảnh quá phức tạp, chưa thể nén đủ nhẹ. Anh/chị vui lòng chọn ảnh khác.');
+      } finally { bitmap.close?.(); }
     }
     async function submitFeedback() {
       if (window.nxFeedbackSubmitting) return;
       const c = document.getElementById('fbContent').value.trim();
       if(c.length<5) return alert('Nội dung phản ánh cần ít nhất 5 ký tự.');
       const button = document.getElementById('submitFeedbackBtn');
-      const file = document.getElementById('fbImage').files?.[0] || null;
-      if (file && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2097152)) return alert('Ảnh phải là JPG, PNG hoặc WEBP và không vượt quá 2 MB.');
+      const files = Array.from(document.getElementById('fbImage').files || []);
+      if (files.length > 3) return alert('Mỗi phản ánh chỉ được đính kèm tối đa 3 ảnh.');
+      if (files.some(file => file.size > 10 * 1024 * 1024)) return alert('Mỗi ảnh gốc không được vượt quá 10 MB.');
+      if (files.some(file => !['image/jpeg','image/png','image/webp'].includes(file.type))) return alert('Chỉ nhận ảnh JPG, PNG hoặc WEBP.');
       window.nxFeedbackSubmitting = true;
       if (button) button.disabled = true;
       try {
         const type = document.getElementById('fbType').value;
         const author = document.getElementById('fbAuthor').value.trim() || 'Người dân Ninh Xá';
         const location = document.getElementById('fbLocation').value.trim();
-        let imageBase64 = '';
-        if (file) {
-          const dataUrl = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ''));
-            reader.onerror = () => reject(new Error('Không đọc được ảnh đã chọn.'));
-            reader.readAsDataURL(file);
-          });
-          imageBase64 = String(dataUrl).split(',')[1] || '';
-          if (!imageBase64) throw new Error('Ảnh đính kèm không hợp lệ.');
-        }
-        const fingerprintInput = JSON.stringify([type, author, c, location, imageBase64]);
+        const images = [];
+        for (const file of files) images.push(await compressFeedbackImage(file));
+        const fingerprintInput = JSON.stringify([type, author, c, location, images]);
         const fingerprintBytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprintInput));
         const fingerprint = Array.from(new Uint8Array(fingerprintBytes), b => b.toString(16).padStart(2, '0')).join('');
         const pendingKey = 'nx_feedback_pending_request';
         let pending = null;
         try { pending = JSON.parse(localStorage.getItem(pendingKey) || 'null'); } catch { pending = null; }
-        const requestId = pending?.fingerprint === fingerprint && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pending?.requestId || '')
-          ? pending.requestId : crypto.randomUUID();
+        const requestId = pending?.fingerprint === fingerprint && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pending?.requestId || '') ? pending.requestId : crypto.randomUUID();
         localStorage.setItem(pendingKey, JSON.stringify({ requestId, fingerprint }));
         const deviceToken = localStorage.getItem('nx_push_device_token') || null;
-        const { data, error } = await sb.functions.invoke('feedback-create', {
-          body: { type, author, content: c, location, imageBase64, imageMimeType: file?.type || '', deviceToken, requestId }
-        });
-        if (error || !data?.success) {
-          alert('Chưa xác nhận được phản ánh đã gửi. ' + (data?.error || error?.message || 'Vui lòng giữ nguyên nội dung và thử lại.'));
-          return;
-        }
+        const { data, error } = await sb.functions.invoke('feedback-create', { body: { type, author, content: c, location, images, deviceToken, requestId } });
+        if (error || !data?.success) { alert('Chưa xác nhận được phản ánh đã gửi. ' + (data?.error || error?.message || 'Vui lòng giữ nguyên nội dung và thử lại.')); return; }
         const savedPending = JSON.parse(localStorage.getItem(pendingKey) || 'null');
         if (savedPending?.requestId === requestId) localStorage.removeItem(pendingKey);
         closeModal(); switchTab('feedback');
-        let refreshed = true;
-        try { await syncAllData(); } catch { refreshed = false; }
-        const imageNotice = file && !data.imageUploaded ? ' Phản ánh đã gửi nhưng ảnh chưa tải lên được; anh/chị có thể gửi lại ảnh sau.' : '';
+        let refreshed = true; try { await syncAllData(); } catch { refreshed = false; }
+        const imageNotice = files.length && data.imageUploadedCount !== files.length ? ' Phản ánh đã gửi nhưng một số ảnh chưa tải lên được.' : '';
         alert((refreshed ? 'Đã gửi thành công!' : 'Đã gửi thành công. Danh sách chưa tải lại được, vui lòng mở lại sau.') + imageNotice);
-      } catch (error) {
-        alert('Chưa xác nhận được phản ánh đã gửi. ' + (error.message || 'Vui lòng giữ nguyên nội dung và thử lại.'));
-      } finally {
-        window.nxFeedbackSubmitting = false;
-        if (button?.isConnected) button.disabled = false;
-      }
+      } catch (error) { alert('Chưa xác nhận được phản ánh đã gửi. ' + (error.message || 'Vui lòng giữ nguyên nội dung và thử lại.')); }
+      finally { window.nxFeedbackSubmitting = false; if (button?.isConnected) button.disabled = false; }
     }
-    async function openFeedbackImage(id) {
+    async function openFeedbackImage(id, index=0) {
       if (!requireAdmin()) return;
       const item = state.feedbacks.find(f => f.id === id);
-      if (!item?.image_path) return alert('Không tìm thấy ảnh đính kèm.');
-      const { data, error } = await sb.storage.from('feedback-attachments').createSignedUrl(item.image_path, 300);
+      const paths = Array.isArray(item?.image_paths) && item.image_paths.length ? item.image_paths : (item?.image_path ? [item.image_path] : []);
+      const imagePath = paths[index];
+      if (!imagePath) return alert('Không tìm thấy ảnh đính kèm.');
+      const { data, error } = await sb.storage.from('feedback-attachments').createSignedUrl(imagePath, 300);
       if (error || !data?.signedUrl) return alert('Không mở được ảnh. Vui lòng kiểm tra quyền truy cập.');
       openModal('Ảnh đính kèm phản ánh', `<img src="${esc(data.signedUrl)}" alt="Ảnh phản ánh" style="width:100%;height:auto;border-radius:10px;"/>`);
     }
