@@ -80,8 +80,10 @@ where n.nspname = 'public'
     'nx_renew_push_outbox',
     'nx_requeue_dead_push_outbox',
     'nx_snapshot_push_recipients',
+    'nx_snapshot_push_recipients_from_db',
     'nx_record_push_delivery',
-    'nx_check_push_rate_limit'
+    'nx_check_push_rate_limit',
+    'nx_yield_push_outbox'
   )
 order by p.proname;
 
@@ -104,7 +106,8 @@ from supabase_migrations.schema_migrations
 where version in (
   '20261210000000', '20261211000000', '20261212000000',
   '20261213000000', '20261214000000', '20261215000000',
-  '20261216000000', '20261217000000', '20261218000000', '20261219000000'
+  '20261216000000', '20261217000000', '20261218000000', '20261219000000',
+  '20261220000000', '20261221000000', '20261222000000', '20261223000000'
 )
 order by version;
 
