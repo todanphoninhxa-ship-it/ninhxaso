@@ -2,7 +2,7 @@
 
 Cập nhật: 10/12/2026  
 Nhánh: `feature/audit-push-notifications-2026-12-10`  
-Commit đã kiểm tra gần nhất: `dcc34c87ca1b00ecff26162f23d7d8173456f6a6` (CI run 397 success).  
+Commit đã kiểm tra gần nhất: `876b7c3ae388dac73bef5c64f7c8f15ea298b2fd` (CI run 398 success).  
 Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằng chứng kiểm tra tương ứng. Kiểm thử CI không được diễn giải thành nghiệm thu staging hoặc production.
 
 ## 1. ĐÃ HOÀN THÀNH – ĐẠT TRONG PHẠM VI CI / MÃ NGUỒN
@@ -76,11 +76,26 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - Các run 391–394 có thất bại trong quá trình hoàn thiện test harness: lần lượt là chữ ký hàm cũ trong ACL test, biểu thức regex validator, assertion regex không khớp và khai báo biến validator trùng. Đã sửa; run 395 là lần kiểm tra đầy đủ sau các sửa đổi và đạt.
 - Đã thay cache version Service Worker từ `ninhxaso-v1.4` sang `ninhxaso-v1.5` để khi triển khai bản giao diện mới, trình duyệt cũ nhận bản HTML có request ID bắt buộc. Thay đổi này cần kiểm thử cập nhật PWA trên thiết bị thật ở staging.
 - Trạng thái mục NX-PUSH-012: **Đã triển khai trên feature branch + CI đạt**; chưa áp dụng migration 24 lên Supabase; chưa deploy Edge Function; chưa kiểm thử thiết bị thật.
-- CI run 397, ID `48462942596`, commit `dcc34c87ca1b00ecff26162f23d7d8173456f6a6`, đã kiểm tra lại toàn bộ feature branch sau cập nhật tài liệu và Service Worker cache v1.5: **success**, đủ 18 bước. Run 396 bị hủy do commit tài liệu mới hơn thay thế; không phải lỗi kiểm thử.
-- Đối chiếu mới nhất với `main`: ahead 476, behind 0; không merge/deploy production.
+- CI run 397, ID `48462942596`, commit `dcc34c87ca1b00ecff26162f23d7d8173456f6a6`, đã kiểm tra lại toàn bộ feature branch sau cập nhật tài liệu và Service Worker cache v1.5: **success**, đủ 18 bước.
+- CI run 398, ID `48463224254`, commit `876b7c3ae388dac73bef5c64f7c8f15ea298b2fd`, tiếp tục đạt toàn bộ 18 bước sau khi hợp nhất sổ ghi chép; không có lỗi mới.
+- Đối chiếu mới nhất với `main` tại thời điểm run 398: ahead 479, behind 0; không merge/deploy production.
 
 ### Việc tiếp theo sau mục idempotency
 
 1. Hoàn tất rà soát quyền truy cập và bảo vệ dữ liệu (RLS/grants/JWT, X-Forwarded-For, CORS và log) ở mức mã nguồn; các kiểm tra phụ thuộc Gateway phải chờ staging.
 2. Sau đó kiểm thử phục hồi end-to-end: phản ánh có phản hồi mạng bị mất, gửi lại cùng mã; worker timeout/khởi động lại; lease hết hạn; gửi tiếp từ ledger mà không mất hoặc gửi trùng thông báo.
 3. Chỉ khi các kiểm thử trên đạt mới chuyển sang đo tải và độ trễ với quy mô thiết bị thực tế.
+
+## 8. RÀ SOÁT QUYỀN TRUY CẬP VÀ BẢO VỆ DỮ LIỆU — VÒNG MÃ NGUỒN
+
+- Đã rà soát các migration nền và bảo mật, 6 Edge Functions, dispatcher, Service Worker và các kiểm thử SQL liên quan.
+- Kết quả trong phạm vi mã nguồn: bảng push riêng tư bật RLS và thu hồi quyền anon/authenticated; RPC đặc quyền kiểm tra service_role, SECURITY DEFINER và search_path rỗng; quyền quản trị gắn với UID cố định ở Edge Function/RLS; người dân không đọc trực tiếp danh sách phản ánh; thao tác hủy đăng ký công dân yêu cầu token thiết bị và chỉ lưu hash; admin JWT được xác thực bằng getUser.
+- Kiểm tra origin/CORS theo origin chính xác; giới hạn endpoint push theo host HTTPS được cho phép; log dispatcher chỉ ghi số liệu tổng hợp, không ghi endpoint hoặc khóa thiết bị; payload thông báo phản ánh dùng nội dung chung, không gửi nội dung phản ánh riêng tư. Thông báo công khai chỉ đưa tiêu đề thông báo đã công khai.
+- Bằng chứng CI: run 397 và 398 đều đạt các bước kiểm tra 6 Edge Function security invariants, effective RLS/ACL regression trong PostgreSQL integration, static CORS và Deno type-check.
+- **Chưa kết luận bảo mật runtime đạt:** X-Forwarded-For vẫn cần xác minh qua Supabase Gateway thật để biết client có thể giả mạo phần tử đầu hay không; JWT, RLS/grants trên project staging, secrets và hành vi trình duyệt phải được kiểm tra trong staging.
+- Kết luận vòng mã nguồn: chưa phát hiện lỗi quyền truy cập mới có đủ bằng chứng để sửa ngay; các kiểm tra phụ thuộc gateway/staging tiếp tục ở NX-STAGE-002 đến NX-STAGE-005.
+
+### Việc tiếp theo được xác định
+
+**NX-PUSH-013 — Kiểm thử phục hồi end-to-end và ngữ nghĩa gửi lại:** mô phỏng timeout sau khi provider có thể đã nhận push nhưng worker chưa ghi ledger; worker dừng giữa fan-out; lease hết hạn; DB trả kết quả ambiguous; scheduler gọi lại; xác nhận ledger không bỏ sót người nhận và notification tag ổn định hạn chế thông báo hiển thị trùng. Phần kiểm thử provider/thiết bị thật chỉ thực hiện ở staging, không kích hoạt production.
+
