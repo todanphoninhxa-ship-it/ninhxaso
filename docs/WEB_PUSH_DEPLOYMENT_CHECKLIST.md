@@ -19,15 +19,17 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 9. `20261217000000_feedback_edge_only.sql` only after `feedback-create` passes end-to-end; it removes direct anonymous INSERT from `feedbacks`.
 10. `20261218000000_outbox_lease_recovery.sql` upgrades worker claims to lease-token ownership and adds audited dead-letter recovery.
 11. `20261219000000_outbox_delivery_ledger.sql` adds immutable recipient snapshots and per-device delivery status.
-12. Deploy the updated `push-dispatch` only after migrations 10 and 11 succeed; invoke it only with the staging secret after confirming both RPC contracts and tables are present.
+12. `20261220000000_push_retry_after.sql` extends completion RPC with bounded provider `Retry-After` scheduling.
+13. `20261221000000_push_fair_chunking.sql` adds fair slice yield/resume, independent lease-expiration accounting and audited recovery reset.
+14. Deploy the updated `push-dispatch` only after migrations 10–13 succeed; invoke it only with the staging secret after confirming all RPC contracts and tables are present.
 
-These migrations create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff. Migration 10 replaces the claim/complete RPC signatures; migration 11 adds the delivery ledger. The updated dispatcher expects both new contracts and must not be deployed ahead of them.
+These migrations create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff. Migration 10 adds lease-token fencing/recovery; migration 11 adds the delivery ledger; migration 12 honors provider Retry-After; migration 13 adds fair chunk yield/resume and separates delivery failures from expired worker leases. The updated dispatcher expects all four contracts and must not be deployed ahead of them.
 
 The migration `20261215000000_secure_rls_admin_uid.sql` is the dedicated draft intended to remove the public feedback SELECT exposure and restrict admin policies to the approved authenticated UID. Until that migration is reviewed and applied in staging, the existing `feedbacks` public SELECT policy remains a privacy risk. Do not treat the new push tables as fixing the existing feedback privacy policy.
 
 ## Network identity and rate-limit verification
 
-Before enabling rate-limited endpoints in staging, verify from Supabase Edge Function logs and controlled requests which proxy header contains the actual connecting client IP. The current handlers use the final X-Forwarded-For value (falling back to X-Real-IP) as the rate-limit identity. Do not assume this is trustworthy from local tests: confirm that the Supabase gateway overwrites/appends the client address and that a caller cannot choose the value used for the quota. If this cannot be demonstrated, replace IP extraction with a gateway-provided trusted field or an upstream rate limiter before production. Test missing, malformed, spoofed, IPv4 and IPv6 headers.
+Before enabling rate-limited endpoints in staging, verify from Supabase Edge Function logs and controlled requests which proxy header contains the actual connecting client IP. The current handlers use only the first X-Forwarded-For entry, as documented by Supabase, and fail closed if it is absent or malformed; there is no X-Real-IP fallback. Do not assume this is trustworthy from local tests: confirm that the Supabase gateway provides the actual client address in that first entry and that a caller cannot choose the value used for the quota. If this cannot be demonstrated, replace IP extraction with a gateway-provided trusted field or an upstream rate limiter before production. Test missing, malformed, spoofed, IPv4 and IPv6 headers.
 
 ## VAPID key assertion limitation
 
@@ -65,19 +67,21 @@ The client contains the citizen and admin controls and the four Edge Function ca
 
 The latest draft adds a per-claim random `lease_token`. The claim RPC returns that token; completion and renewal require the same token. A worker that loses its lease cannot complete an event after another worker has reclaimed it. The lease expires after 15 minutes and the dispatcher renews it while processing large recipient lists.
 
-The recovery migration also handles a worker crash on attempt 12: after the final lease expires, the next claim call marks the event dead-lettered rather than leaving it permanently pending but unclaimable. The recovery log preserves the previous error as well as the operator's reason. Every recipient ledger status change uses `nx_record_push_delivery`, which validates and renews the event lease inside the same transaction. Dead-letter events are not retried automatically.
+Migration 21 separates `attempts` (actual delivery/processing failures) from `lease_expirations` (worker crashes or abandoned leases). A clean slice yield consumes neither counter. Twelve actual failures or twelve expired worker leases independently dead-letter the event. The recovery log preserves both prior counters, the previous error and the operator's reason. Every recipient ledger status change uses `nx_record_push_delivery`, which validates and renews the event lease inside the same transaction. Dead-letter events are not retried automatically.
 
-Manual recovery is restricted to the service-role RPC `nx_requeue_dead_push_outbox`. It requires a reason of 10–500 characters, records the prior attempt count and reason in `push_outbox_recovery_log`, then resets the event for another attempt in the same transaction. Do not requeue without first investigating the recorded failure.
+Manual recovery is restricted to the service-role RPC `nx_requeue_dead_push_outbox`. It requires a reason of 10–500 characters, records prior failure count and prior lease-expiration count plus the reason in `push_outbox_recovery_log`, then resets both counters and the event for another attempt in the same transaction. Do not requeue without first investigating the recorded failure.
 
-After applying migrations 18 and 19, use the read-only operational report at `supabase/diagnostics/20261219_outbox_runtime_audit.sql` to inspect dead-letter events, recipient outcomes, expired leases and recovery history. Its two consistency checks should return zero rows.
+After applying migrations 18–21, use the read-only operational report at `supabase/diagnostics/20261219_outbox_runtime_audit.sql` to inspect dead-letter events, recipient outcomes, expired leases and recovery history. Its two consistency checks should return zero rows.
 
 Staging tests must verify:
 - Two workers cannot complete the same event with different lease tokens.
 - The original worker is rejected after another worker reclaims an expired lease, including attempts to update delivery-ledger rows.
 - A worker can renew its own valid lease, but cannot renew an expired or replaced lease.
-- A crash on attempt 12 becomes dead-lettered only after lease expiry.
+- Twelve expired worker leases dead-letter an event independently of delivery failures; twelve failed completions also dead-letter it.
+- A clean yield/resume does not increment either failure or lease-expiration counters.
+- A large event yields after at most 25 recipients or 45 seconds; smaller ready events receive a turn, and yielded events resume round-robin. The dispatcher invocation is bounded to 90 seconds.
 - A dead-letter event cannot be claimed until explicitly requeued.
-- Requeue without a valid reason fails; successful requeue writes exactly one recovery-log row and resets the retry counter.
+- Requeue without a valid reason fails; successful requeue writes exactly one recovery-log row and resets both failure and lease-expiration counters.
 - The delivery ledger snapshots recipients once. After partial delivery, retries target only rows still pending; already delivered devices are not resent merely because another device failed.
 - If a push provider accepts a notification but the worker crashes before the database records that recipient as delivered, a retry may still duplicate that one notification. The design remains at-least-once, not exactly-once.
 
@@ -92,7 +96,8 @@ Set these in Supabase Edge Function secrets; never commit their values:
 - `VAPID_PRIVATE_KEY`
 - `VAPID_SUBJECT` (a real `mailto:` contact controlled by the project)
 - `NX_PUSH_DISPATCH_SECRET` (random high-entropy secret, at least 32 characters)
-- `NX_RATE_LIMIT_SALT` (random secret, at least 32 characters; HMAC key used to hash client IPs before rate-limit storage)\n- `NX_ALLOWED_ORIGIN` (non-secret exact HTTPS origin of the deployed app; set separately for staging and production, without a trailing slash)
+- `NX_RATE_LIMIT_SALT` (random secret, at least 32 characters; HMAC key used to hash client IPs before rate-limit storage)
+- `NX_ALLOWED_ORIGIN` (non-secret exact HTTPS origin of the deployed app; set separately for staging and production, without a trailing slash)
 
 The VAPID public key must be passed by the browser when creating the PushSubscription and included as `applicationServerKey` when calling the registration functions. The private key must remain server-side. Set `NX_ALLOWED_ORIGIN` to the exact origin of the staging app in staging and the production GitHub Pages origin in production; do not use `*`. The five browser-facing Edge Functions use the production origin as a safe fallback if the variable is absent.
 
@@ -117,14 +122,15 @@ The feature branch already contains the citizen/admin enable and disable control
 - Confirm outbox retry and duplicate behavior, including partial delivery and provider 404/410 responses. The dispatcher now deactivates 404/410 endpoints and does not retry an event solely because of those permanently expired endpoints; if deactivation itself fails, the event remains retryable.
 - Test that anon cannot SELECT feedback, push subscriptions, feedback links or outbox.
 - Test admin JWT, non-admin authenticated JWT, anon requests and forged device tokens.
-- Set `NX_ALLOWED_ORIGIN` to the exact staging app origin before browser-based staging tests; verify preflight OPTIONS and POST from that origin succeed, and an unapproved Origin is rejected. Do not point a production-origin app at staging credentials or backend.\n- Confirm the Edge Function dispatcher is invoked only by a trusted scheduler/webhook with the secret; `verify_jwt=false` is set for the six functions in `supabase/config.toml`; admin registration/unregistration verify JWT and fixed UID inside the handler, while dispatcher verifies its server-only shared secret. Public citizen/feedback endpoints use origin checks, input validation and rate limiting.
+- Set `NX_ALLOWED_ORIGIN` to the exact staging app origin before browser-based staging tests; verify preflight OPTIONS and POST from that origin succeed, and an unapproved Origin is rejected. Do not point a production-origin app at staging credentials or backend.
+- Confirm the Edge Function dispatcher is invoked only by a trusted scheduler/webhook with the secret; `verify_jwt=false` is set for the six functions in `supabase/config.toml`; admin registration/unregistration verify JWT and fixed UID inside the handler, while dispatcher verifies its server-only shared secret. Public citizen/feedback endpoints use origin checks, input validation and rate limiting.
 - Test iOS Home Screen installation, permission prompt, push while app is backgrounded, tap-through and unsubscribe on a real device.
 - Review retention/deletion policy for subscription endpoints and device links.
 
 ## Known limitations
 
 - No Edge Function has been deployed.
-- All 10 SQL migrations have been applied in CI to a clean PostgreSQL 16 fixture. Integration tests cover event triggers, atomic feedback/device linking, rate limiting, recipient snapshot immutability, pending-delivery completion guard, stale-lease rejection, and anonymous/admin feedback RLS.
+- All 12 SQL migrations have been applied in CI to a clean PostgreSQL 16 fixture. CI run 295 passed: 3.003 recipient stress across 25-device slices, fair scheduling/yield fencing, independent lease-expiration accounting and recovery, event triggers, atomic feedback/device linking, rate limiting, recipient snapshot immutability, pending-delivery completion guard, stale-lease rejection, ACL/RLS and Deno type-check.
 - This PostgreSQL fixture is not the live Supabase project: no migration has been applied to Supabase staging or production, and the Edge Functions/dispatcher have not been runtime-tested against Supabase or real push providers.
 - Deno type-check and inline JavaScript checks pass in CI.
 - No VAPID keys or dispatch secret have been generated or configured.
@@ -136,8 +142,9 @@ The feature branch already contains the citizen/admin enable and disable control
 
 ## Cập nhật rà soát tiếp theo
 
-- 10/12/2026: CI run `48435604867` tại commit `7c620fa22949101d34173dc0f04313cddaf9ac81` hoàn thành **success** cho toàn bộ các bước: JavaScript, static SQL security, fail-closed client, 10 migrations trên PostgreSQL fixture và Deno type-check 6 Edge Functions. Đây không phải xác nhận đã áp dụng migration lên Supabase.
-- 10/12/2026: cập nhật lại mục trạng thái tích hợp client để tránh mâu thuẫn với các phần mô tả sau: UI và lời gọi Edge Function đã có trong mã nguồn, nhưng feature flag vẫn khóa; chưa có thiết bị nào đăng ký push thật.\n- 10/12/2026: năm Edge Functions có giao diện trình duyệt được chuyển sang đọc `NX_ALLOWED_ORIGIN` (giữ fallback production origin); bổ sung CI kiểm tra không dùng wildcard CORS. Staging phải cấu hình đúng origin riêng trước khi test trình duyệt.
+- 10/12/2026: CI run 295 tại commit `95c6046aa30edaf11befd19655594c79dacf0f87` hoàn thành **success** cho toàn bộ các bước: JavaScript, static SQL security, fail-closed client, 12 migrations trên PostgreSQL fixture, integration tests, fairness/lease checks và Deno type-check 6 Edge Functions. Đây không phải xác nhận đã áp dụng migration lên Supabase.
+- 10/12/2026: cập nhật lại mục trạng thái tích hợp client để tránh mâu thuẫn với các phần mô tả sau: UI và lời gọi Edge Function đã có trong mã nguồn, nhưng feature flag vẫn khóa; chưa có thiết bị nào đăng ký push thật.
+- 10/12/2026: năm Edge Functions có giao diện trình duyệt được chuyển sang đọc `NX_ALLOWED_ORIGIN` (giữ fallback production origin); bổ sung CI kiểm tra không dùng wildcard CORS. Staging phải cấu hình đúng origin riêng trước khi test trình duyệt.
 
 
 - Đã sửa lỗi ký tự xuống dòng bị escape sai trong migration `20261213000000_web_push_worker_rpc.sql`; đây là lỗi có thể làm SQL không thực thi được. Bản đã sửa vẫn chưa chạy trên database.
