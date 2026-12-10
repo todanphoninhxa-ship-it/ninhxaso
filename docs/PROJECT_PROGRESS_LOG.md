@@ -571,3 +571,15 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Trạng thái: **Đã sửa, triển khai và kiểm tra tĩnh/HTTP trên Staging. Chưa nghiệm thu thao tác đổi mật khẩu thực tế trên iPhone.**
 - Bước tiếp theo: người dùng đóng hẳn app Staging trên iPhone, mở lại có mạng để Service Worker `ninhxaso-v1.7` nhận bản mới; sau đó yêu cầu email khôi phục MỚI, mở liên kết mới nhất, lưu mật khẩu mới và thử đăng nhập quản trị Staging. Không dùng liên kết cũ đã mở trước khi sửa.
 - Production không thay đổi; không merge `main`, không deploy Production, không thay đổi Supabase Production, không gửi Push, không tạo cron/scheduler.
+
+
+## NX-V1-UI-PREVIEW-001 — Bản xem trước tăng tương phản biểu tượng ngôi nhà (10/12/2026)
+
+- Người dùng yêu cầu xem trước thay đổi màu biểu tượng ngôi nhà cạnh dòng “TỔ DÂN PHỐ NINH XÁ” trong giao diện Quản lý; chỉ được áp dụng chính thức sau khi người dùng duyệt.
+- Đã xác định đúng phần tử: `#adminArea .admin-profile-icon`, SVG ngôi nhà trong thẻ thông tin Tổ dân phố; không phải logo đầu trang hoặc biểu tượng khác.
+- Đã tạo nhánh riêng `preview/admin-house-icon-contrast-2026-12-10` từ nhánh sửa lỗi Staging đã kiểm thử đăng nhập.
+- Thay đổi thử nghiệm chỉ thêm CSS cuối stylesheet: nền biểu tượng chuyển sang gradient xanh dương đậm, nét ngôi nhà vàng nhạt, viền vàng đồng và bóng nhẹ để tăng tương phản. Không thay đổi HTML, kích thước, vị trí, bố cục, chữ, logic, dữ liệu hoặc chức năng.
+- Commit thay đổi giao diện: `47e4c24ce5250294c0a0fe79e645d62e94640229`; blob `index.html`: `1c996aac61b31c98252bf5f38992023f482f2600`.
+- Trạng thái: **Đã tạo nhánh và thay đổi CSS xem trước; CHƯA triển khai bản xem trước; CHƯA được người dùng duyệt; CHƯA áp dụng chính thức.**
+- Bước tiếp theo: triển khai thành deployment Preview độc lập (không dùng alias Staging ổn định), kiểm tra deployment và gửi URL cho người dùng xem trên iPhone. Chỉ sau khi người dùng chốt mới xem xét áp dụng vào nhánh Staging/Production theo quy trình phê duyệt riêng.
+- Không thay đổi alias `https://ninhxaso-staging.vercel.app/`, không merge vào nhánh Staging hoặc main, không triển khai Production, không thay đổi Supabase, không gửi Push và không tạo cron/scheduler.
