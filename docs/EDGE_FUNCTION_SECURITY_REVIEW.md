@@ -54,7 +54,7 @@ Rate limit sử dụng HMAC-SHA256 với `NX_RATE_LIMIT_SALT` tối thiểu 32 k
 
 ## Phạm vi kiểm thử đã có
 
-CI run 336 tại commit `61d37c142af103645091691e15b66a3daa9ca3d4` đã thành công với 13 migration, PostgreSQL fixture/integration tests (3.003 recipient qua lát 25 thiết bị, fairness scheduling và ba index mới), static security checks và Deno type-check. CI không xác nhận live Supabase staging, gateway headers, secrets, JWT thực hoặc push provider.
+CI run 346 tại commit `f957b5de91fba670edcf29c0384143e913d7587f` đã thành công với 14 migration, PostgreSQL fixture/integration tests (3.003 recipient qua lát 25 thiết bị, fairness scheduling và ba index mới), static security checks và Deno type-check. CI không xác nhận live Supabase staging, gateway headers, secrets, JWT thực hoặc push provider.
 
 
 ## Rủi ro vận hành cần kiểm chứng ở staging
@@ -63,4 +63,4 @@ CI run 336 tại commit `61d37c142af103645091691e15b66a3daa9ca3d4` đã thành c
 - `attempts` chỉ đếm lần xử lý/gửi thất bại; `lease_expirations` đếm riêng worker crash/lease hết hạn. Yield có chủ đích không tăng hai bộ đếm. Mười hai lần thất bại hoặc mười hai lease hết hạn độc lập đưa event vào dead-letter; requeue lưu và reset cả hai bộ đếm.
 - CI run 336 đã thành công: 13 PostgreSQL migrations/integration, 3.003 recipient qua lát 25 thiết bị, fairness/yield fencing, ba queue/cursor index được xác nhận bằng EXPLAIN ANALYZE trên fixture, ACL/security validators và Deno type-check. Đây vẫn là fixture mô phỏng; staging phải đo thời gian xử lý, invocation, queue age và kiểm chứng provider thật.
 - Dispatcher gửi từng thiết bị tuần tự. Không đổi sang `Promise.all` không giới hạn. Chỉ xem xét concurrency có giới hạn, backpressure và timeout sau khi đo runtime staging.
-- Recipient snapshot đang gom ID thiết bị trong bộ nhớ và RPC giới hạn tối đa 10.000 ID. Với giai đoạn một TDP, phải đo số thiết bị push thực tế; nếu vượt ngưỡng, cần thiết kế snapshot theo trang/transaction trước khi mở rộng, không cắt cụt danh sách.
+- Recipient snapshot đã chuyển sang RPC DB-side `nx_snapshot_push_recipients_from_db`; Edge Function không gom toàn bộ ID thiết bị trong RAM. Giới hạn 10.000 được áp dụng nguyên tử trong transaction; vượt ngưỡng thì rollback toàn bộ snapshot, không cắt cụt danh sách. Staging vẫn phải đo thời gian transaction và memory peak.
