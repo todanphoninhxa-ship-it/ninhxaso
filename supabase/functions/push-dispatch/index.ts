@@ -315,7 +315,8 @@ Deno.serve(async (req: Request) => {
         const { data: feedback, error } = await supabase.from("feedbacks")
           .select("id").eq("id", job.feedback_id).maybeSingle()
           ;
-        if (error || !feedback) throw new Error("Feedback record unavailable");
+        if (error) throw new Error("Feedback record unavailable", { cause: error });
+        if (!feedback) throw new Error("Feedback record unavailable");
 
         body = job.event_type === "feedback_resolved"
           ? "Phản ánh của bạn đã được đánh dấu là đã xử lý."
