@@ -571,3 +571,13 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Trạng thái: **Đã sửa, triển khai và kiểm tra tĩnh/HTTP trên Staging. Chưa nghiệm thu thao tác đổi mật khẩu thực tế trên iPhone.**
 - Bước tiếp theo: người dùng đóng hẳn app Staging trên iPhone, mở lại có mạng để Service Worker `ninhxaso-v1.7` nhận bản mới; sau đó yêu cầu email khôi phục MỚI, mở liên kết mới nhất, lưu mật khẩu mới và thử đăng nhập quản trị Staging. Không dùng liên kết cũ đã mở trước khi sửa.
 - Production không thay đổi; không merge `main`, không deploy Production, không thay đổi Supabase Production, không gửi Push, không tạo cron/scheduler.
+
+
+## NX-V1-UI-ICON-001 — Chốt biểu tượng ngôi nhà xanh đậm trong khu vực Quản lý (10/12/2026)
+
+- Người dùng chính thức chốt giữ biểu tượng ngôi nhà (không dùng biểu tượng bắt tay); nét biểu tượng màu xanh thép đậm trên nền xanh lam rất nhạt, viền và bóng nhẹ.
+- Phạm vi CSS chỉ áp dụng cho `#adminArea .admin-profile-icon`; không đổi biểu tượng thương hiệu ở đầu trang, bố cục, kích thước, nhãn hoặc chức năng.
+- Đã tạo nhánh triển khai Staging riêng `staging/admin-house-icon-soft-blue-2026-12-10` từ nhánh đã xác minh luồng khôi phục mật khẩu `fix/password-recovery-session-2026-12-10`; không mang theo bản phối xanh đậm-vàng thử nghiệm trước đó.
+- Mã CSS được thêm vào cuối `index.html` để ghi đè đúng thành phần đích. Nền #EAF2FA → #DCE9F5; nét nhà #315B83; viền #C6D8EA.
+- Trạng thái: **Đã chốt thiết kế và ghi mã nguồn trên nhánh Staging riêng; CHỜ triển khai và kiểm tra giao diện thực tế.**
+- Không merge `main`, không deploy Production, không thay đổi Supabase hoặc dữ liệu; chưa gán alias Staging cho đến khi build mới READY và được kiểm tra.
