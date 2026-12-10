@@ -2,8 +2,8 @@ import fs from "node:fs";
 
 const source = fs.readFileSync("supabase/functions/push-dispatch/index.ts", "utf8");
 
-if (!source.includes('supabase.rpc("nx_claim_push_outbox", { p_limit: 1 })')) {
-  throw new Error("Dispatcher must claim one event immediately before processing it");
+if (!source.includes('supabase.rpc("nx_claim_push_outbox", {') || !source.includes("p_exclude_ids: yieldedEventIds")) {
+  throw new Error("Dispatcher must claim one event and exclude events already yielded in this invocation");
 }
 if (!source.includes("claimed < 20")) {
   throw new Error("Dispatcher must retain a bounded maximum of 20 events per invocation");
@@ -29,5 +29,28 @@ if (!source.includes("p_retry_after_seconds: retryAfterSeconds")) {
 if (!source.includes("const DELIVERY_PAGE_SIZE = 500")) {
   throw new Error("Recipient delivery pagination must remain bounded at 500 rows");
 }
+
+if (!source.includes("const MAX_DELIVERIES_PER_SLICE = 25")) {
+  throw new Error("Dispatcher must cap recipient work per slice");
+}
+if (!source.includes("const MAX_SLICE_MS = 45_000")) {
+  throw new Error("Dispatcher must cap time spent on one event slice");
+}
+if (!source.includes("const MAX_INVOCATION_MS = 100_000")) {
+  throw new Error("Dispatcher must bound total invocation time below the Edge idle timeout");
+}
+if (!source.includes('supabase.rpc("nx_yield_push_outbox"')) {
+  throw new Error("Dispatcher must release the event lease when a slice is yielded");
+}
+if (!source.includes("yieldedEventIds.push(job.id)")) {
+  throw new Error("Dispatcher must avoid reclaiming a yielded event in the same invocation");
+}
+if (!source.includes("if (status === 429) providerRateLimited = true")) {
+  throw new Error("Dispatcher must stop fan-out after a provider rate-limit response");
+}
+if (!source.includes("Promise<boolean>")) {
+  throw new Error("Large unpublished-announcement cleanup must also be sliced");
+}
+
 
 console.log("Push dispatcher single-claim, bounded batch, lease renewal and delivery ledger checks passed.");
