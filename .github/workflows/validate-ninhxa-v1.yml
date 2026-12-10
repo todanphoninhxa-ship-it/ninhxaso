@@ -87,6 +87,7 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "$migration"
           done
           psql -v ON_ERROR_STOP=1 -f scripts/tests/push-migrations-integration.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/diagnostics/20261222_fair_queue_explain.sql
           psql -v ON_ERROR_STOP=1 -f supabase/diagnostics/20261219_outbox_runtime_audit.sql
           bash scripts/tests/push-concurrency.sh
 
