@@ -464,3 +464,29 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Không gọi `push-dispatch`, không gửi body hợp lệ tới register/unregister/feedback, không tạo subscription, không kích hoạt Push, không tạo scheduler/cron.
 - Production không bị thay đổi; không merge `main`, không deploy production.
 - Trạng thái: **Rà soát mã nguồn 6 Edge Functions đạt trong phạm vi đọc; staging project khỏe và dữ liệu thử vẫn bằng 0; runtime HTTP/CORS/auth negative tests còn CHỜ công cụ HTTP có method/headers hoặc kiểm thử từ trình duyệt/PowerShell.**
+
+## NX-STAGE-016 — Kiểm thử HTTP an toàn các Edge Functions và xác minh VAPID public key (10/12/2026)
+
+- Thực hiện kiểm thử trực tiếp qua PowerShell/curl.exe tới Supabase staging project `myxzhantovuukuxqldah`, với Origin `https://ninhxaso-staging.vercel.app`.
+- Cả 5 endpoint dành cho trình duyệt đều trả OPTIONS HTTP 200 và CORS allow-origin đúng:
+  - `feedback-create`
+  - `push-register-admin`
+  - `push-register-citizen`
+  - `push-unregister-admin`
+  - `push-unregister-citizen`
+- `push-dispatch` trả OPTIONS HTTP 405 Method not allowed. Đây là hành vi đúng theo thiết kế server-to-server, không phải endpoint trình duyệt; không bật CORS cho dispatcher.
+- `push-dispatch` POST không có dispatch secret trả HTTP 401 Unauthorized: xác nhận request thiếu secret bị chặn.
+- `push-register-admin` POST thiếu JWT trả HTTP 401 Authentication required: xác nhận endpoint admin yêu cầu xác thực.
+- `push-register-citizen` là endpoint tự đăng ký công dân và theo thiết kế không yêu cầu JWT. POST body rỗng/missing applicationServerKey trả HTTP 400; sau đó POST JSON hợp lệ có trường `applicationServerKey` đúng với public key đang cấu hình trên frontend staging trả HTTP 400 `Invalid subscription` vì cố ý không gửi subscription.
+- Kết quả `Invalid subscription` xác nhận JSON đã được phân tích và phép so sánh public VAPID key giữa frontend request và `VAPID_PUBLIC_KEY` của Edge Function đã vượt qua. Đây chỉ là xác nhận public key khớp; không chứng minh private VAPID key tương ứng hoặc provider Push hoạt động.
+- Lần thử đầu gửi JSON trực tiếp bằng PowerShell/curl gặp `Invalid JSON`; chuyển sang ghi JSON UTF-8 không BOM vào tệp tạm và gửi bằng `--data-binary` thì nhận được kết quả `Invalid subscription` như mong đợi.
+- Theo thứ tự xử lý trong mã nguồn `push-register-citizen`, request thiếu subscription bị dừng trước rate-limit và trước mọi truy vấn/ghi bảng `push_subscriptions`; do đó phép thử này không tạo đăng ký thiết bị. Các truy vấn read-only trước đó ghi nhận `push_subscriptions=0`, `push_outbox=0`, `feedbacks=0`; chưa có kiểm tra số đếm mới sau lượt này.
+- Phạm vi đạt: **đã kiểm tra runtime HTTP/CORS và một số negative-auth/secret cases trên staging; đã xác nhận public VAPID key khớp**. Chưa thử subscription hợp lệ, chưa xác minh private key bằng provider, chưa gửi Push thật, chưa chạy dispatcher với secret hợp lệ, chưa tạo scheduler/cron.
+- Production không thay đổi; không merge `main`, không deploy production.
+
+### Việc tiếp theo
+
+1. Rà soát lại số lượng bảng staging bằng truy vấn chỉ đọc sau các lượt kiểm thử; xác nhận không có bản ghi thử ngoài dự kiến.
+2. Xác nhận riêng rằng cặp VAPID public/private đã được lưu cùng một lần tạo khóa (không gửi private key qua chat); chỉ sau đó mới cân nhắc đăng ký một thiết bị thử nghiệm có sự đồng ý rõ ràng.
+3. Chưa gửi Push thật, chưa gọi dispatcher bằng secret hợp lệ và chưa tạo scheduler/cron nếu chưa có phê duyệt riêng.
+
