@@ -77,6 +77,15 @@ if (!source.includes("if (!jobs?.length && yieldedEventIds.length > 0)")) {
 if (!source.includes("yieldedEventIds.push(job.id)")) {
   throw new Error("Dispatcher must avoid reclaiming a yielded event in the same invocation");
 }
+if (!source.includes("if (status === 404 || status === 410)") ||
+    !source.includes('.update({ is_active: false, updated_at: new Date().toISOString() })') ||
+    !source.includes('recordDelivery(supabase, job, delivery.id, "expired", attemptError, true)')) {
+  throw new Error("Expired push endpoints must be deactivated and recorded as expired only for HTTP 404/410");
+}
+if (!source.includes('recordDelivery(supabase, job, delivery.id, "pending", attemptError, true)') ||
+    !source.includes("if (status === 429) providerRateLimited = true")) {
+  throw new Error("Retryable provider failures must remain pending; HTTP 429 must stop the current event slice");
+}
 if (!source.includes("if (status === 429) providerRateLimited = true")) {
   throw new Error("Dispatcher must stop fan-out after a provider rate-limit response");
 }

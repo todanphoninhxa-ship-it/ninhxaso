@@ -104,6 +104,9 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Test Retry-After parsing
+        run: deno test scripts/tests/retry-after.test.ts
+
       - name: Type-check Supabase Edge Functions
         run: |
           deno check supabase/functions/feedback-create/index.ts

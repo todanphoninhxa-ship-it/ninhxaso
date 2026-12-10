@@ -2,6 +2,7 @@
 // Deploy only after staging migrations and secrets review.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { getRetryAfterSeconds } from "./retry-after.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json" },
@@ -120,28 +121,7 @@ async function yieldJobLease(supabase: any, job: OutboxJob) {
 }
 
 
-function getRetryAfterSeconds(error: unknown): number | null {
-  const headers = (error as { headers?: Headers | Record<string, string> } | null)?.headers;
-  let raw: string | null = null;
 
-  if (headers instanceof Headers) {
-    raw = headers.get("retry-after");
-  } else if (headers && typeof headers === "object") {
-    const entry = Object.entries(headers).find(([key]) => key.toLowerCase() === "retry-after");
-    raw = entry ? String(entry[1]) : null;
-  }
-
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  const seconds = Number(trimmed);
-  if (Number.isFinite(seconds) && seconds >= 0) {
-    return Math.min(2_592_000, Math.ceil(seconds));
-  }
-
-  const retryAt = Date.parse(trimmed);
-  if (!Number.isFinite(retryAt)) return null;
-  return Math.min(2_592_000, Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)));
-}
 
 async function snapshotRecipients(
   supabase: any,
