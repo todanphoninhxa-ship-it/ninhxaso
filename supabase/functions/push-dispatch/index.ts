@@ -8,7 +8,6 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 });
 
 const ADMIN_UID = "96770e00-51d0-494e-91f9-12d2f2dd58fa";
-const SUBSCRIPTION_PAGE_SIZE = 500;
 const DELIVERY_PAGE_SIZE = 500;
 const MAX_DELIVERIES_PER_SLICE = 25;
 const MAX_SLICE_MS = 45_000;
@@ -20,14 +19,6 @@ type OutboxJob = {
   feedback_id: string | null;
   announcement_id: string | null;
   lease_token: string;
-};
-
-type PushSubscriptionRow = {
-  id: string;
-  endpoint: string;
-  p256dh: string;
-  auth_key: string;
-  is_active: boolean;
 };
 
 type DeliveryRow = {
@@ -93,19 +84,6 @@ function getRetryAfterSeconds(error: unknown): number | null {
   return Math.min(2_592_000, Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)));
 }
 
-async function snapshotRecipients(
-  supabase: any,
-  job: OutboxJob,
-  recipients: PushSubscriptionRow[],
-) {
-  const { error } = await supabase.rpc("nx_snapshot_push_recipients", {
-    p_id: job.id,
-    p_lease_token: job.lease_token,
-    p_subscription_ids: recipients.map((recipient) => recipient.id),
-  });
-  if (error) throw new Error("Could not persist the immutable recipient snapshot");
-}
-
 async function recordDelivery(
   supabase: any,
   job: OutboxJob,
@@ -160,37 +138,6 @@ async function skipPendingDeliveries(
     if (rows.length < DELIVERY_PAGE_SIZE) break;
   }
   return false;
-}
-
-async function getActiveSubscriptions(
-  supabase: any, // Supabase query builder's chained filter/range type is inferred at each call site.
-  audience: "admin" | "citizen",
-): Promise<PushSubscriptionRow[]> {
-  const all: PushSubscriptionRow[] = [];
-  let lastId: string | null = null;
-
-  while (true) {
-    let query = supabase.from("push_subscriptions")
-      .select("id, endpoint, p256dh, auth_key, is_active")
-      .eq("audience", audience)
-      .eq("is_active", true);
-
-    if (audience === "admin") query = query.eq("admin_user_id", ADMIN_UID);
-    if (lastId) query = query.gt("id", lastId);
-
-    const { data, error } = await query
-      .order("id", { ascending: true })
-      .range(0, SUBSCRIPTION_PAGE_SIZE - 1);
-
-    if (error) throw new Error(`Could not load ${audience} subscriptions`);
-    const page = (data || []) as PushSubscriptionRow[];
-    all.push(...page);
-
-    if (page.length < SUBSCRIPTION_PAGE_SIZE) break;
-    lastId = page[page.length - 1].id;
-  }
-
-  return all;
 }
 
 Deno.serve(async (req: Request) => {
@@ -265,7 +212,6 @@ Deno.serve(async (req: Request) => {
       if (outboxStateError || !outboxState) throw new Error("Outbox event state unavailable");
       const recipientsSnapshotted = Boolean(outboxState.recipients_snapshotted_at);
 
-      let recipients: PushSubscriptionRow[] = [];
       let title = "Ninh Xá Số";
       let body = "Bạn có thông tin mới từ Tổ dân phố Ninh Xá.";
       let tag = `ninhxa-${job.id}`;
@@ -276,7 +222,6 @@ Deno.serve(async (req: Request) => {
           .select("id").eq("id", job.feedback_id).maybeSingle();
         if (error || !feedback) throw new Error("Feedback record unavailable");
 
-        if (!recipientsSnapshotted) recipients = await getActiveSubscriptions(supabase, "admin");
         body = "Có phản ánh mới gửi tới Ban điều hành.";
         tag = `feedback-${job.feedback_id}`;
         targetUrl = "./index.html?section=admin-feedback";
@@ -285,19 +230,6 @@ Deno.serve(async (req: Request) => {
           .select("id").eq("id", job.feedback_id).maybeSingle();
         if (error || !feedback) throw new Error("Feedback record unavailable");
 
-        if (!recipientsSnapshotted) {
-          const { data: link, error: linkError } = await supabase.from("feedback_push_links")
-            .select("subscription_id").eq("feedback_id", job.feedback_id).maybeSingle();
-          if (linkError) throw new Error("Feedback device link lookup failed");
-          if (link) {
-            const { data, error: recipientError } = await supabase.from("push_subscriptions")
-              .select("id, endpoint, p256dh, auth_key, is_active")
-              .eq("id", link.subscription_id).eq("audience", "citizen")
-              .eq("is_active", true).maybeSingle();
-            if (recipientError) throw new Error("Citizen subscription lookup failed");
-            if (data) recipients = [data as PushSubscriptionRow];
-          }
-        }
         body = job.event_type === "feedback_resolved"
           ? "Phản ánh của bạn đã được đánh dấu là đã xử lý."
           : "Ban điều hành đã phản hồi phản ánh của bạn.";
@@ -329,7 +261,6 @@ Deno.serve(async (req: Request) => {
           continue;
         }
 
-        if (!recipientsSnapshotted) recipients = await getActiveSubscriptions(supabase, "citizen");
         body = `Có thông báo mới: ${String(announcement.title || "Thông báo TDP").slice(0, 120)}`;
         tag = `announcement-${job.announcement_id}`;
         targetUrl = "./index.html?tab=news";
@@ -337,7 +268,13 @@ Deno.serve(async (req: Request) => {
         throw new Error("Unknown push event type");
       }
 
-      if (!recipientsSnapshotted) await snapshotRecipients(supabase, job, recipients);
+      if (!recipientsSnapshotted) {
+        const { error: snapshotError } = await supabase.rpc("nx_snapshot_push_recipients_from_db", {
+          p_id: job.id,
+          p_lease_token: job.lease_token,
+        });
+        if (snapshotError) throw new Error("Could not persist the database-side recipient snapshot");
+      }
 
       const errors: string[] = [];
       let lastDeliveryId = 0;
