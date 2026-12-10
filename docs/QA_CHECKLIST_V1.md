@@ -144,3 +144,15 @@ Do chưa có thông báo, nội dung công khai và công việc, các màn hìn
 - PCCC & An toàn chưa có điểm hiển thị tương ứng ở phía Người dân.
 - Nội dung thông báo, thu chi, lịch, danh bạ và công việc chưa có dữ liệu Staging để kiểm thử đầy đủ.
 - Chưa nghiệm thu thao tác thực tế trên iPhone sau bản cập nhật v1.10.
+
+
+## 6. Kiểm thử iPhone và hoàn thiện biểu mẫu phản ánh — NX-QA-003 (10/12/2026)
+
+- C-01: người dùng mở lại PWA Staging, thanh đồng bộ báo màu xanh — **ĐẠT Ở BƯỚC KẾT NỐI BAN ĐẦU**.
+- C-07/C-08: người dùng xác nhận form có Loại, Người gửi, Nội dung; đã xem danh sách 4 loại cũ. Chưa gửi bản ghi thử mới.
+- Danh mục sau khi cập nhật: Phản ánh sự cố; Góp ý cộng đồng; Vệ sinh môi trường; An ninh trật tự; Hạ tầng, điện, nước, đường giao thông; Khác.
+- Biểu mẫu mới có thêm Địa điểm xảy ra và Ảnh đính kèm; hai trường này không bắt buộc. Nội dung bắt buộc tối thiểu 5 ký tự, tối đa 2.000 ký tự. Địa điểm tối đa 250 ký tự. Ảnh chỉ nhận JPEG/PNG/WEBP, tối đa 2 MB.
+- Ảnh được lưu trong bucket private feedback-attachments; người dân không có quyền đọc trực tiếp. Chỉ hai UID quản trị Staging/Production được phép đọc object qua policy; giao diện quản trị tạo signed URL 5 phút. Upload đi qua Edge Function có rate limit sẵn có, kiểm tra kích thước/MIME/chữ ký file.
+- Supabase Staging migration 20261210_feedback_location_private_attachments: **APPLIED**. Edge Function feedback-create: **ACTIVE version 5**.
+- Các bước còn chờ: CI trên commit mới; deploy giao diện lên Vercel Staging; người dùng kiểm thử chọn loại, gửi không ảnh, gửi có địa điểm, gửi có ảnh; Ban điều hành xem ảnh/địa điểm; xác minh RLS và dọn dữ liệu thử nếu có.
+- Không gửi Push, không thay đổi Production hoặc main.
