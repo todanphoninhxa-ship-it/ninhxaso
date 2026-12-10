@@ -246,3 +246,11 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Đã bỏ câu xác nhận Supabase bị lặp trong checklist. Không thay đổi code, migration SQL, cấu hình triển khai hoặc secrets.
 - Run 431, ID `48469438731`, commit `b90194816b575ff7c19f82919e843ff13e6171d7`: success toàn bộ 15 migration/PostgreSQL integration, static checks, dispatcher, 6 Edge Function security checks, Retry-After, provider/lease fault injection và Deno type-check.
 - Trạng thái NX-DOC-001: cập nhật tài liệu trên feature branch; chờ CI xác nhận commit tài liệu. Các cổng staging/runtime vẫn chưa thực hiện.
+
+
+## 17. BỔ SUNG HẬU KIỂM MIGRATION IDEMPOTENCY TRƯỚC KHI DEPLOY FEEDBACK-CREATE — NX-STAGE-001B
+
+- Rà soát sâu hơn cổng staging sau khi sắp đúng thứ tự migration: preflight hiện tại xác nhận lịch sử migration và liệt kê function/ACL, nhưng chưa có truy vấn hậu kiểm độc lập chứng minh các thành phần idempotency thực sự tồn tại sau khi migration 16.01 được áp dụng.
+- Đã thêm script chỉ đọc `supabase/diagnostics/20261210_feedback_idempotency_postflight.sql`, kiểm tra bốn điều kiện: cột UUID `feedbacks.idempotency_key`; unique partial index `feedbacks_idempotency_key_uidx`; RPC đúng 5 tham số với EXECUTE chỉ dành cho service_role; overload 4 tham số cũ không còn.
+- Đã thêm static guards trong `scripts/validate-push-sql.mjs` để giữ postflight read-only và ngăn bỏ sót từng điều kiện. Đã cập nhật staging runbook và deployment checklist: phải chạy postflight, cả bốn kết quả true, rồi mới deploy `feedback-create`.
+- Không thay đổi migration SQL, schema, handler hoặc production; chỉ bổ sung kiểm tra hậu triển khai trên staging. Đang chờ CI xác nhận.

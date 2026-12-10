@@ -71,6 +71,7 @@ const fairQueueIndexes = read("20261222000000_push_fair_queue_indexes.sql");
 const databaseSnapshot = read("20261223000000_push_snapshot_in_database.sql");
 const feedbackIdempotency = read("20261216010000_feedback_idempotency.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
+const idempotencyPostflight = fs.readFileSync("supabase/diagnostics/20261210_feedback_idempotency_postflight.sql", "utf8");
 const runtimeAudit = fs.readFileSync("supabase/diagnostics/20261219_outbox_runtime_audit.sql", "utf8");
 const fairQueueExplain = fs.readFileSync("supabase/diagnostics/20261222_fair_queue_explain.sql", "utf8");
 const dispatcher = fs.readFileSync("supabase/functions/push-dispatch/index.ts", "utf8");
@@ -284,6 +285,15 @@ requireText(diagnostics, /pg_catalog\.pg_proc/i, "read-only preflight checks sec
 requireText(diagnostics, /information_schema\.triggers/i, "read-only preflight checks trigger definitions");
 const diagnosticSql = diagnostics.split("\n").map((line) => line.replace(/--.*/, "")).join("\n");
 forbidText(diagnosticSql, /^\s*(insert|update|delete|truncate|alter|create|drop|grant|revoke)\b/im, "preflight diagnostic must remain read-only");
+
+requireText(idempotencyPostflight, /information_schema\.columns[\s\S]*?idempotency_key[\s\S]*?data_type = 'uuid'/i, "post-migration check verifies the feedback idempotency UUID column");
+requireText(idempotencyPostflight, /feedbacks_idempotency_key_uidx[\s\S]*?indisunique[\s\S]*?indpred is not null/i, "post-migration check verifies the unique partial idempotency index");
+requireText(idempotencyPostflight, /nx_create_feedback_with_push_link[\s\S]*?pronargs = 5[\s\S]*?text, text, text, text, uuid/i, "post-migration check verifies the five-argument feedback RPC");
+requireText(idempotencyPostflight, /pronargs = 4/i, "post-migration check detects the legacy four-argument RPC");
+requireText(idempotencyPostflight, /has_function_privilege\('anon'[\s\S]*?has_function_privilege\('authenticated'[\s\S]*?has_function_privilege\('service_role'/i, "post-migration check verifies RPC execute privileges");
+const idempotencyPostflightSql = idempotencyPostflight.split("\n").map((line) => line.replace(/--.*/, "")).join("\n");
+requireText(idempotencyPostflightSql, /begin read only/i, "idempotency postflight runs in a read-only transaction");
+forbidText(idempotencyPostflightSql, /^\s*(insert|update|delete|truncate|alter|create|drop|grant|revoke)\b/im, "idempotency postflight must remain read-only");
 
 requireText(runtimeAudit, /push_outbox_deliveries/i, "runtime audit inspects per-recipient outcomes");
 requireText(runtimeAudit, /prior_error/i, "runtime audit preserves original dead-letter errors");
