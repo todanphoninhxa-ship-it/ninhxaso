@@ -77,7 +77,7 @@ select
   count(*) filter (where processed_at is null and dead_lettered_at is null and next_attempt_at > now()) as backoff_events,
   count(*) filter (where processed_at is null and dead_lettered_at is null and locked_at >= now() - interval '15 minutes') as actively_leased_events,
   min(created_at) filter (where processed_at is null and dead_lettered_at is null) as oldest_open_event_at,
-  now() - min(created_at) filter (where processed_at is null and dead_lettered_at is null) as oldest_open_event_age
+  now() - (min(created_at) filter (where processed_at is null and dead_lettered_at is null)) as oldest_open_event_age
 from public.push_outbox;
 
 -- 10) Largest recipient fan-out and delivery completion latency.
