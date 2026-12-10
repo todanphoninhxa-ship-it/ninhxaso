@@ -336,3 +336,13 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Phát hiện điểm chặn trước kiểm thử thiết bị: `index.html` hiện vẫn trỏ tới Supabase production, `PUSH_CLIENT_ENABLED=false`, `PUSH_VAPID_PUBLIC_KEY` còn trống. Không sửa các giá trị production. Cần tạo frontend staging riêng và xác định origin staging trước khi cấu hình `NX_ALLOWED_ORIGIN`.
 - Sáu Edge Functions vẫn chưa deploy; secrets/VAPID và scheduler chưa cấu hình; chưa đăng ký thiết bị hoặc gửi Push thật. Production không thay đổi.
 - Trạng thái NX-STAGE-005: **đã lưu mã nguồn, CI run 463 thành công, migration đã áp dụng và xác minh trên staging; phần RLS/index hoàn tất. Đang chuyển sang chuẩn bị secrets và frontend staging, chưa kích hoạt Push.**
+
+
+## 24. CẤU HÌNH VAPID PUBLIC KEY TRÊN FRONTEND STAGING — NX-STAGE-012 (10/12/2026)
+
+- Người dùng đã tạo một cặp VAPID mới sau khi không tìm lại được public key cũ; xác nhận đã thay cả `VAPID_PUBLIC_KEY` và `VAPID_PRIVATE_KEY` tương ứng trong Supabase Secrets của dự án staging. Private key không được đưa vào Git hoặc cuộc trò chuyện.
+- Nhận public key từ người dùng và cập nhật riêng `index.html` trên nhánh `staging/vercel-preview-2026-12-10`: `PUSH_CLIENT_ENABLED=true`, `PUSH_VAPID_PUBLIC_KEY` được điền bằng public key tương ứng.
+- Thay đổi chỉ ở frontend staging, commit `c19d1819b89e73f9dccf8e1a69e1d390ae47f6d8`. Chưa thay đổi production.
+- Đây mới là cấu hình phía trình duyệt; chưa xác minh HTTP runtime của các Edge Functions, chưa đăng ký thiết bị/subscription, chưa gửi thông báo thật, chưa chạy dispatcher hoặc scheduler/cron.
+- Trước khi thử đăng ký thiết bị, cần kiểm tra deployment staging và kiểm tra endpoint an toàn. Không dùng khóa riêng tư ở frontend/GitHub.
+- Production không bị thay đổi.
