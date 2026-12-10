@@ -26,7 +26,9 @@ from public.push_outbox
 where processed_at is null
   and dead_lettered_at is null
   and locked_at is not null
-  and locked_at < now() - interval '15 minutes';
+  and locked_at < now() - interval '15 minutes'
+order by locked_at asc
+limit 100;
 
 -- 3) Pending delivery cursor pagination.
 -- Expected useful index: push_outbox_deliveries_pending_cursor_idx.
