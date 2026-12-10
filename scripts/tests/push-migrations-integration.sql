@@ -118,6 +118,66 @@ begin
 end
 $assertions$;
 
+-- Verify database-side recipient snapshot rejects more than 10,000 candidates
+-- atomically, without leaving a partial delivery ledger or a snapshot marker.
+do $snapshot_limit_test$
+declare
+  v_feedback_id uuid;
+  v_event_id bigint;
+  v_lease_token uuid;
+  v_rejected boolean := false;
+begin
+  insert into public.push_subscriptions(endpoint, p256dh, auth_key, audience, admin_user_id)
+  select
+    'https://fcm.googleapis.com/fcm/send/admin-limit-' || n,
+    '01234567890123456789012345678901234567890',
+    'abcdefghijklmnop',
+    'admin',
+    '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid
+  from generate_series(1, 10001) as n;
+
+  v_feedback_id := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Người dân thử nghiệm', 'Kiểm tra giới hạn snapshot 10000 thiết bị', null
+  );
+
+  select id into v_event_id
+  from public.push_outbox
+  where feedback_id = v_feedback_id and event_type = 'feedback_created';
+
+  select lease_token into v_lease_token
+  from public.nx_claim_push_outbox(1);
+
+  if v_lease_token is null then
+    raise exception 'Expected to claim the over-limit feedback event';
+  end if;
+
+  begin
+    perform public.nx_snapshot_push_recipients_from_db(v_event_id, v_lease_token);
+  exception when others then
+    if sqlerrm like '%exceeds the 10000-device safety limit%' then
+      v_rejected := true;
+    else
+      raise;
+    end if;
+  end;
+
+  if not v_rejected then
+    raise exception 'Recipient snapshot over 10,000 candidates was not rejected';
+  end if;
+
+  if exists (select 1 from public.push_outbox_deliveries where event_id = v_event_id) then
+    raise exception 'Over-limit recipient snapshot left partial delivery rows';
+  end if;
+
+  if exists (
+    select 1 from public.push_outbox
+    where id = v_event_id and recipients_snapshotted_at is not null
+  ) then
+    raise exception 'Over-limit recipient snapshot was incorrectly marked complete';
+  end if;
+end
+$snapshot_limit_test$;
+
 -- Verify the final anonymous feedback policies actually protect the table.
 create or replace function public.test_anon_feedback_is_private()
 returns void language plpgsql
