@@ -37,11 +37,11 @@ Không dùng tổng nhân khẩu làm đại diện cho concurrency hoặc số 
 - Payload push không chứa nội dung riêng tư của phản ánh.
 
 ### Điểm nghẽn / việc cần xác minh
-- Dispatcher hiện gửi từng push tuần tự trong vòng lặp; mỗi thiết bị còn có thao tác ghi ledger qua RPC. Với hàng nghìn thiết bị, số round-trip và thời gian xử lý có thể tăng đáng kể.
+- Dispatcher hiện gửi từng push tuần tự trong vòng lặp; mỗi thiết bị còn có thao tác ghi ledger qua RPC. Với hàng nghìn thiết bị, số round-trip và thời gian xử lý có thể tăng đáng kể. Mỗi trang 500 là giới hạn truy vấn, **không phải** giới hạn công việc của một invocation: worker hiện tiếp tục đọc các trang cho đến khi hết recipient. Một event fan-out lớn vì vậy vẫn có thể chiếm gần hết request.
 - Hàm lấy subscription gom toàn bộ người nhận vào một mảng trong bộ nhớ trước khi snapshot. RPC snapshot nhận mảng UUID tối đa 10.000 phần tử. Cần đo kích thước payload, memory và thời gian transaction ở staging.
-- Worker đang xử lý job theo vòng lặp tuần tự. Một sự kiện lớn có thể chiếm thời gian của một invocation; cần xác định giới hạn runtime thực tế của Supabase Edge Functions và lịch gọi worker.
+- Worker đang xử lý job theo vòng lặp tuần tự. Supabase Edge Functions hiện có request idle timeout 150 giây; wall-clock tối đa 150 giây trên Free và 400 giây trên paid plans; memory 256 MB, CPU 2 giây. Request phải trả phản hồi trước idle timeout nên không được lấy 400 giây làm ngân sách an toàn cho dispatcher. Cần chia fan-out thành các lát công việc có giới hạn thời gian/recipient, lưu tiến độ ở delivery ledger, nhả lease an toàn để worker khác tiếp tục và đo staging trước khi chốt kích thước lát.
 - Chưa có giới hạn concurrency gửi push được cấu hình/đo kiểm; không được chuyển sang Promise.all không giới hạn. Nếu tối ưu, phải dùng concurrency pool có giới hạn và backpressure.
-- Chưa có metric/alert vận hành đầy đủ cho queue depth, oldest pending age, delivery latency, provider 429/5xx, retry rate và dead-letter rate.
+- Đã bổ sung completion RPC nhận `Retry-After` tối đa 30 ngày; dispatcher đọc `Retry-After` ở HTTP 429 và đặt timeout 10 giây cho từng request provider. HTTP 5xx và timeout vẫn dùng exponential backoff, không vô hiệu hóa subscription. Chưa xác minh runtime compatibility/headers của `web-push` trên Supabase Edge Runtime thật.\n- Chưa có metric/alert vận hành đầy đủ cho queue depth, oldest pending age, delivery latency, provider 429/5xx, retry rate và dead-letter rate.
 - Mỗi TDP cần có phạm vi dữ liệu riêng. UID quản trị cố định trong code và schema hiện tại không phải mô hình đa TDP. Phải thiết kế tenant/organization ID, vai trò quản trị theo TDP, RLS và recipient targeting theo tenant trước khi triển khai liên TDP.
 - Chưa xác minh kế hoạch retention/archival cho feedback, audit, outbox, delivery ledger và log khi sử dụng lâu dài.
 
@@ -90,7 +90,7 @@ Tối thiểu phải chứng minh:
 
 1. Hoàn tất audit mô hình tenant trên toàn bộ bảng nghiệp vụ, RLS, RPC và Edge Functions.
 2. Chốt phạm vi: một TDP độc lập hay nền tảng nhiều TDP. Nếu nhiều TDP, thiết kế tenant isolation trước khi mở rộng.
-3. Tối ưu dispatcher: bounded concurrency, chunked snapshot/delivery, fair scheduling và metrics.
+3. Tối ưu dispatcher: chia fan-out theo lát công việc có giới hạn, nhả/nhận lease không tăng số lần lỗi giả, ưu tiên fairness giữa các event, bounded concurrency sau khi đo provider quota, và metrics.
 4. Bổ sung chỉ mục/truy vấn dựa trên EXPLAIN ANALYZE ở staging.
 5. Dựng staging riêng; áp dụng migration theo checklist; cấu hình secrets và scheduler.
 6. Chạy test tải theo ma trận; lưu lại cấu hình, dữ liệu, kết quả p95/p99 và lỗi.
