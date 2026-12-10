@@ -39,6 +39,18 @@ BEGIN
      OR has_table_privilege('anon','public.audit_logs','SELECT')
   THEN RAISE EXCEPTION 'Anonymous role has an unexpected private-table privilege'; END IF;
 
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.sequences s
+    WHERE s.sequence_schema='public'
+      AND (
+        has_sequence_privilege('anon', format('%I.%I',s.sequence_schema,s.sequence_name), 'USAGE')
+        OR has_sequence_privilege('anon', format('%I.%I',s.sequence_schema,s.sequence_name), 'SELECT')
+        OR has_sequence_privilege('authenticated', format('%I.%I',s.sequence_schema,s.sequence_name), 'USAGE')
+        OR has_sequence_privilege('authenticated', format('%I.%I',s.sequence_schema,s.sequence_name), 'SELECT')
+      )
+  ) THEN RAISE EXCEPTION 'Client roles retain access to public sequences'; END IF;
+
   IF NOT has_table_privilege('authenticated','public.feedbacks','SELECT')
      OR NOT has_table_privilege('authenticated','public.tasks','UPDATE')
      OR NOT has_table_privilege('service_role','public.feedbacks','INSERT')
