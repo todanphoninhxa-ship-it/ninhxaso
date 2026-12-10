@@ -912,7 +912,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       const card = (i) => `<div class="card"><span class="badge">${esc(i.category)}</span><div class="card-title">${esc(i.title)}</div><div class="card-meta">${new Date(i.created_at).toLocaleDateString('vi-VN')}</div><div class="card-body">${esc(i.content)}</div></div>`;
       document.getElementById('homeNewsList').innerHTML = state.news.slice(0,2).map(card).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
       document.getElementById('allNewsList').innerHTML = state.news.map(card).join('') || '<p class="card-meta">Chưa có thông báo.</p>';
-      const feedbackCards = state.feedbacks.map(f => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge warning">${esc(f.type)}</span><span class="badge ${f.status==='Đã xử lý'?'success':''}">${esc(f.status||'Chưa xử lý')}</span></div><div class="card-title">${esc(f.author||'Người dân Ninh Xá')}</div><div class="card-meta">${f.created_at ? new Date(f.created_at).toLocaleDateString('vi-VN') : 'Chưa có ngày gửi'}</div><div class="card-body">${esc(f.content)}</div>${f.admin_reply ? `<div class="notice-box" style="margin-top:8px;">Phản hồi của Ban điều hành: ${esc(f.admin_reply)}</div>`:''}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;"><button class="btn btn-outline btn-sm" onclick="openFeedbackReply('${f.id}')">${f.admin_reply ? 'Sửa phản hồi' : 'Trả lời phản ánh'}</button>${f.status!=='Đã xử lý'? `<button class="btn btn-primary btn-sm" onclick="markFeedbackDone('${f.id}')">Đánh dấu đã xử lý</button>`:''}</div></div>`).join('') || '<p class="card-meta">Chưa có phản ánh nào.</p>';
+      const feedbackCards = state.feedbacks.map(f => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge warning">${esc(f.type)}</span><span class="badge ${f.status==='Đã xử lý'?'success':''}">${esc(f.status||'Chưa xử lý')}</span></div><div class="card-title">${esc(f.author||'Người dân Ninh Xá')}</div><div class="card-meta">${f.created_at ? new Date(f.created_at).toLocaleDateString('vi-VN') : 'Chưa có ngày gửi'}</div>${f.location ? `<div class="card-meta">Địa điểm: ${esc(f.location)}</div>`:''}<div class="card-body">${esc(f.content)}</div>${f.image_path ? `<button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="openFeedbackImage('${f.id}')">Xem ảnh đính kèm</button>`:''}${f.admin_reply ? `<div class="notice-box" style="margin-top:8px;">Phản hồi của Ban điều hành: ${esc(f.admin_reply)}</div>`:''}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;"><button class="btn btn-outline btn-sm" onclick="openFeedbackReply('${f.id}')">${f.admin_reply ? 'Sửa phản hồi' : 'Trả lời phản ánh'}</button>${f.status!=='Đã xử lý'? `<button class="btn btn-primary btn-sm" onclick="markFeedbackDone('${f.id}')">Đánh dấu đã xử lý</button>`:''}</div></div>`).join('') || '<p class="card-meta">Chưa có phản ánh nào.</p>';
       document.getElementById('feedbackList').innerHTML = '<p class="card-meta">Các phản ánh được tiếp nhận và xử lý riêng bởi Ban điều hành. Anh/chị có thể gửi phản ánh mới tại đây.</p>';
       const adminFeedbackList = document.getElementById('adminFeedbackList');
       if (adminFeedbackList) adminFeedbackList.innerHTML = isAdmin() ? feedbackCards : '';
@@ -1054,19 +1054,35 @@ async function saveNewAdminPassword() {
     function saveCitizenPref() { localStorage.setItem('nx_citizen_name', document.getElementById('citizenName').value.trim()); localStorage.setItem('nx_citizen_xom', document.getElementById('citizenXom').value); alert('Đã lưu!'); }
     function openFeedbackModal(dt='Phản ánh sự cố') {
       const n = localStorage.getItem('nx_citizen_name')||'', x = localStorage.getItem('nx_citizen_xom')||'';
-      openModal('Gửi Phản ánh / Góp ý', `<div class="form-group"><label>Loại</label><select id="fbType" class="form-control"><option ${dt==='Phản ánh sự cố'?'selected':''}>Phản ánh sự cố</option><option ${dt==='Góp ý cộng đồng'?'selected':''}>Góp ý cộng đồng</option><option>Vệ sinh môi trường</option><option>An ninh trật tự</option></select></div><div class="form-group"><label>Người gửi</label><input id="fbAuthor" class="form-control" value="${esc(n||(x?'Cư dân '+x:'Người dân Ninh Xá'))}"/></div><div class="form-group"><label>Nội dung *</label><textarea id="fbContent" class="form-control"></textarea></div><button id="submitFeedbackBtn" class="btn btn-primary btn-block" onclick="submitFeedback()">Gửi tới Ban điều hành</button>`);
+      const types = ['Phản ánh sự cố','Góp ý cộng đồng','Vệ sinh môi trường','An ninh trật tự','Hạ tầng, điện, nước, đường giao thông','Khác'];
+      const options = types.map(t => `<option value="${t}" ${dt===t?'selected':''}>${t}</option>`).join('');
+      openModal('Gửi Phản ánh / Góp ý', `<div class="form-group"><label>Loại phản ánh *</label><select id="fbType" class="form-control">${options}</select></div><div class="form-group"><label>Người gửi</label><input id="fbAuthor" class="form-control" maxlength="120" value="${esc(n||(x?'Cư dân '+x:'Người dân Ninh Xá'))}"/></div><div class="form-group"><label>Địa điểm xảy ra <span style="font-weight:400;color:#64748b;">(không bắt buộc)</span></label><input id="fbLocation" class="form-control" maxlength="250" placeholder="Ví dụ: xóm 12, gần nhà văn hóa..."/></div><div class="form-group"><label>Nội dung *</label><textarea id="fbContent" class="form-control" maxlength="2000" placeholder="Mô tả cụ thể nội dung phản ánh..."></textarea></div><div class="form-group"><label>Ảnh đính kèm <span style="font-weight:400;color:#64748b;">(không bắt buộc)</span></label><input id="fbImage" class="form-control" type="file" accept="image/jpeg,image/png,image/webp"/><div class="card-meta" style="margin-top:4px;">Chỉ nhận JPG, PNG, WEBP; tối đa 2 MB.</div></div><button id="submitFeedbackBtn" class="btn btn-primary btn-block" onclick="submitFeedback()">Gửi tới Ban điều hành</button>`);
     }
     async function submitFeedback() {
       if (window.nxFeedbackSubmitting) return;
       const c = document.getElementById('fbContent').value.trim();
-      if(c.length<5) return alert('Tối thiểu 5 ký tự.');
+      if(c.length<5) return alert('Nội dung phản ánh cần ít nhất 5 ký tự.');
       const button = document.getElementById('submitFeedbackBtn');
+      const file = document.getElementById('fbImage').files?.[0] || null;
+      if (file && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2097152)) return alert('Ảnh phải là JPG, PNG hoặc WEBP và không vượt quá 2 MB.');
       window.nxFeedbackSubmitting = true;
       if (button) button.disabled = true;
       try {
         const type = document.getElementById('fbType').value;
         const author = document.getElementById('fbAuthor').value.trim() || 'Người dân Ninh Xá';
-        const fingerprintInput = JSON.stringify([type, author, c]);
+        const location = document.getElementById('fbLocation').value.trim();
+        let imageBase64 = '';
+        if (file) {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(new Error('Không đọc được ảnh đã chọn.'));
+            reader.readAsDataURL(file);
+          });
+          imageBase64 = String(dataUrl).split(',')[1] || '';
+          if (!imageBase64) throw new Error('Ảnh đính kèm không hợp lệ.');
+        }
+        const fingerprintInput = JSON.stringify([type, author, c, location, imageBase64]);
         const fingerprintBytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprintInput));
         const fingerprint = Array.from(new Uint8Array(fingerprintBytes), b => b.toString(16).padStart(2, '0')).join('');
         const pendingKey = 'nx_feedback_pending_request';
@@ -1074,11 +1090,10 @@ async function saveNewAdminPassword() {
         try { pending = JSON.parse(localStorage.getItem(pendingKey) || 'null'); } catch { pending = null; }
         const requestId = pending?.fingerprint === fingerprint && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pending?.requestId || '')
           ? pending.requestId : crypto.randomUUID();
-        // Persist only the opaque request ID and payload fingerprint, never the feedback text.
         localStorage.setItem(pendingKey, JSON.stringify({ requestId, fingerprint }));
         const deviceToken = localStorage.getItem('nx_push_device_token') || null;
         const { data, error } = await sb.functions.invoke('feedback-create', {
-          body: { type, author, content: c, deviceToken, requestId }
+          body: { type, author, content: c, location, imageBase64, imageMimeType: file?.type || '', deviceToken, requestId }
         });
         if (error || !data?.success) {
           alert('Chưa xác nhận được phản ánh đã gửi. ' + (data?.error || error?.message || 'Vui lòng giữ nguyên nội dung và thử lại.'));
@@ -1089,19 +1104,28 @@ async function saveNewAdminPassword() {
         closeModal(); switchTab('feedback');
         let refreshed = true;
         try { await syncAllData(); } catch { refreshed = false; }
-        alert(refreshed ? 'Đã gửi thành công!' : 'Đã gửi thành công. Danh sách chưa tải lại được, vui lòng mở lại sau.');
+        const imageNotice = file && !data.imageUploaded ? ' Phản ánh đã gửi nhưng ảnh chưa tải lên được; anh/chị có thể gửi lại ảnh sau.' : '';
+        alert((refreshed ? 'Đã gửi thành công!' : 'Đã gửi thành công. Danh sách chưa tải lại được, vui lòng mở lại sau.') + imageNotice);
       } catch (error) {
-        alert('Chưa xác nhận được phản ánh đã gửi. Vui lòng giữ nguyên nội dung và thử lại.');
+        alert('Chưa xác nhận được phản ánh đã gửi. ' + (error.message || 'Vui lòng giữ nguyên nội dung và thử lại.'));
       } finally {
         window.nxFeedbackSubmitting = false;
         if (button?.isConnected) button.disabled = false;
       }
     }
+    async function openFeedbackImage(id) {
+      if (!requireAdmin()) return;
+      const item = state.feedbacks.find(f => f.id === id);
+      if (!item?.image_path) return alert('Không tìm thấy ảnh đính kèm.');
+      const { data, error } = await sb.storage.from('feedback-attachments').createSignedUrl(item.image_path, 300);
+      if (error || !data?.signedUrl) return alert('Không mở được ảnh. Vui lòng kiểm tra quyền truy cập.');
+      openModal('Ảnh đính kèm phản ánh', `<img src="${esc(data.signedUrl)}" alt="Ảnh phản ánh" style="width:100%;height:auto;border-radius:10px;"/>`);
+    }
     function openFeedbackReply(id) {
       if (!requireAdmin()) return;
       const item = state.feedbacks.find(f => f.id === id);
       if (!item) return alert('Không tìm thấy phản ánh cần trả lời.');
-      openModal('Trả lời phản ánh', `<div class="card-meta" style="margin-bottom:8px;">Người gửi: ${esc(item.author || 'Người dân Ninh Xá')}</div><div class="card-body" style="margin-bottom:10px;">${esc(item.content)}</div><div class="form-group"><label>Nội dung trả lời của Ban điều hành</label><textarea id="feedbackReplyText" class="form-control" maxlength="2000" style="min-height:120px;" placeholder="Nhập nội dung phản hồi...">${esc(item.admin_reply || '')}</textarea></div><button class="btn btn-primary btn-block" onclick="saveFeedbackReply('${id}')">Lưu phản hồi</button>`);
+      openModal('Trả lời phản ánh', `<div class="card-meta" style="margin-bottom:8px;">Người gửi: ${esc(item.author || 'Người dân Ninh Xá')}</div>${item.location ? `<div class="card-meta">Địa điểm: ${esc(item.location)}</div>`:''}<div class="card-body" style="margin-bottom:10px;">${esc(item.content)}</div><div class="form-group"><label>Nội dung trả lời của Ban điều hành</label><textarea id="feedbackReplyText" class="form-control" maxlength="2000" style="min-height:120px;" placeholder="Nhập nội dung phản hồi...">${esc(item.admin_reply || '')}</textarea></div><button class="btn btn-primary btn-block" onclick="saveFeedbackReply('${id}')">Lưu phản hồi</button>`);
     }
     async function saveFeedbackReply(id) {
       if (!requireAdmin('Không đủ quyền thực hiện thao tác này.')) return;
