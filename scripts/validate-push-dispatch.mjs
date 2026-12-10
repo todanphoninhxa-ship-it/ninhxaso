@@ -17,6 +17,15 @@ if (!source.includes("await renewJobLease(supabase, job)")) {
 if (!source.includes("await recordDelivery(supabase, job")) {
   throw new Error("Dispatcher must persist recipient delivery outcomes");
 }
+if (!source.includes("getRetryAfterSeconds(providerError)")) {
+  throw new Error("Dispatcher must honor Retry-After from HTTP 429 push provider responses");
+}
+if (!source.includes("timeout: 10_000")) {
+  throw new Error("Each push provider request must have a bounded timeout");
+}
+if (!source.includes("p_retry_after_seconds: retryAfterSeconds")) {
+  throw new Error("Dispatcher must pass provider Retry-After to the outbox retry scheduler");
+}
 if (!source.includes("const DELIVERY_PAGE_SIZE = 500")) {
   throw new Error("Recipient delivery pagination must remain bounded at 500 rows");
 }
