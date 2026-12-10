@@ -1,0 +1,126 @@
+# NINH XÁ SỐ V1 — Runbook cấu hình Supabase staging
+
+Ngày lập: 10/12/2026  
+Phạm vi: một TDP Ninh Xá; môi trường thử nghiệm tách biệt hoàn toàn production.  
+Trạng thái: hướng dẫn chuẩn bị; chưa có migration hoặc Edge Function nào được triển khai lên Supabase staging.
+
+## 1. Nguyên tắc an toàn
+
+- Tạo/chọn một Supabase project riêng cho staging; không dùng project production.
+- Dùng dữ liệu giả lập, không nhập danh sách dân cư hoặc phản ánh thật.
+- Chỉ dùng app staging có HTTPS và origin riêng.
+- Không dùng service-role key trong trình duyệt.
+- Không chạy migration production, không thay đổi GitHub Pages `main`, không bật cờ push trong bước chuẩn bị.
+- Sao lưu database staging trước khi chạy migration; lưu kết quả preflight để đối chiếu.
+
+## 2. Cấu hình ứng dụng staging
+
+1. Tạo bản preview của app từ feature branch, không trỏ app production vào staging.
+2. Ghi lại origin HTTPS chính xác, ví dụ dạng `https://<staging-host>` (không có dấu `/` cuối).
+3. Kiểm tra app preview sử dụng đúng Supabase URL và anon key của staging.
+4. Không đưa service-role key, VAPID private key, dispatch secret hoặc rate-limit salt vào file HTML, JavaScript hay biến môi trường public.
+
+## 3. Secrets cho Supabase Edge Functions
+
+Trong Supabase Dashboard của project staging, mở phần Edge Functions / Secrets và cấu hình các biến sau. Tạo secret bằng trình tạo mật khẩu an toàn; không gửi giá trị secret vào hội thoại, GitHub hoặc tài liệu:
+
+| Tên biến | Mục đích |
+|---|---|
+| `SUPABASE_URL` | URL project staging |
+| `SUPABASE_ANON_KEY` | Public anon key của staging; dùng cho xác thực JWT admin |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key cho thao tác backend |
+| `NX_ALLOWED_ORIGIN` | Origin HTTPS chính xác của app staging |
+| `NX_RATE_LIMIT_SALT` | Secret ngẫu nhiên tối thiểu 32 ký tự |
+| `VAPID_PUBLIC_KEY` | Public key của cặp VAPID staging |
+| `VAPID_PRIVATE_KEY` | Private key VAPID; chỉ lưu ở server |
+| `VAPID_SUBJECT` | Địa chỉ liên hệ thật dạng `mailto:` |
+| `NX_PUSH_DISPATCH_SECRET` | Secret ngẫu nhiên entropy cao, tối thiểu 32 ký tự |
+
+Không tái sử dụng VAPID private key hoặc dispatch secret production. Ghi nhận ai được quyền xem/thay đổi secrets và thời điểm tạo; không ghi giá trị.
+
+## 4. Kiểm tra trước migration
+
+1. Chạy file chỉ đọc `supabase/diagnostics/20261210_push_security_preflight.sql` trên staging.
+2. Lưu kết quả đầy đủ: policies, RLS flags, table grants, effective privileges, function owner/search_path/ACL, triggers, migration history, schema/sequence privileges và EXECUTE privileges.
+3. Đối chiếu tên policy và schema thực tế với migration; nếu tên policy khác hoặc quyền hiện tại khác giả định, dừng để chỉnh migration, không chạy cưỡng ép.
+4. Xác nhận các bảng phản ánh hiện tại không bị công khai SELECT; đây là cổng riêng tư bắt buộc.
+5. Xác minh Supabase gateway đặt IP client thật ở đâu. Code hiện lấy giá trị cuối `X-Forwarded-For`, fallback `X-Real-IP`; không bật endpoint nếu chưa chứng minh header đó không thể bị caller giả mạo.
+
+## 5. Thứ tự migration và deploy
+
+Thực hiện từng bước, kiểm tra kết quả sau mỗi bước:
+
+1. `20261210000000_web_push_tables.sql`
+2. `20261211000000_feedback_push_atomic_rpc.sql`
+3. `20261212000000_announcement_push_events.sql`
+4. `20261213000000_web_push_worker_rpc.sql`
+5. `20261214000000_push_rate_limits.sql`
+6. `20261215000000_secure_rls_admin_uid.sql` — chỉ chạy sau khi preflight xác nhận đúng policy.
+7. `20261216000000_feedback_resolution_push.sql`
+8. Deploy `push-register-citizen`, `push-register-admin`, `push-unregister-citizen`, `push-unregister-admin`, `feedback-create`; kiểm thử từng function. Chưa deploy/invoke dispatcher.
+9. Chỉ sau khi gửi phản ánh end-to-end thành công, mới chạy `20261217000000_feedback_edge_only.sql` để gỡ INSERT công khai trực tiếp.
+10. `20261218000000_outbox_lease_recovery.sql`
+11. `20261219000000_outbox_delivery_ledger.sql`
+12. Deploy `push-dispatch` sau khi migration 10 và 11 hoàn tất; chỉ gọi bằng secret staging qua scheduler/webhook thử nghiệm.
+
+Không chạy đồng thời các migration. Xác minh schema_migrations sau mỗi lần chạy. Nếu có lỗi, dừng, lưu lỗi và đối chiếu trạng thái database trước khi thử lại.
+
+## 6. Kiểm thử quyền và phản ánh
+
+- Gửi phản ánh khi chưa đăng ký push: phải thành công.
+- Gửi phản ánh với device token hợp lệ: chỉ liên kết đúng subscription sở hữu token.
+- Token sai, token bị thu hồi, JSON sai, body vượt giới hạn, Origin sai: phải bị từ chối an toàn.
+- Anon và tài khoản authenticated không phải admin không được đọc danh sách phản ánh.
+- Chỉ UID admin đã duyệt được đọc/xử lý phản ánh.
+- JWT giả, JWT hết hạn, JWT user khác phải bị từ chối ở hai function admin.
+- Đăng ký/hủy đăng ký lặp lại phải có kết quả xác định; không được chuyển subscription giữa citizen/admin âm thầm.
+
+## 7. Kiểm thử CORS
+
+Từ app staging HTTPS:
+- OPTIONS từ đúng origin phải trả CORS cho đúng origin.
+- POST từ đúng origin phải đi qua.
+- Origin khác và request thiếu Origin phải bị từ chối.
+- Không được có `Access-Control-Allow-Origin: *`.
+- Không coi CORS là biện pháp thay thế JWT, device token, rate limit hoặc RLS.
+
+## 8. Kiểm thử phục hồi hàng đợi
+
+Sau khi deploy dispatcher trên staging:
+
+1. Tạo event thử nghiệm và xác nhận event được claim kèm lease token.
+2. Chạy hai worker cạnh tranh; chỉ worker sở hữu lease hiện tại được ghi ledger/complete.
+3. Làm worker dừng giữa chừng; sau lease hết hạn, worker khác phải claim lại được.
+4. Mô phỏng worker chết ở lần thử thứ 12; sau khi lease hết hạn, event phải chuyển dead-letter.
+5. Event dead-letter không tự chạy lại; chỉ requeue sau khi điều tra và ghi lý do hợp lệ 10–500 ký tự.
+6. Mô phỏng một phần thiết bị nhận thành công, một phần lỗi: lần chạy sau chỉ xử lý recipient còn pending.
+7. Mô phỏng endpoint push trả 404/410: subscription phải bị vô hiệu hóa và delivery thành expired; nếu thao tác vô hiệu hóa thất bại, event phải còn retryable.
+8. Chạy báo cáo chỉ đọc `supabase/diagnostics/20261219_outbox_runtime_audit.sql`. Hai kiểm tra consistency phải trả về 0 hàng.
+9. Xác nhận không có nội dung phản ánh, tên người gửi, số điện thoại hoặc secrets trong payload/log.
+
+Lưu ý: hệ thống hiện theo semantics at-least-once. Nếu provider nhận push nhưng worker chết trước khi ghi delivery thành công, một thiết bị có thể nhận trùng. Không tuyên bố exactly-once.
+
+## 9. Kiểm thử thiết bị thật
+
+Chỉ sau khi các bước staging backend đạt yêu cầu:
+
+- Dùng iPhone đã cài app từ Add to Home Screen, mở app từ biểu tượng màn hình chính.
+- Dùng VAPID staging public key và bật quyền thông báo bằng thao tác người dùng chủ động.
+- Kiểm tra đăng ký, gửi phản ánh, nhận thông báo quản trị, trả lời/đánh dấu đã xử lý, thông báo tin mới.
+- Kiểm tra foreground, background, khóa màn hình, chạm thông báo để mở đúng khu vực.
+- Kiểm tra tắt thông báo, hủy đăng ký, đăng ký lại và khôi phục sau khi mở lại app.
+- Kiểm tra một thiết bị không bị gán đồng thời citizen/admin ngoài thiết kế hiện tại.
+
+## 10. Cổng cho phép mở tính năng
+
+Chỉ đề xuất mở `PUSH_CLIENT_ENABLED` khi:
+- [ ] CI xanh.
+- [ ] Preflight/RLS và kiểm thử quyền đạt.
+- [ ] Secrets staging đúng, không lộ.
+- [ ] CORS và IP gateway được xác minh.
+- [ ] 5 function phía client chạy đúng end-to-end.
+- [ ] Dispatcher, scheduler, retry, lease, dead-letter và recovery đạt.
+- [ ] iPhone thật nhận và mở thông báo đúng.
+- [ ] Có log/giám sát và người chịu trách nhiệm vận hành.
+
+Qua staging không tự động đồng nghĩa được triển khai production. Cần một quyết định phê duyệt riêng trước khi bật cờ, deploy production hoặc thay đổi `main`.
