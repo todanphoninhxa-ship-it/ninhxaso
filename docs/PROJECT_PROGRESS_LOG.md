@@ -709,3 +709,5 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Chưa kiểm thử trên iPhone với 2–3 ảnh thực tế và ảnh gốc dung lượng gần 10 MB. Đây là bước nghiệm thu còn lại; không ghi nhận tính năng mới là hoàn tất trước khi người dùng xác nhận.
 - Không sửa Production, không merge main, không kích hoạt Push, không tạo scheduler.
 - Trạng thái NX-QA-004: **SOURCE / MIGRATION / EDGE FUNCTION / CI / DEPLOYMENT STAGING ĐÃ ĐẠT; CHỜ KIỂM THỬ iPHONE VỚI NHIỀU ẢNH.**
+- Bổ sung an toàn PWA sau khi triển khai: đã tăng Service Worker cache từ v1.11 lên **v1.12** để buộc iPhone tải lại giao diện nhiều ảnh; validator validate-sw-navigation.mjs đã đồng bộ. CI run **#513**, ID 48576103887, commit 06a8ff4a0a739700988b805feeee6d4ddbc94010: **SUCCESS** toàn bộ.
+- Deployment Staging ban đầu dpl_BudGSrU7EyzAWm85yTN4dxdZcUy5 được thay bằng deployment cuối cùng **dpl_3eEBJN5takTBvCnEv56hHrxk6cd2**, READY. Alias https://ninhxaso-staging.vercel.app/ đã chuyển sang deployment cuối và được đọc lại xác nhận trỏ đúng.
