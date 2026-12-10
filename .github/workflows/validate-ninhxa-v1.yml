@@ -79,7 +79,7 @@ jobs:
             supabase/migrations/20261218000000_outbox_lease_recovery.sql \
             supabase/migrations/20261219000000_outbox_delivery_ledger.sql \
             supabase/migrations/20261220000000_push_retry_after.sql \
-            supabase/migrations/20261221000000_push_fair_chunking.sql \\
+            supabase/migrations/20261221000000_push_fair_chunking.sql \
             supabase/migrations/20261222000000_push_fair_queue_indexes.sql
           do
             echo "Applying $migration"
