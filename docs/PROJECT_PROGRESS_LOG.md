@@ -186,7 +186,7 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 
 ### Việc tiếp theo sau NX-PUSH-016
 
-**NX-PUSH-017 — Đối chiếu event → người nhận → nội dung → tag → URL:** kiểm tra từng loại feedback_created, feedback_replied, feedback_resolved và announcement_published; bảo đảm payload phản ánh không chứa nội dung riêng tư, recipient đúng nhóm, URL đích khớp applyNotificationDeepLink và tag ổn định. Bổ sung static guards cho các liên kết này, sau đó mới chuyển sang cổng staging NX-STAGE-001.
+**NX-PUSH-018 — Đối chiếu event → người nhận → nội dung → tag → URL:** kiểm tra từng loại feedback_created, feedback_replied, feedback_resolved và announcement_published; bảo đảm payload phản ánh không chứa nội dung riêng tư, recipient đúng nhóm, URL đích khớp applyNotificationDeepLink và tag ổn định. Bổ sung static guards cho các liên kết này, sau đó mới chuyển sang cổng staging NX-STAGE-001.
 
 
 ## 13. FAULT-INJECTION PUSH PROVIDER / LEASE IN-FLIGHT — NX-PUSH-017 (ĐÃ TÍCH HỢP, CI PASS)
@@ -199,7 +199,10 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
   2. Provider request còn đang chờ, lease được worker B tiếp quản trước khi worker A nhận response: callback ghi ledger của worker A bị fencing; worker B vẫn là chủ sở hữu hợp lệ. Kiểm thử helper orchestration với lease guard giả lập; quy tắc fencing ở database tiếp tục được kiểm thử riêng trong `lease_ledger_test`.
 - Đã thêm bước Deno test vào workflow và static guard để bảo đảm dispatcher thực sự sử dụng helper; không tạo lại SQL test NX-PUSH-013 hoặc các test lease hiện có.
 - Phạm vi: fault-injection unit tests + static guard + PostgreSQL CI hiện hữu. Không gọi Push Provider thật, không kiểm thử Supabase staging, không sửa migration/production.
-- Trạng thái hiện tại: thay đổi đã tích hợp vào nhánh; CI chưa hoàn tất. Chỉ chuyển NX-PUSH-017 sang hoàn tất sau khi CI của commit này thành công.
+- Run 417 và 418 dừng ở static validators: run 417 do cú pháp regex privacy validator sai; run 418 do ba pattern cross-branch recipient không khớp cấu trúc SQL thực tế. Run 420 tiếp tục xác nhận cùng lỗi recipient validator. Đã thay các pattern mong manh bằng helper extractSqlBranch để kiểm tra từng nhánh SQL riêng.
+- Run 419 bị hủy khi commit sửa tiếp theo thay thế; không phải test failure.
+- GitHub Actions run 421, ID 48467599614, commit f55ddd850973a00ba1bf20e14b0c43796045e737: **success**, đủ 20 bước; bao gồm PostgreSQL integration, dispatcher validator, 6 Edge Function security invariants, Retry-After unit tests, provider/lease fault-injection tests và Deno type-check.
+- Trạng thái NX-PUSH-017: **Đã hoàn thành trên feature branch + CI đạt**. Hai fault injection là unit-level seam; fencing thực tế tiếp tục được xác minh riêng bằng PostgreSQL lease_ledger_test. Chưa gọi provider thật/staging.
 
 - Đã khắc phục các vướng mắc của bộ kiểm thử tĩnh trong quá trình tích hợp: các kiểm tra recipient branch được viết lại theo cấu trúc SQL thực tế, tránh regex phụ thuộc thứ tự/biểu thức dễ báo sai. Không thay đổi logic migration hoặc quy tắc audience.
 - GitHub Actions run 421, ID `48467599614`, commit `f55ddd850973a00ba1bf20e14b0c43796045e737`: **success**. Tất cả bước đạt, gồm PostgreSQL migrations/integration, dispatcher static validation, six Edge Function security checks, Retry-After tests, `Test provider and lease fault injection` và Deno type-check.
