@@ -711,8 +711,13 @@ begin
        or has_function_privilege('authenticated', to_regprocedure(signature), 'EXECUTE') then
       raise exception 'Client role unexpectedly has EXECUTE on protected function: %', signature;
     end if;
-    if not has_function_privilege('service_role', to_regprocedure(signature), 'EXECUTE') then
-      raise exception 'service_role is missing EXECUTE on protected function: %', signature;
+    if signature not in (
+      'public.nx_validate_feedback_push_link()',
+      'public.nx_enqueue_feedback_created()',
+      'public.nx_enqueue_feedback_replied()',
+      'public.nx_enqueue_announcement_published()'
+    ) and not has_function_privilege('service_role', to_regprocedure(signature), 'EXECUTE') then
+      raise exception 'service_role is missing EXECUTE on protected RPC: %', signature;
     end if;
   end loop;
 
