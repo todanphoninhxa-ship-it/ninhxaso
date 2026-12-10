@@ -97,6 +97,12 @@ Tối thiểu phải chứng minh:
 6. Chạy test tải theo ma trận; lưu lại cấu hình, dữ liệu, kết quả p95/p99 và lỗi.
 7. Chỉ sau khi đạt nghiệm thu mới đề xuất bật push hoặc triển khai production.
 
-## 8. Giới hạn bằng chứng hiện tại
+## 8. Tài liệu kỹ thuật tham chiếu
+
+- Supabase Edge Functions limits: https://supabase.com/docs/guides/functions/limits — request idle timeout, wall-clock, memory và CPU limits.
+- Web Push Protocol RFC 8030, mục 8.4: https://www.rfc-editor.org/rfc/rfc8030.html#section-8.4 — push service có thể trả HTTP 429 và SHOULD gửi `Retry-After` để chỉ thời gian chờ.
+- `web-push` API: https://www.npmjs.com/package/web-push — error response expose `statusCode` và `headers`; request options có `timeout`.
+
+## 9. Giới hạn bằng chứng hiện tại
 
 Tài liệu và mã đã được rà soát trên feature branch. CI PostgreSQL fixture và Deno type-check không đại diện cho Supabase staging thật. Chưa có migration staging, chưa có Edge Function runtime, chưa có push provider thật, chưa có test tải thực tế. Production branch vẫn phải giữ nguyên cho tới khi có phê duyệt triển khai riêng.
