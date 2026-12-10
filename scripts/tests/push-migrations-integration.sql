@@ -731,6 +731,8 @@ begin
   ] loop
     if has_table_privilege('anon', to_regclass('public.' || private_table), 'SELECT')
        or has_table_privilege('anon', to_regclass('public.' || private_table), 'INSERT')
+       or has_table_privilege('anon', to_regclass('public.' || private_table), 'UPDATE')
+       or has_table_privilege('anon', to_regclass('public.' || private_table), 'DELETE')
        or has_table_privilege('authenticated', to_regclass('public.' || private_table), 'SELECT')
        or has_table_privilege('authenticated', to_regclass('public.' || private_table), 'INSERT')
        or has_table_privilege('authenticated', to_regclass('public.' || private_table), 'UPDATE')
