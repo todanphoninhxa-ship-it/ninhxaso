@@ -14,10 +14,10 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 });
 
 function getTrustedClientIp(req: Request): string | null {
-  // Supabase gateway should append the connecting client as the final X-Forwarded-For value.
+  // Supabase documents the original client IP as the first X-Forwarded-For entry.
+  // Fail closed if the gateway does not provide it; do not trust caller-supplied fallbacks.
   const forwarded = req.headers.get("x-forwarded-for") || "";
-  const candidate = forwarded.split(",").map((part) => part.trim()).filter(Boolean).at(-1)
-    || req.headers.get("x-real-ip")?.trim() || "";
+  const candidate = forwarded.split(",", 1)[0]?.trim() || "";
   if (!candidate || candidate.length > 64 || /[\s,]/.test(candidate)) return null;
   return candidate;
 }
