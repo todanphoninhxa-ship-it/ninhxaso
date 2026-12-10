@@ -101,14 +101,14 @@ Sau khi deploy dispatcher trên staging:
 7. Mô phỏng endpoint push trả 404/410: subscription phải bị vô hiệu hóa và delivery thành expired; nếu thao tác vô hiệu hóa thất bại, event phải còn retryable.
 8. Mô phỏng HTTP 429 với `Retry-After: 120`: event phải được lên lịch không sớm hơn 120 giây (và không ngắn hơn exponential backoff); subscription vẫn active. Test thêm `Retry-After` dạng HTTP-date.
 9. Mô phỏng HTTP 500/503 và timeout provider: event phải retry theo exponential backoff; subscription vẫn active; mỗi request provider phải bị giới hạn thời gian chờ 10 giây.
-8. Chạy báo cáo chỉ đọc `supabase/diagnostics/20261219_outbox_runtime_audit.sql`. Hai kiểm tra consistency phải trả về 0 hàng.
-9. Xác nhận không có nội dung phản ánh, tên người gửi, số điện thoại hoặc secrets trong payload/log.
-10. Chạy kiểm thử đồng thời 20 phiên gửi phản ánh độc lập; mỗi phản ánh phải có đúng một event `feedback_created` trong outbox. Đồng thời xác nhận worker thứ hai không lấy được event đang bị khóa hoặc còn lease hợp lệ. Chạy thêm 20 yêu cầu đồng thời trên cùng một khóa rate-limit thử nghiệm; với giới hạn 5, phải có đúng 5 yêu cầu được cho phép.
-11. Đối chiếu các chỉ số trong runtime audit:
+10. Chạy báo cáo chỉ đọc `supabase/diagnostics/20261219_outbox_runtime_audit.sql`. Hai kiểm tra consistency phải trả về 0 hàng.
+11. Xác nhận không có nội dung phản ánh, tên người gửi, số điện thoại hoặc secrets trong payload/log.
+12. Chạy kiểm thử đồng thời 20 phiên gửi phản ánh độc lập; mỗi phản ánh phải có đúng một event `feedback_created` trong outbox. Đồng thời xác nhận worker thứ hai không lấy được event đang bị khóa hoặc còn lease hợp lệ. Chạy thêm 20 yêu cầu đồng thời trên cùng một khóa rate-limit thử nghiệm; với giới hạn 5, phải có đúng 5 yêu cầu được cho phép.
+13. Đối chiếu các chỉ số trong runtime audit:
    - `open_events`, `ready_unlocked_events`, `backoff_events`, `actively_leased_events` và tuổi event chờ lâu nhất.
    - `pending_deliveries`, `pending_after_retry`, `pending_older_than_15m`, tuổi delivery pending lâu nhất và nhóm lỗi provider.
    - p50/p95/p99 thời gian hoàn tất ledger của các event đã xử lý. Đây là thời gian quan sát trong database, không phải xác nhận provider đã hiển thị push trên thiết bị.
-12. Ghi lại thời điểm lấy mẫu, số event/recipient, lịch gọi worker và cấu hình staging để so sánh các lần chạy. Điều tra ngay khi có dead-letter, delivery pending kéo dài, queue age tăng liên tục hoặc retry/provider error tăng bất thường. Chưa đặt ngưỡng SLA cuối cùng cho tới khi đo staging và thống nhất mục tiêu vận hành.
+14. Ghi lại thời điểm lấy mẫu, số event/recipient, lịch gọi worker và cấu hình staging để so sánh các lần chạy. Điều tra ngay khi có dead-letter, delivery pending kéo dài, queue age tăng liên tục hoặc retry/provider error tăng bất thường. Chưa đặt ngưỡng SLA cuối cùng cho tới khi đo staging và thống nhất mục tiêu vận hành.
 
 Lưu ý: hệ thống hiện theo semantics at-least-once. Nếu provider nhận push nhưng worker chết trước khi ghi delivery thành công, một thiết bị có thể nhận trùng. Không tuyên bố exactly-once.
 
