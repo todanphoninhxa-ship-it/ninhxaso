@@ -83,3 +83,16 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 2. Sau đó kiểm thử phục hồi end-to-end: phản ánh có phản hồi mạng bị mất, gửi lại cùng mã; worker timeout/khởi động lại; lease hết hạn; gửi tiếp từ ledger mà không mất hoặc gửi trùng thông báo.
 3. Chỉ khi các kiểm thử trên đạt mới chuyển sang đo tải và độ trễ với quy mô thiết bị thực tế.
 
+
+
+## 7. KHẮC PHỤC GỬI PHẢN ÁNH TRÙNG — IDEMPOTENCY
+
+- **Phát hiện:** thao tác gửi hai lần hoặc gửi lại sau timeout/mất phản hồi có thể tạo nhiều bản ghi phản ánh và nhiều sự kiện push cho cùng một yêu cầu. Trước sửa, RPC `nx_create_feedback_with_push_link` không nhận mã yêu cầu duy nhất.
+- **Đã triển khai trên feature branch:** migration `20261224000000_feedback_idempotency.sql` thêm `feedbacks.idempotency_key` và unique partial index; RPC nhận `p_request_id`, trả lại ID cũ nếu cùng mã và cùng payload; từ chối dùng lại mã với payload khác. Yêu cầu từ client được gắn UUID; client lưu tạm UUID + fingerprint nội dung (không lưu nội dung phản ánh trong khóa chờ), tái sử dụng khóa sau kết quả mạng không chắc chắn, chặn nhấn gửi đồng thời.
+- **Phạm vi chống trùng:** một request ID tạo tối đa một feedback row và một trigger event; retry cùng payload trả về cùng feedback ID. Nội dung khác dùng cùng request ID bị từ chối. Người dân gửi một phản ánh mới sau khi lần trước thành công sẽ nhận request ID mới.
+- **Kiểm thử được bổ sung:** PostgreSQL integration test cho retry cùng mã / khác payload; concurrency script gửi 20 request đồng thời cùng request ID và xác minh một feedback row, một outbox event. Bộ validator tĩnh kiểm tra migration, Edge Function, client và test.
+- **CI:** các run 391–394 thất bại trong quá trình hoàn thiện validator (lỗi pattern kiểm tra, rồi khai báo biến trùng); đã sửa theo log cụ thể, không bỏ qua bước. Run 395 (ID `48462617900`) trên commit `487a3638e48d3420649d0318fc1a03d655e09f90` **success**, toàn bộ 18 bước trong job validate thành công: JavaScript, static SQL, fail-closed client, CORS, migrations + PostgreSQL integration, dispatcher, 6 Edge Function security invariants và Deno type-check.
+- **Kết luận:** mục NX-PUSH-012 **ĐÃ TRIỂN KHAI TRÊN NHÁNH + CI ĐẠT**. Chưa áp dụng migration hoặc deploy Edge Function lên Supabase staging/production; chưa có kiểm thử người dùng thật.
+- **Điểm cần lưu ý ở lần rà soát kế tiếp:** xác minh hành vi retry khi rate-limit gần ngưỡng, các luồng nhiều tab/thiết bị, và bảo đảm migration thay đổi chữ ký RPC tương thích với các lời gọi hiện có. Không đánh dấu staging đạt trước khi chạy trên staging.
+- **CI các lượt sửa:** run 391–394 là các lần kiểm tra thất bại trong khi đang chỉnh validator; run 395 mới là bằng chứng đạt cho bộ mã nguồn hiện tại.
+- **Branch:** đối chiếu sau commit mã nguồn cho thấy ahead 476, behind 0 so với `main`; không merge/deploy.
