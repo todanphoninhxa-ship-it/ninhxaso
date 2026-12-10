@@ -603,6 +603,8 @@ declare
   v_small_one_job record;
   v_small_two_job record;
   v_resume_job record;
+  v_sub_id uuid;
+  v_delivery_id bigint;
   v_attempts_before integer;
   v_attempts_after integer;
   v_exclude_ids bigint[];
@@ -641,6 +643,19 @@ begin
     raise exception 'Oldest large event was not claimed first';
   end if;
 
+  select id into v_sub_id
+  from public.push_subscriptions
+  where audience = 'admin' and is_active = true
+  order by id
+  limit 1;
+  if v_sub_id is null then
+    raise exception 'Fairness lease-fencing test requires an active admin subscription';
+  end if;
+  perform public.nx_snapshot_push_recipients(v_big_id, v_big_job.lease_token, array[v_sub_id]::uuid[]);
+  select id into v_delivery_id
+  from public.push_outbox_deliveries
+  where event_id = v_big_id and subscription_id = v_sub_id;
+
   select attempts into v_attempts_before from public.push_outbox where id = v_big_id;
   perform public.nx_yield_push_outbox(v_big_id, v_big_job.lease_token);
   select attempts into v_attempts_after from public.push_outbox where id = v_big_id;
@@ -649,6 +664,17 @@ begin
      or exists (select 1 from public.push_outbox where id = v_big_id and lease_token is not null) then
     raise exception 'A clean yield consumed a failure attempt or retained its lease';
   end if;
+
+  begin
+    perform public.nx_record_push_delivery(
+      v_big_id, v_big_job.lease_token, v_delivery_id, 'delivered', null, true
+    );
+    raise exception 'Stale worker unexpectedly wrote delivery after yielding its lease';
+  exception when others then
+    if sqlerrm <> 'Outbox lease is missing, expired, or no longer owned by this worker' then
+      raise;
+    end if;
+  end;
 
   select * into v_small_one_job
   from public.nx_claim_push_outbox(1, v_exclude_ids || array[v_big_id]::bigint[])
@@ -674,7 +700,10 @@ begin
   if v_resume_job.id is null then
     raise exception 'Yielded large event was not resumable after smaller events';
   end if;
-  perform public.nx_snapshot_push_recipients(v_big_id, v_resume_job.lease_token, '{}'::uuid[]);
+  perform public.nx_record_push_delivery(
+    v_big_id, v_resume_job.lease_token, v_delivery_id, 'skipped',
+    'Fairness test completed without provider call', false
+  );
   perform public.nx_complete_push_outbox(v_big_id, v_resume_job.lease_token, true, null);
 end
 $fair_fanout_yield_test$;
