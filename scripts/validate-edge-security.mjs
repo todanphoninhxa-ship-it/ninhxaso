@@ -77,6 +77,9 @@ if (!dispatcher.includes('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")') ||
 if (!/supabase\.rpc\("nx_claim_push_outbox",\s*\{\s*p_limit:\s*1,\s*p_exclude_ids:\s*yieldedEventIds,?\s*\}\)/.test(dispatcher)) {
   fail("dispatcher: claim one event and exclude events already yielded in this invocation");
 }
+if (!dispatcher.includes("if (!jobs?.length && yieldedEventIds.length > 0)")) {
+  fail("dispatcher: resume yielded event when no other queued event is ready");
+}
 if (!dispatcher.includes('supabase.rpc("nx_yield_push_outbox"') ||
     !dispatcher.includes("MAX_DELIVERIES_PER_SLICE = 25") ||
     !dispatcher.includes("MAX_INVOCATION_MS = 90_000")) {
