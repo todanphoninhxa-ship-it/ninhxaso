@@ -38,10 +38,23 @@ type DeliveryRow = {
 
 
 class DatabaseRequestTimeoutError extends Error {
-  constructor() {
-    super("Supabase request exceeded the database timeout");
+  constructor(cause?: unknown) {
+    super("Supabase request failed before a response; database outcome may be ambiguous", { cause });
     this.name = "DatabaseRequestTimeoutError";
   }
+}
+
+function isAmbiguousDatabaseError(error: unknown, depth = 0): boolean {
+  if (depth > 3 || !error || typeof error !== "object") return false;
+  if (error instanceof DatabaseRequestTimeoutError) return true;
+  const candidate = error as { name?: unknown; message?: unknown; cause?: unknown };
+  const name = typeof candidate.name === "string" ? candidate.name : "";
+  const message = typeof candidate.message === "string" ? candidate.message : "";
+  if (name === "FetchError" || name === "DatabaseRequestTimeoutError" ||
+      /fetch failed|network request failed|connection (?:reset|closed|refused)|timed? ?out|aborted/i.test(message)) {
+    return true;
+  }
+  return isAmbiguousDatabaseError(candidate.cause, depth + 1);
 }
 
 async function fetchWithDbTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
@@ -61,8 +74,11 @@ async function fetchWithDbTimeout(input: RequestInfo | URL, init: RequestInit = 
   try {
     return await fetch(input, { ...init, signal: controller.signal });
   } catch (error) {
-    if (timedOut) throw new DatabaseRequestTimeoutError();
-    throw error;
+    if (callerSignal?.aborted && !timedOut) throw error;
+    // A timeout, DNS failure, reset, or lost response can happen after the
+    // database committed. Treat all transport failures as ambiguous and let
+    // the lease be yielded/recovered instead of charging a processing failure.
+    throw new DatabaseRequestTimeoutError(error);
   } finally {
     clearTimeout(timeoutId);
     callerSignal?.removeEventListener("abort", abortFromCaller);
@@ -244,7 +260,11 @@ Deno.serve(async (req: Request) => {
       p_limit: 1,
       p_exclude_ids: yieldedEventIds,
     });
-    if (claimError) return json({ error: "Could not claim notification jobs" }, 500);
+    if (claimError) {
+      // Claim may have committed while its response was lost. Do not charge a
+      // delivery failure; the 15-minute lease recovery will safely reclaim it.
+      return json({ error: "Could not confirm notification job claim; retry later" }, 503);
+    }
 
     // If all other ready events have had their turn, let this invocation resume
     // one of its own yielded events instead of waiting for the next scheduler tick.
@@ -254,7 +274,10 @@ Deno.serve(async (req: Request) => {
         p_limit: 1,
         p_exclude_ids: [],
       });
-      if (resumeError) return json({ error: "Could not resume yielded notification job" }, 500);
+      if (resumeError) {
+        // As above, the claim result is ambiguous; leave lease recovery to the DB.
+        return json({ error: "Could not confirm resumed notification job; retry later" }, 503);
+      }
       claimedJobs = resumedJobs || [];
     }
     if (!claimedJobs.length) break;
@@ -481,10 +504,10 @@ Deno.serve(async (req: Request) => {
       await completeJob(supabase, job, true);
       processed++;
     } catch (err) {
-      if (err instanceof DatabaseRequestTimeoutError) {
-        // A timed-out database request may have committed even though its
-        // response was lost. Yield without charging a delivery failure; if
-        // the yield RPC also times out, lease recovery safely reclaims it.
+      if (isAmbiguousDatabaseError(err)) {
+        // A transport failure may have happened after the database committed.
+        // Yield without charging a delivery failure; if the yield RPC also
+        // fails, lease recovery safely reclaims it.
         await yieldJobLease(supabase, job).catch(() => undefined);
         yieldedEventIds.push(job.id);
         yielded++;
