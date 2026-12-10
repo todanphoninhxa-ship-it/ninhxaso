@@ -245,7 +245,7 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Đã cập nhật các mốc CI hiện hành trong `EDGE_FUNCTION_SECURITY_REVIEW.md`, `SCALE_READINESS_3000_5000.md`, `WEB_PUSH_DESIGN.md`, `STAGING_RUNBOOK.md` và `WEB_PUSH_DEPLOYMENT_CHECKLIST.md` theo run 431; giữ các lần chạy cũ ở vị trí lịch sử khi cần để không làm sai hồ sơ thời gian.
 - Đã bỏ câu xác nhận Supabase bị lặp trong checklist. Không thay đổi code, migration SQL, cấu hình triển khai hoặc secrets.
 - Run 431, ID `48469438731`, commit `b90194816b575ff7c19f82919e843ff13e6171d7`: success toàn bộ 15 migration/PostgreSQL integration, static checks, dispatcher, 6 Edge Function security checks, Retry-After, provider/lease fault injection và Deno type-check.
-- Trạng thái NX-DOC-001: cập nhật tài liệu trên feature branch; chờ CI xác nhận commit tài liệu. Các cổng staging/runtime vẫn chưa thực hiện.
+- Trạng thái NX-DOC-001: **hoàn tất trên feature branch và CI đạt**. Run 432, ID `48469741159`, commit `8b947fe338b5393902336c1a27af406a0006fd23`: success toàn bộ suite. Các cổng staging/runtime vẫn chưa thực hiện.
 
 
 ## 17. BỔ SUNG HẬU KIỂM MIGRATION IDEMPOTENCY TRƯỚC KHI DEPLOY FEEDBACK-CREATE — NX-STAGE-001B
