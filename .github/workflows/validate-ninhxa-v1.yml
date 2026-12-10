@@ -85,6 +85,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f scripts/tests/push-migrations-integration.sql
           bash scripts/tests/push-concurrency.sh
 
+      - name: Validate lease-safe push dispatcher
+        run: node scripts/validate-push-dispatch.mjs
+
       - name: Setup Deno
         uses: denoland/setup-deno@v2
         with:
