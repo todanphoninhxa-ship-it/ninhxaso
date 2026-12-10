@@ -12,7 +12,7 @@ const SUBSCRIPTION_PAGE_SIZE = 500;
 const DELIVERY_PAGE_SIZE = 500;
 const MAX_DELIVERIES_PER_SLICE = 25;
 const MAX_SLICE_MS = 45_000;
-const MAX_INVOCATION_MS = 100_000;
+const MAX_INVOCATION_MS = 90_000;
 
 type OutboxJob = {
   id: number;
@@ -129,6 +129,7 @@ async function skipPendingDeliveries(
   supabase: any,
   job: OutboxJob,
   reason: string,
+  invocationStartedAt: number,
 ): Promise<boolean> {
   let lastDeliveryId = 0;
   let processed = 0;
@@ -150,6 +151,7 @@ async function skipPendingDeliveries(
     for (const row of rows) {
       if (
         processed >= MAX_DELIVERIES_PER_SLICE ||
+        Date.now() - invocationStartedAt >= MAX_INVOCATION_MS ||
         (processed > 0 && Date.now() - startedAt >= MAX_SLICE_MS)
       ) return true;
       await recordDelivery(supabase, job, row.id, "skipped", reason, false);
@@ -301,6 +303,7 @@ Deno.serve(async (req: Request) => {
               supabase,
               job,
               "Announcement unpublished before delivery",
+              invocationStartedAt,
             );
             if (skipSliceYielded) {
               await yieldJobLease(supabase, job);
@@ -365,6 +368,7 @@ Deno.serve(async (req: Request) => {
         for (const delivery of pendingDeliveries) {
           if (
             sliceProcessed >= MAX_DELIVERIES_PER_SLICE ||
+            Date.now() - invocationStartedAt >= MAX_INVOCATION_MS ||
             (sliceProcessed > 0 && Date.now() - sliceStartedAt >= MAX_SLICE_MS)
           ) {
             yieldedForSlice = true;
