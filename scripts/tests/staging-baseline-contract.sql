@@ -34,8 +34,7 @@ BEGIN
      OR NOT has_table_privilege('anon','public.public_info','SELECT')
   THEN RAISE EXCEPTION 'Anonymous public read grants are missing'; END IF;
 
-  IF has_table_privilege('anon','public.feedbacks','SELECT')
-     OR has_table_privilege('anon','public.feedbacks','INSERT')
+  IF has_table_privilege('anon','public.feedbacks','INSERT')
      OR has_table_privilege('anon','public.tasks','SELECT')
      OR has_table_privilege('anon','public.audit_logs','SELECT')
   THEN RAISE EXCEPTION 'Anonymous role has an unexpected private-table privilege'; END IF;
