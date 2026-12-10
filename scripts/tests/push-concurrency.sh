@@ -40,7 +40,7 @@ for pid in "${PIDS[@]}"; do
   wait "$pid"
 done
 
-ID_LIST="'$(paste -sd "','" "$TMP_DIR"/feedback-*.id)'"
+ID_LIST="'$(paste -d "','" "$TMP_DIR"/feedback-*.id)'"
 CREATED_COUNT="$(psqlq -c "select count(*) from public.feedbacks where id in ($ID_LIST);")"
 BAD_EVENT_COUNT="$(psqlq -c "select count(*) from (select f.id from public.feedbacks f left join public.push_outbox o on o.feedback_id = f.id and o.event_type = 'feedback_created' where f.id in ($ID_LIST) group by f.id having count(o.id) <> 1) bad;")"
 if [[ "$CREATED_COUNT" != "20" || "$BAD_EVENT_COUNT" != "0" ]]; then
