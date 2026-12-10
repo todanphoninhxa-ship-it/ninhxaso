@@ -29,6 +29,7 @@
 9. `20261218000000_outbox_lease_recovery.sql` — thay hợp đồng claim/complete bằng lease token, gia hạn khóa và phục hồi dead-letter có nhật ký.
 10. `20261219000000_outbox_delivery_ledger.sql` — chụp danh sách người nhận bất biến và theo dõi trạng thái gửi riêng từng thiết bị.
 11. `20261220000000_push_retry_after.sql` — bổ sung lịch retry tôn trọng `Retry-After` từ push provider, vẫn giữ exponential backoff và lease fencing.
+12. `20261221000000_push_fair_chunking.sql` — chia lát fan-out, yield/resume có lease fencing, lịch claim công bằng và tách failure attempts khỏi lease expirations.
 
 ### Edge Functions
 
@@ -60,9 +61,9 @@ Giao diện nhánh thử nghiệm mới hiển thị trạng thái chuẩn bị/
 
 Dispatcher lấy danh sách subscription theo từng trang 500 bản ghi, dùng cursor theo `id` tăng dần; lỗi truy vấn làm sự kiện thất bại để retry, không được âm thầm coi danh sách nhận là đầy đủ. Delivery ledger cũng được đọc theo từng trang 500 bằng cursor ID ổn định, tránh phụ thuộc giới hạn mặc định của PostgREST.
 
-CI run `48428775283` trên commit `62d00b27736775a5190999bc1fe5965f67fc7798` đã: kiểm tra JavaScript; kiểm tra tĩnh migration; áp dụng lần lượt cả 10 migration lên PostgreSQL 16 sạch; chạy integration test cho trigger, rate limit, recipient snapshot, lease, completion guard và RLS anon/admin; sau đó Deno type-check 6 Edge Functions. Đây là kiểm thử PostgreSQL mô phỏng Supabase, không thay thế kiểm thử trên project Supabase staging.
+CI run 295 trên commit `95c6046aa30edaf11befd19655594c79dacf0f87` đã thành công toàn bộ: kiểm tra JavaScript; static SQL/security; áp dụng đủ 12 migration lên PostgreSQL 16 sạch; integration tests gồm 3.003 recipient qua các lát 25 thiết bị, fairness/yield fencing, dead-letter recovery, concurrency và RLS; dispatcher validators; Deno type-check 6 Edge Functions. Đây là kiểm thử PostgreSQL mô phỏng Supabase, không thay thế kiểm thử trên project Supabase staging.
 
-Cơ chế outbox là at-least-once, không phải exactly-once. Migration `20261218000000_outbox_lease_recovery.sql` bổ sung lease token ngẫu nhiên cho từng lượt claim; chỉ worker giữ đúng token mới được gia hạn hoặc hoàn tất sự kiện. Lease có thời hạn 15 phút; dispatcher gia hạn trước mỗi lần gửi và mỗi lần ghi trạng thái recipient. Khi worker chết ở lần thử cuối, lần claim tiếp theo sẽ đánh dấu dead-letter sau khi lease hết hạn. Phục hồi dead-letter chỉ qua RPC service-role, bắt buộc nêu lý do và ghi vào `push_outbox_recovery_log` (bao gồm lỗi cũ) trước khi đặt lại bộ đếm thử.
+Cơ chế outbox là at-least-once, không phải exactly-once. Lease token ngẫu nhiên bảo đảm chỉ worker giữ đúng token mới được gia hạn, yield hoặc hoàn tất sự kiện. Lease có thời hạn 15 phút; dispatcher gia hạn trong quá trình xử lý. Migration 21 tách `attempts` (số lần xử lý/gửi thất bại) khỏi `lease_expirations` (số lần worker crash hoặc bỏ lease quá hạn); yield có chủ đích không tiêu hao failure budget. Khi một trong hai bộ đếm chạm ngưỡng 12, sự kiện được dead-letter. Phục hồi dead-letter chỉ qua RPC service-role, bắt buộc nêu lý do và ghi cả hai bộ đếm trước phục hồi vào `push_outbox_recovery_log`.
 
 Migration `20261219000000_outbox_delivery_ledger.sql` tạo snapshot người nhận bất biến theo sự kiện và bảng `push_outbox_deliveries`; mọi thay đổi trạng thái delivery đi qua RPC `nx_record_push_delivery`, kiểm tra lease token và cập nhật lease trong cùng transaction. Khi một thiết bị đã được ghi nhận `delivered`, lần retry sau chỉ gửi lại các thiết bị còn `pending`; thiết bị hết hạn được ghi `expired`, thiết bị đã hủy đăng ký được ghi `skipped`. Điều này giảm đáng kể việc gửi lại cho thiết bị đã nhận thành công khi một thiết bị khác lỗi.
 
@@ -81,7 +82,7 @@ Migration `20261221000000_push_fair_chunking.sql` và dispatcher hiện triển 
 
 CI PostgreSQL run 295 đã thành công toàn bộ: migration, stress test 3.003 recipient qua các lát 25 thiết bị, fairness/yield fencing, ACL, dispatcher/security validators và Deno type-check. Kết quả này là kiểm thử CI mô phỏng, chưa thay thế staging hoặc push provider thật.
 
-Kiểm thử PostgreSQL được mở rộng để mô phỏng 3.001 recipient qua các lát 25 thiết bị, kiểm tra yield/resume không tiêu hao failure attempts và xác nhận hai event nhỏ được xử lý trước khi event lớn tiếp tục. CI phải xác nhận các bài kiểm thử này; sau đó vẫn cần staging đo thời gian thực, worker crash giữa lát và kiểm chứng provider thật.
+Kiểm thử PostgreSQL mô phỏng 3.003 recipient qua các lát 25 thiết bị đã đạt ở CI run 295; kiểm tra yield/resume không tiêu hao failure attempts, stale worker không thể ghi ledger sau khi yield và hai event nhỏ được xử lý trước khi event lớn tiếp tục. Vẫn cần staging đo thời gian thực, worker crash giữa lát và kiểm chứng provider thật.
 
 ## 5. RLS — điều kiện bắt buộc phải xác minh
 
@@ -106,8 +107,8 @@ Sau khi áp dụng migration 18–21, dùng báo cáo vận hành chỉ đọc `
 7. Chỉ sau khi `feedback-create` đạt end-to-end mới áp dụng migration 8 (`feedback_edge_only`) để gỡ INSERT công khai trực tiếp. Kiểm tra lại anon không thể SELECT/INSERT trực tiếp phản ánh.
 8. Áp dụng migration 9–12 (lease/recovery, delivery ledger, Retry-After, fair chunking); xác minh RPC, RLS, grants và migration history.
 9. Deploy bản `push-dispatch` mới; chỉ gọi thủ công bằng secret staging sau khi xác nhận cả hai migration trên đã thành công.
-10. Test worker chạy đồng thời: worker cũ không được complete hoặc ghi ledger sau khi lease bị thay; worker đang chạy được gia hạn; crash ở lần thử 12 phải thành dead-letter sau khi lease hết hạn; requeue phải yêu cầu lý do và tạo recovery log có lỗi cũ.
-11. Test delivery ledger: snapshot không đổi khi retry; thiết bị đã delivered không bị gửi lại khi thiết bị khác lỗi; 404/410 thành expired; unsubscribe thành skipped; worker chết giữa provider accept và ledger update được ghi nhận là tình huống at-least-once có thể trùng. Test số lượng recipient trên 500, worker đọc delivery theo lô 500 bằng cursor ID ổn định đến hết, và giới hạn snapshot 10.000 thiết bị.
+10. Test worker chạy đồng thời: worker cũ không được complete hoặc ghi ledger sau khi lease bị thay/yield; worker đang chạy được gia hạn; 12 lần lease hết hạn phải dead-letter độc lập với 12 lần delivery failure; requeue phải yêu cầu lý do, lưu cả hai bộ đếm cũ và reset cả hai.
+11. Test delivery ledger và fairness: snapshot không đổi khi retry; thiết bị đã delivered không bị gửi lại khi thiết bị khác lỗi; 404/410 thành expired; unsubscribe thành skipped; worker chết giữa provider accept và ledger update được ghi nhận là tình huống at-least-once có thể trùng. Test 3.000–5.000 recipient, chia lát tối đa 25 recipient/45 giây, invocation tối đa 90 giây; event nhỏ phải được xử lý giữa các lát event lớn; nếu không còn event khác sẵn sàng, worker resume event đã yield trong cùng invocation.
 12. Test announcement publish/unpublish/republish; feedback reply/resolved; không có recipient; lỗi HTTP 429 có `Retry-After` dạng số giây và HTTP-date; lỗi HTTP 5xx; timeout 10 giây; xác nhận 429/5xx/timeout không vô hiệu hóa subscription; retry/backoff; dead-letter và requeue.
 13. Client đã có nút bật/tắt và luồng subscribe/unsubscribe cho người dân/quản trị, nhưng feature flag vẫn tắt (`PUSH_CLIENT_ENABLED = false`, chưa có VAPID public key). Chỉ bật flag sau khi backend staging và secrets đã được xác minh; sau đó kiểm thử iPhone Home Screen: xin quyền trực tiếp từ thao tác người dùng, đăng ký/hủy, nhận khi foreground/background và chạm mở đúng màn hình.
 14. Kiểm tra log không chứa token, endpoint, private key, nội dung phản ánh hoặc IP thô.
@@ -122,7 +123,7 @@ Chưa có key pair hoặc secret nào được tạo/cấu hình trong Supabase.
 
 - Mã nguồn vẫn nằm trên feature branch `feature/audit-push-notifications-2026-12-10`; production branch `main` chưa thay đổi.
 - GitHub Actions run `48432626519` tại commit `b01b11d62d9486c774878f9946b9ac94c65b3a0d` đã **success**: kiểm tra JavaScript inline, static security checks, chạy 10 migration trên PostgreSQL fixture, toàn bộ integration SQL tests và Deno type-check 6 Edge Functions.
-- PostgreSQL fixture tests hiện bao gồm: 1.001+ recipients và cursor pagination; retry delivery; dead-letter và requeue có audit; non-admin authenticated RLS; lease expiry/reclaim và stale-worker fencing; final-attempt lease expiry; hai kết nối PostgreSQL cạnh tranh; recipient isolation cho feedback-created, feedback-replied và announcement-published; schema từ chối admin UID không được phê duyệt.
+- PostgreSQL fixture tests hiện bao gồm: 3.003 recipients xử lý qua lát 25 thiết bị; yield/resume và fairness giữa event lớn/nhỏ; stale-worker fencing sau yield/lease expiry; failure attempts tách khỏi lease expirations; dead-letter/requeue có audit cả hai bộ đếm; retry delivery; non-admin authenticated RLS; hai kết nối PostgreSQL cạnh tranh; recipient isolation cho feedback-created, feedback-replied và announcement-published; schema từ chối admin UID không được phê duyệt.
 - Bài kiểm thử PostgreSQL fixture mô phỏng schema và vai trò Supabase; đây không phải kiểm thử trên dự án Supabase thật, không xác minh policy/runtime đang tồn tại trên production và không gửi Web Push đến nhà cung cấp.
 - Đã làm rõ: giá trị `PushSubscriptionOptions.applicationServerKey` do client gửi chỉ là assertion để phát hiện cấu hình sai, không phải bằng chứng mật mã về VAPID binding. Phản hồi của push service trong staging mới là xác minh thực tế.
 - Đã bổ sung điều kiện bắt buộc xác minh semantics của `X-Forwarded-For`/`X-Real-IP` tại Supabase gateway. Chưa coi IP rate-limit là đã an toàn cho production trước khi kiểm chứng được nguồn IP đáng tin cậy.
