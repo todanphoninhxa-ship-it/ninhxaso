@@ -16,7 +16,7 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 6. `20261215000000_secure_rls_admin_uid.sql` (review policy names and test anon/admin/other-authenticated access)
 7. `20261216000000_feedback_resolution_push.sql` (adds the resolved-feedback event).
 8. `20261216010000_feedback_idempotency.sql` (must be applied before deploying the current `feedback-create` handler; adds the unique request key and five-argument RPC so network retries cannot create duplicate feedback/outbox events).
-   After applying it, run `supabase/diagnostics/20261210_feedback_idempotency_postflight.sql`; all four result columns must be `true` before deploying `feedback-create`.
+   After applying it, run `supabase/diagnostics/20261210_feedback_idempotency_postflight.sql`; all four result columns must be `true`; the script raises an exception and stops if any condition fails. Deploy `feedback-create` only after it passes.
 9. Deploy and test the registration/unregistration functions and `feedback-create` with staging secrets; do not deploy or invoke `push-dispatch` yet.
 10. `20261217000000_feedback_edge_only.sql` only after `feedback-create` passes end-to-end; it removes direct anonymous INSERT from `feedbacks`.
 11. `20261218000000_outbox_lease_recovery.sql` upgrades worker claims to lease-token ownership and adds audited dead-letter recovery.

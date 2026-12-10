@@ -58,7 +58,7 @@ Thực hiện từng bước, kiểm tra kết quả sau mỗi bước:
 6. `20261215000000_secure_rls_admin_uid.sql` — chỉ chạy sau khi preflight xác nhận đúng policy.
 7. `20261216000000_feedback_resolution_push.sql`.
 8. `20261216010000_feedback_idempotency.sql` — bắt buộc áp dụng trước khi deploy `feedback-create`: thêm idempotency key duy nhất và RPC 5 tham số; cùng mã yêu cầu/cùng nội dung trả lại ID cũ, cùng mã nhưng khác nội dung bị từ chối.
-   Sau khi áp dụng, chạy `supabase/diagnostics/20261210_feedback_idempotency_postflight.sql`; cả bốn cột kết quả phải `true` (cột UUID, unique partial index, RPC 5 tham số đúng quyền, và không còn overload 4 tham số). Chỉ deploy `feedback-create` khi đạt.
+   Sau khi áp dụng, chạy `supabase/diagnostics/20261210_feedback_idempotency_postflight.sql`; cả bốn cột kết quả phải `true`; script tự `RAISE EXCEPTION` và dừng nếu bất kỳ điều kiện nào sai (cột UUID, unique partial index, RPC 5 tham số đúng quyền, và không còn overload 4 tham số). Chỉ deploy `feedback-create` khi đạt.
 9. Deploy `push-register-citizen`, `push-register-admin`, `push-unregister-citizen`, `push-unregister-admin`, `feedback-create`; kiểm thử từng function. Chưa deploy/invoke dispatcher.
 10. Chỉ sau khi gửi phản ánh end-to-end thành công, mới chạy `20261217000000_feedback_edge_only.sql` để gỡ INSERT công khai trực tiếp.
 11. `20261218000000_outbox_lease_recovery.sql`

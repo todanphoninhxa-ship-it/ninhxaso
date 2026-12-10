@@ -292,6 +292,7 @@ requireText(idempotencyPostflight, /information_schema\.columns[\s\S]*?idempoten
 requireText(idempotencyPostflight, /feedbacks_idempotency_key_uidx[\s\S]*?indisunique[\s\S]*?indpred is not null/i, "post-migration check verifies the unique partial idempotency index");
 requireText(idempotencyPostflight, /nx_create_feedback_with_push_link[\s\S]*?pronargs = 5[\s\S]*?text, text, text, text, uuid/i, "post-migration check verifies the five-argument feedback RPC");
 requireText(idempotencyPostflight, /pronargs = 4/i, "post-migration check detects the legacy four-argument RPC");
+requireText(idempotencyPostflight, /raise exception[\s\S]*?Feedback idempotency postflight failed/i, "post-migration contract assertions fail closed when any condition is false");
 requireText(idempotencyPostflight, /has_function_privilege\('anon'[\s\S]*?has_function_privilege\('authenticated'[\s\S]*?has_function_privilege\('service_role'/i, "post-migration check verifies RPC execute privileges");
 const idempotencyPostflightSql = idempotencyPostflight.split("\n").map((line) => line.replace(/--.*/, "")).join("\n");
 requireText(idempotencyPostflightSql, /begin read only/i, "idempotency postflight runs in a read-only transaction");
