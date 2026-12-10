@@ -593,3 +593,11 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Kiểm tra HTTP qua alias ổn định: trang chủ trả **200 OK**, CSS màu nền #EAF2FA và nét nhà #315B83 có trong trang; `sw.js` trả **200 OK** và khai báo cache `ninhxaso-v1.8`. Nội dung trang tiếp tục trỏ Supabase staging và giữ bản sửa PASSWORD_RECOVERY đã được nghiệm thu.
 - Trạng thái: **Đã triển khai Staging và xác minh HTTP/mã CSS/cache. Chưa có kiểm tra trực quan bằng thao tác đăng nhập trên iPhone sau cập nhật; cần người dùng mở lại ứng dụng và kiểm tra màn hình Quản lý.**
 - Không thay đổi Production, không merge `main`, không thay đổi Supabase hoặc dữ liệu, không bật Push/cron/scheduler.
+
+
+### Điều chỉnh màu theo phản hồi người dùng — NX-V1-UI-ICON-001 (10/12/2026)
+
+- Người dùng yêu cầu nền biểu tượng ngôi nhà xanh đậm giống nền thanh “BẢNG ĐIỀU KHIỂN”.
+- Đã thay nền xanh nhạt bằng đúng dải màu xanh của thanh điều khiển: `linear-gradient(100deg,#063783 0%,#0869CE 75%,#16A0ED 100%)`; nét ngôi nhà chuyển trắng để rõ trên nền đậm. Giữ nguyên biểu tượng, kích thước, vị trí, bố cục và chức năng.
+- Service Worker tăng từ `ninhxaso-v1.8` lên `ninhxaso-v1.9`.
+- Mã nguồn đã cập nhật trên nhánh Staging riêng; chờ triển khai và kiểm tra HTTP. Production không thay đổi.
