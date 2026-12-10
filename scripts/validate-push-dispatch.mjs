@@ -126,7 +126,7 @@ if (!source.includes('body = "Có phản ánh mới gửi tới Ban điều hàn
     !source.includes('Có thông báo mới: ${String(announcement.title')) {
   throw new Error("Push payloads must use generic feedback text and only public announcement titles");
 }
-if (/\\.select\\(["'][^"']*(?:content|author|phone|email)/i.test(source)) {
+if (/\.select\(["'][^"']*(?:content|author|phone|email)/i.test(source)) {
   throw new Error("Dispatcher must not read private feedback content or personal contact fields for push payloads");
 }
 if (!source.includes('JSON.stringify({ title, body, url: targetUrl, tag })')) {
