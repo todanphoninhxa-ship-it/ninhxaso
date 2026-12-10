@@ -268,3 +268,14 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Không thay đổi cách tạo request ID (`crypto.randomUUID()`), fingerprint, dữ liệu lưu localStorage, RPC, migration hoặc nội dung phản ánh. Chỉ làm chặt kiểm tra dữ liệu request ID đã lưu.
 - GitHub Actions run 441, ID `48471488650`, commit `560e1e01ec67fc102425c2e68f83a7cb4cb8a55f`: **success**. Kiểm tra inline JavaScript, static SQL validator (bao gồm đối chiếu regex UUID client/Edge), PostgreSQL migrations + postflight + integration/concurrency, fail-closed client checks, dispatcher, sáu Edge Function security invariants, Retry-After, provider/lease fault injection và Deno type-check đều đạt.
 - Trạng thái NX-PUSH-019: **hoàn tất trên feature branch và CI đạt**. Run 443, ID `48471975116`, commit `3a98f0a1807f0592217985b26be97b8c2f12485c`: **success**, xác nhận lại toàn bộ workflow sau khi khôi phục mục ghi chép bị một lần đồng bộ tài liệu trước đó ghi đè. Không triển khai production/staging.
+
+
+## 19. SUPABASE STAGING — NX-STAGE-001C (10/12/2026)
+
+- Đã tạo project riêng `ninhxaso-staging` trong organization `ninhxaso-v1`, region `ap-southeast-1`; ref `myxzhantovuukuxqldah`. Gọi lại `get_project` xác nhận `ACTIVE_HEALTHY`, PostgreSQL 17.12. Production không bị thay đổi.
+- Read-only preflight: không có migration ứng dụng, không có bảng/policy/grant/function nghiệp vụ trong schema `public`, không có Edge Function. Advisors security/performance/health hoàn tất, không có findings; đây chỉ là trạng thái database trống.
+- Feature branch có 15 migration (20261210000000–20261223000000); CI run 444 (`48472157563`) success. Không đồng nghĩa staging đã triển khai.
+- Cổng chặn: migration đầu tiên tham chiếu `public.feedbacks`; các migration sau phụ thuộc `announcements`, `audit_logs`, `public_info`, `tasks` và policy nền. Staging mới chưa có các bảng này; không được apply 15 migration ngay. Phải xác định baseline schema trước.
+- Default privileges của owner `postgres` và `supabase_admin` trong `public` đang cấp quyền mặc định cho anon/authenticated/service_role trên table/sequence/function tương lai. Chưa có bảng ứng dụng nên chưa có quyền truy cập dữ liệu thực tế; baseline cần harden default privileges và cấp quyền tối thiểu theo object.
+- Chưa chạy DDL/migration/seed, chưa deploy Edge Functions, secrets, scheduler hay push; không đọc/ghi production. Exposed schemas setting chưa xác minh qua cấu hình Dashboard.
+- Trạng thái: staging tạo thành công; kiểm tra chỉ đọc ban đầu hoàn tất; chờ xác định baseline schema và hoàn thiện kế hoạch hardening trước triển khai.
