@@ -3,6 +3,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { getRetryAfterSeconds } from "./retry-after.ts";
+import { sendAndRecordDelivery } from "./send-and-record.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json" },
@@ -407,23 +408,21 @@ Deno.serve(async (req: Request) => {
           }
 
           // Provider acceptance and the database ledger cannot commit atomically. A timeout after provider acceptance may be retried; stable event tags and Service Worker renotify:false mitigate visible duplicates.
-          let providerError: unknown = null;
-          try {
-            await webpush.sendNotification({
+          const providerOutcome = await sendAndRecordDelivery(
+            () => webpush.sendNotification({
               endpoint: subscription.endpoint,
               keys: { p256dh: subscription.p256dh, auth: subscription.auth_key },
             }, JSON.stringify({ title, body, url: targetUrl, tag }), {
               TTL: 86400,
               timeout: 10_000,
-            });
-          } catch (err) {
-            providerError = err;
-          }
+            }),
+            () => recordDelivery(supabase, job, delivery.id, "delivered", null, true),
+          );
 
-          if (providerError === null) {
-            await recordDelivery(supabase, job, delivery.id, "delivered", null, true);
+          if (providerOutcome.kind === "accepted") {
             sliceProcessed++;
           } else {
+            const providerError = providerOutcome.error;
             const status = Number((providerError as { statusCode?: number })?.statusCode || 0);
             const attemptError = `HTTP ${status || "error"}`;
 

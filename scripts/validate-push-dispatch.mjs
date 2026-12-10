@@ -56,6 +56,16 @@ if (!source.includes("Could not confirm notification job claim; retry later") ||
     !source.includes("Could not confirm resumed notification job; retry later")) {
   throw new Error("Ambiguous claim responses must return retryable status and rely on lease recovery");
 }
+if (!source.includes('import { sendAndRecordDelivery } from "./send-and-record.ts"') ||
+    !source.includes("await sendAndRecordDelivery(") ||
+    !source.includes('providerOutcome.kind === "accepted"') ||
+    !source.includes('providerOutcome.error')) {
+  throw new Error("Provider send and delivered-ledger commit must use the fault-injectable ordering boundary");
+}
+if (!source.includes('recordDelivery(supabase, job, delivery.id, "pending", attemptError, true)')) {
+  throw new Error("Provider errors that are retryable must remain pending when the response is ambiguous");
+}
+
 if (!source.includes("const DELIVERY_PAGE_SIZE = 500")) {
   throw new Error("Recipient delivery pagination must remain bounded at 500 rows");
 }

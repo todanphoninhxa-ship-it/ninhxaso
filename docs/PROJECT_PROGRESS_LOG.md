@@ -187,3 +187,14 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 ### Việc tiếp theo sau NX-PUSH-016
 
 **NX-PUSH-017 — Đối chiếu event → người nhận → nội dung → tag → URL:** kiểm tra từng loại feedback_created, feedback_replied, feedback_resolved và announcement_published; bảo đảm payload phản ánh không chứa nội dung riêng tư, recipient đúng nhóm, URL đích khớp applyNotificationDeepLink và tag ổn định. Bổ sung static guards cho các liên kết này, sau đó mới chuyển sang cổng staging NX-STAGE-001.
+
+
+## 13. FAULT-INJECTION PUSH PROVIDER / LEASE IN-FLIGHT — NX-PUSH-017 (ĐÃ TÍCH HỢP, CHỜ CI)
+
+- Đã tạo seam kiểm thử dùng chung với dispatcher tại `supabase/functions/push-dispatch/send-and-record.ts`. Dispatcher gọi đúng helper này để giữ thứ tự: provider resolve thành công trước, sau đó mới ghi ledger `delivered`. Lỗi provider được trả về nhánh xử lý hiện có; lỗi ghi ledger/lease được ném ra ngoài, không bị nhầm thành lỗi provider.
+- Đã thêm `scripts/tests/push-delivery.test.ts` với hai fault injection:
+  1. Fake provider đã chấp nhận thông báo nhưng làm mất response/kết nối bị reset: helper không ghi `delivered`, trả lỗi để dispatcher đi vào nhánh retry hiện hữu. Đây là kiểm thử at-least-once, không tuyên bố exactly-once.
+  2. Provider request còn đang chờ, lease được worker B tiếp quản trước khi worker A nhận response: callback ghi ledger của worker A bị fencing; worker B vẫn là chủ sở hữu hợp lệ. Kiểm thử helper orchestration với lease guard giả lập; quy tắc fencing ở database tiếp tục được kiểm thử riêng trong `lease_ledger_test`.
+- Đã thêm bước Deno test vào workflow và static guard để bảo đảm dispatcher thực sự sử dụng helper; không tạo lại SQL test NX-PUSH-013 hoặc các test lease hiện có.
+- Phạm vi: fault-injection unit tests + static guard + PostgreSQL CI hiện hữu. Không gọi Push Provider thật, không kiểm thử Supabase staging, không sửa migration/production.
+- Trạng thái hiện tại: thay đổi đã tích hợp vào nhánh; CI chưa hoàn tất. Chỉ chuyển NX-PUSH-017 sang hoàn tất sau khi CI của commit này thành công.

@@ -110,6 +110,9 @@ jobs:
       - name: Test Retry-After parsing
         run: deno test scripts/tests/retry-after.test.ts
 
+      - name: Test provider and lease fault injection
+        run: deno test scripts/tests/push-delivery.test.ts
+
       - name: Type-check Supabase Edge Functions
         run: |
           deno check supabase/functions/feedback-create/index.ts
