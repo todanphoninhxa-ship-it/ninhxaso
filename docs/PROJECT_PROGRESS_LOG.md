@@ -370,3 +370,14 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Còn chờ cấu hình các custom secrets trong Supabase Dashboard staging; đặc biệt cần tạo cặp VAPID public/private đúng chuẩn và đặt private key chỉ trong Supabase Secrets. Không gửi private key/dispatch secret/rate-limit salt qua chat.
 - Chưa deploy Edge Functions, chưa bật Push, chưa tạo scheduler; production không thay đổi.
 - Trạng thái NX-STAGE-008: **địa chỉ liên hệ VAPID đã được xác nhận; bước secrets vẫn đang chờ cấu hình an toàn.**
+
+
+## 27. KIỂM TRA LẠI CỔNG SECRETS VÀ CI — NX-STAGE-009 (10/12/2026)
+
+- Kiểm tra trực tiếp Supabase project staging `myxzhantovuukuxqldah`: trạng thái `ACTIVE_HEALTHY`; truy vấn danh sách Edge Functions trả về `functions=[]` (0 hàm đang triển khai).
+- Kiểm tra GitHub Actions mới nhất trên feature branch: run 467, ID `48495626381`, commit `c18cf0ba0ba3f338496db9f921f2ec599a31af73`, trạng thái `completed / success`.
+- Kết luận: CI và sức khỏe project đạt trong phạm vi đã kiểm tra; không được suy diễn thành Edge Functions đã triển khai hoặc Push đã kiểm thử.
+- Cổng chặn còn lại: chưa có xác nhận rằng 6 custom secrets đã được lưu trong Supabase Dashboard. Connector hiện không hỗ trợ ghi/đọc giá trị secrets; không thể xác minh sự tồn tại của chúng qua công cụ đang có. Không yêu cầu hoặc ghi giá trị bí mật vào chat.
+- Vì chưa xác nhận secrets, không triển khai 6 Edge Functions, không gọi endpoint dispatch, không tạo scheduler, không bật Push. Production vẫn không bị thay đổi.
+- Bước tiếp theo: anh lưu đủ 6 custom secrets trực tiếp tại Dashboard staging theo checklist; chỉ cần xác nhận đã lưu, không gửi giá trị. Sau đó mới deploy và kiểm thử từng luồng trên staging.
+- Trạng thái NX-STAGE-009: **CI mới nhất đạt; staging khỏe; Edge Functions vẫn 0; đang chờ hoàn tất cấu hình secrets để mở cổng triển khai.**
