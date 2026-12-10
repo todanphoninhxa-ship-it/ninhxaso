@@ -312,6 +312,10 @@ declare
   v_pending integer;
   v_attempts integer;
   v_first_delivery_id bigint;
+  v_slice_count integer;
+  v_pending_after_cursor integer;
+  v_exclude_ids bigint[];
+  v_reclaimed_job record;
 begin
   insert into public.push_subscriptions(endpoint, p256dh, auth_key, audience, admin_user_id)
   select
@@ -352,6 +356,13 @@ begin
     raise exception 'Recipient snapshot count does not match the active admin device count';
   end if;
 
+  select coalesce(array_agg(id), '{}'::bigint[])
+  into v_exclude_ids
+  from public.push_outbox
+  where id <> v_job_id
+    and processed_at is null
+    and dead_lettered_at is null;
+
   while true loop
     select array_agg(page.id order by page.id) into v_page_ids
     from (
@@ -369,7 +380,12 @@ begin
       exit;
     end if;
 
+    v_slice_count := 0;
     foreach v_delivery_id in array v_page_ids loop
+      if v_slice_count >= 25 then
+        exit;
+      end if;
+
       if v_first_delivery_id is null then
         v_first_delivery_id := v_delivery_id;
         -- Simulate a transient attempt, then a successful retry for this device.
@@ -384,11 +400,27 @@ begin
           v_job_id, v_lease_token, v_delivery_id, 'skipped', 'Stress test: no provider call', false
         );
       end if;
+
+      v_last_id := v_delivery_id;
+      v_slice_count := v_slice_count + 1;
     end loop;
 
-    v_last_id := v_page_ids[v_page_count];
-    if v_page_count < 500 then
-      exit;
+    select count(*) into v_pending_after_cursor
+    from public.push_outbox_deliveries
+    where event_id = v_job_id
+      and status = 'pending'
+      and id > v_last_id;
+
+    if v_pending_after_cursor > 0 then
+      perform public.nx_yield_push_outbox(v_job_id, v_lease_token);
+      select * into v_reclaimed_job
+      from public.nx_claim_push_outbox(1, v_exclude_ids)
+      where id = v_job_id;
+
+      if v_reclaimed_job.id is null or v_reclaimed_job.lease_token is null then
+        raise exception 'Large fan-out event could not resume after a clean slice yield';
+      end if;
+      v_lease_token := v_reclaimed_job.lease_token;
     end if;
   end loop;
 
