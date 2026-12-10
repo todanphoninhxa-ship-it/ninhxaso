@@ -74,7 +74,7 @@ Nếu một thiết bị lỗi tạm thời, sự kiện được retry nhưng c
 
 Thiết bị trả 404/410 được vô hiệu hóa và ghi `expired`; nếu vô hiệu hóa thất bại, delivery vẫn `pending` để retry. HTTP 429 giữ subscription hoạt động và lấy `Retry-After` (delta seconds hoặc HTTP-date) nếu provider gửi; thời gian chờ này được chuyển vào completion RPC và không ngắn hơn exponential backoff thông thường. Vì backoff được áp dụng ở cấp event, các recipient còn pending trong cùng event sẽ cùng chờ; đây là lựa chọn thận trọng để không tiếp tục gây áp lực lên push provider. Giá trị Retry-After được giới hạn ở 30 ngày để tránh dữ liệu bất thường làm treo hàng đợi vô hạn. HTTP 5xx và lỗi mạng tiếp tục dùng exponential backoff. Mỗi lần gọi provider có timeout 10 giây; timeout không làm subscription bị vô hiệu hóa. Tối đa 12 lần xử lý/gửi thất bại hoặc 12 lần lease hết hạn độc lập đưa sự kiện vào dead-letter; sự kiện quá ngưỡng ngừng tự động claim và cần quy trình xem xét thủ công.
 
-### Chia lát và điều phối công bằng — CI run 336 đã đạt; staging còn chờ
+### Chia lát và điều phối công bằng — CI run 381 đã đạt; staging còn chờ
 
 Migration `20261221000000_push_fair_chunking.sql` và dispatcher hiện triển khai cơ chế:
 
@@ -87,9 +87,9 @@ Migration 22 bổ sung ba index: expression index cho scheduling ticket `coalesc
 - HTTP 429 dừng fan-out ngay tại recipient lỗi và lên lịch lại theo Retry-After; không tiếp tục gửi phần còn lại trong cùng event.
 - Nhánh thông báo đã bị gỡ cũng chia lát khi chuyển các delivery pending sang skipped.
 
-CI PostgreSQL run 336 đã thành công toàn bộ: 14 migration, stress test 3.003 recipient qua các lát 25 thiết bị, fairness/yield fencing, ba index mới, ACL, dispatcher/security validators, read-only EXPLAIN ANALYZE và Deno type-check. Kết quả này là kiểm thử CI mô phỏng, chưa thay thế staging hoặc push provider thật.
+CI PostgreSQL run 381 đã thành công toàn bộ: 14 migration, integration tests, fairness/yield fencing, kiểm tra giới hạn snapshot 10.001 recipient, ACL/security validators và Deno type-check. Kết quả này là kiểm thử CI mô phỏng, chưa thay thế staging hoặc push provider thật.
 
-Kiểm thử PostgreSQL mô phỏng 3.003 recipient qua các lát 25 thiết bị đã đạt ở CI run 336; kiểm tra yield/resume không tiêu hao failure attempts, stale worker không thể ghi ledger sau khi yield và hai event nhỏ được xử lý trước khi event lớn tiếp tục. Vẫn cần staging đo thời gian thực, worker crash giữa lát và kiểm chứng provider thật.
+Kiểm thử PostgreSQL mô phỏng 3.003 recipient qua các lát 25 thiết bị và các kiểm tra snapshot overflow đã đạt trong các lượt CI; run 381 xác nhận lại toàn bộ suite sau thay đổi xử lý lỗi DB ambiguous. Vẫn cần staging đo thời gian thực, worker crash giữa lát và kiểm chứng provider thật.
 
 ## 5. RLS — điều kiện bắt buộc phải xác minh
 
@@ -130,7 +130,7 @@ Chưa có key pair hoặc secret nào được tạo/cấu hình trong Supabase.
 ## 8. Trạng thái được xác minh — cập nhật 10/12/2026
 
 - Mã nguồn vẫn nằm trên feature branch `feature/audit-push-notifications-2026-12-10`; production branch `main` chưa thay đổi.
-- GitHub Actions run 336 tại commit `61d37c142af103645091691e15b66a3daa9ca3d4` đã **success**: kiểm tra JavaScript inline, static security checks, chạy 13 migration trên PostgreSQL fixture, integration SQL tests (3.003 recipient qua lát 25 thiết bị, fairness/yield, dead-letter, concurrency, ba index mới) và Deno type-check 6 Edge Functions.
+- GitHub Actions run 381 tại commit `a1d05dd63fdef85e90611e3da7c13283dcd63f4c` đã **success**: kiểm tra JavaScript inline, 14 migration trên PostgreSQL fixture, integration SQL tests, dispatcher validators, sáu Edge Function security invariants và Deno type-check. Đây vẫn là CI fixture, không phải staging.
 - PostgreSQL fixture tests hiện bao gồm: 3.003 recipients xử lý qua lát 25 thiết bị; yield/resume và fairness giữa event lớn/nhỏ; stale-worker fencing sau yield/lease expiry; failure attempts tách khỏi lease expirations; dead-letter/requeue có audit cả hai bộ đếm; retry delivery; non-admin authenticated RLS; hai kết nối PostgreSQL cạnh tranh; recipient isolation cho feedback-created, feedback-replied và announcement-published; schema từ chối admin UID không được phê duyệt.
 - Bài kiểm thử PostgreSQL fixture mô phỏng schema và vai trò Supabase; đây không phải kiểm thử trên dự án Supabase thật, không xác minh policy/runtime đang tồn tại trên production và không gửi Web Push đến nhà cung cấp.
 - Đã làm rõ: giá trị `PushSubscriptionOptions.applicationServerKey` do client gửi chỉ là assertion để phát hiện cấu hình sai, không phải bằng chứng mật mã về VAPID binding. Phản hồi của push service trong staging mới là xác minh thực tế.
