@@ -36,7 +36,7 @@ Trạng thái: rà soát mã nguồn tĩnh; chưa phải kiểm thử runtime tr
 
 ## Các cổng chưa được xác nhận
 
-- [ ] Xác minh Supabase gateway cung cấp IP thật trong `X-Forwarded-For` / `X-Real-IP`; hiện code lấy giá trị cuối XFF. Nếu không chứng minh được caller không thể giả mạo giá trị này, không coi rate limit theo IP là bảo vệ production.
+- [ ] Xác minh trên staging header `X-Forwarded-For` thực tế qua gateway. Code hiện lấy phần tử đầu tiên theo hướng dẫn chính thức Supabase, từ chối nếu header thiếu/rỗng và không dùng `X-Real-IP` làm fallback. Chỉ coi rate limit theo IP là đạt sau khi đối chiếu request thực tế trên project staging.
 - [ ] Xác minh RLS, grants, function owner, search_path và EXECUTE ACL bằng preflight SQL trên staging.
 - [ ] Kiểm tra anon không SELECT được feedback, push subscriptions, feedback links, outbox, rate limits và delivery ledger.
 - [ ] Kiểm tra JWT admin hợp lệ, JWT tài khoản khác, JWT giả/hết hạn và anon.
