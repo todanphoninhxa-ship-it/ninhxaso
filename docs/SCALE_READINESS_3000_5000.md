@@ -37,11 +37,11 @@ Không dùng tổng nhân khẩu làm đại diện cho concurrency hoặc số 
 - Payload push không chứa nội dung riêng tư của phản ánh.
 
 ### Điểm nghẽn / việc cần xác minh
-- Dispatcher hiện gửi từng push tuần tự trong vòng lặp; mỗi thiết bị còn có thao tác ghi ledger qua RPC. Với hàng nghìn thiết bị, số round-trip và thời gian xử lý có thể tăng đáng kể. Mỗi trang 500 là giới hạn truy vấn, **không phải** giới hạn công việc của một invocation: worker hiện tiếp tục đọc các trang cho đến khi hết recipient. Một event fan-out lớn vì vậy vẫn có thể chiếm gần hết request.
+- Dispatcher vẫn gửi tuần tự từng thiết bị, nhưng đã được chia lát: tối đa 25 recipient hoặc 45 giây/event/lát; invocation tối đa 100 giây. Khi còn recipient, worker yield lease có fencing, lưu trạng thái trong delivery ledger và chuyển sang event khác. Trang 500 chỉ là giới hạn truy vấn; giới hạn lát 25/45 giây mới giới hạn công việc mỗi lần giữ lease. Thay đổi này đã có trên nhánh, đang chờ CI.
 - Hàm lấy subscription gom toàn bộ người nhận vào một mảng trong bộ nhớ trước khi snapshot. RPC snapshot nhận mảng UUID tối đa 10.000 phần tử. Cần đo kích thước payload, memory và thời gian transaction ở staging.
-- Worker đang xử lý job theo vòng lặp tuần tự. Supabase Edge Functions hiện có request idle timeout 150 giây; wall-clock tối đa 150 giây trên Free và 400 giây trên paid plans; memory 256 MB, CPU 2 giây. Request phải trả phản hồi trước idle timeout nên không được lấy 400 giây làm ngân sách an toàn cho dispatcher. Cần chia fan-out thành các lát công việc có giới hạn thời gian/recipient, lưu tiến độ ở delivery ledger, nhả lease an toàn để worker khác tiếp tục và đo staging trước khi chốt kích thước lát.
+- Worker giữ tối đa 100 giây cho một invocation, thấp hơn request idle timeout 150 giây của Supabase Edge Functions. Wall-clock tối đa theo plan có thể khác, nhưng không dùng giới hạn 400 giây làm ngân sách vận hành. Migration mới tách `attempts` (lỗi xử lý/gửi) khỏi `lease_expirations` (worker crash); yield có chủ đích không tiêu hao failure budget. Các con số 25 recipient/45 giây/100 giây là giới hạn an toàn ban đầu, phải đo staging trước khi chốt.
 - Chưa có giới hạn concurrency gửi push được cấu hình/đo kiểm; không được chuyển sang Promise.all không giới hạn. Nếu tối ưu, phải dùng concurrency pool có giới hạn và backpressure.
-- Đã bổ sung completion RPC nhận `Retry-After` tối đa 30 ngày; dispatcher đọc `Retry-After` ở HTTP 429 và đặt timeout 10 giây cho từng request provider. HTTP 5xx và timeout vẫn dùng exponential backoff, không vô hiệu hóa subscription. Chưa xác minh runtime compatibility/headers của `web-push` trên Supabase Edge Runtime thật.
+- Đã bổ sung completion RPC nhận `Retry-After` tối đa 30 ngày; dispatcher đọc `Retry-After` ở HTTP 429, dừng gửi tiếp event ngay khi gặp 429 và đặt timeout 10 giây cho từng request provider. HTTP 5xx và timeout vẫn dùng exponential backoff, không vô hiệu hóa subscription. Chưa xác minh runtime compatibility/headers của `web-push` trên Supabase Edge Runtime thật.
 - Chưa có metric/alert vận hành đầy đủ cho queue depth, oldest pending age, delivery latency, provider 429/5xx, retry rate và dead-letter rate.
 - Mỗi TDP cần có phạm vi dữ liệu riêng. UID quản trị cố định trong code và schema hiện tại không phải mô hình đa TDP. Phải thiết kế tenant/organization ID, vai trò quản trị theo TDP, RLS và recipient targeting theo tenant trước khi triển khai liên TDP.
 - Chưa xác minh kế hoạch retention/archival cho feedback, audit, outbox, delivery ledger và log khi sử dụng lâu dài.
@@ -50,9 +50,9 @@ Không dùng tổng nhân khẩu làm đại diện cho concurrency hoặc số 
 
 1. **Tenant isolation:** mọi bản ghi thuộc một TDP phải có định danh tenant rõ ràng; mọi truy vấn, RPC, Edge Function và policy phải giới hạn theo tenant. Kiểm thử chéo TDP phải chứng minh TDP A không đọc, sửa, xuất hoặc gửi thông báo tới dữ liệu TDP B.
 2. **Asynchronous first:** tác vụ gửi thông báo, tổng hợp báo cáo và xử lý nền không chạy đồng bộ trong request giao diện.
-3. **Bounded concurrency:** gửi push theo pool có giới hạn; có backpressure, retry theo loại lỗi và tôn trọng 429/Retry-After của push provider.
+3. **Bounded concurrency:** hiện vẫn gửi tuần tự; có giới hạn lát và thời gian, backpressure, retry theo loại lỗi và tôn trọng 429/Retry-After. Chỉ xem xét pool song song sau khi đo quota provider.
 4. **Chunked fan-out:** xử lý danh sách người nhận theo cursor/lô; tránh tạo mảng lớn và request/transaction khổng lồ. Snapshot phải có tính bất biến và phục hồi được.
-5. **Fair scheduling:** tránh một thông báo hàng nghìn người nhận chặn toàn bộ job nhỏ; cân nhắc quota hoặc round-robin theo tenant và loại sự kiện.
+5. **Fair scheduling:** đã bổ sung ưu tiên event chưa yield và round-robin theo `last_yielded_at`; CI kiểm tra hai event nhỏ được xử lý trước khi event lớn tiếp tục. Staging vẫn phải đo độ trễ thực tế.
 6. **Idempotency & audit:** ghi nhận trạng thái từng recipient; thao tác retry không tạo mất dữ liệu hoặc gửi lặp không kiểm soát; mọi can thiệp thủ công phải có audit.
 7. **Database hygiene:** index theo tenant + trạng thái + thời gian/ID; phân trang keyset; giới hạn truy vấn; tránh tải toàn bộ bảng; có chính sách lưu trữ dữ liệu lịch sử.
 8. **Privacy by default:** không đưa nội dung phản ánh, danh tính hoặc số điện thoại vào payload push; không để tenant này thấy thông tin tenant khác.
