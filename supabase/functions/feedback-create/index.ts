@@ -1,4 +1,4 @@
-// NINH XA SO V1 - Public feedback submission with private optional image attachment
+// NINH XA SO V1 - Public feedback submission with private optional image attachments
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigin = Deno.env.get("NX_ALLOWED_ORIGIN") || "https://todanphoninhxa-ship-it.github.io";
@@ -10,6 +10,9 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
+const MAX_REQUEST_BYTES = 4_200_000;
+const MAX_COMPRESSED_IMAGE_BYTES = 900 * 1024;
+const MAX_IMAGES = 3;
 
 function getTrustedClientIp(req: Request): string | null {
   const forwarded = req.headers.get("x-forwarded-for") || "";
@@ -35,10 +38,11 @@ async function checkRateLimit(db: unknown, req: Request): Promise<boolean> {
 }
 
 function decodeImage(base64: string, mime: string): Uint8Array | null {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(mime) || base64.length > 2800000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return null;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(mime) ||
+      base64.length > 1_300_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return null;
   try {
     const binary = atob(base64);
-    if (binary.length < 12 || binary.length > 2097152) return null;
+    if (binary.length < 12 || binary.length > MAX_COMPRESSED_IMAGE_BYTES) return null;
     const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
     const jpeg = mime === "image/jpeg" && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
     const png = mime === "image/png" && bytes.slice(0, 8).join(",") === "137,80,78,71,13,10,26,10";
@@ -57,12 +61,12 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceKey) return json({ error: "Server configuration is incomplete" }, 500);
 
   const contentLength = Number(req.headers.get("content-length") || 0);
-  if (contentLength > 3000000) return json({ error: "Request body too large" }, 413);
+  if (contentLength > MAX_REQUEST_BYTES) return json({ error: "Ảnh sau nén vượt giới hạn tải lên. Vui lòng chọn ít ảnh hơn." }, 413);
 
-  let body: { type?: string; author?: string; content?: string; location?: string; deviceToken?: string; requestId?: string; imageBase64?: string; imageMimeType?: string };
+  let body: { type?: string; author?: string; content?: string; location?: string; deviceToken?: string; requestId?: string; images?: Array<{ base64?: string; mimeType?: string }> };
   try {
     const raw = await req.text();
-    if (raw.length > 3000000) return json({ error: "Request body too large" }, 413);
+    if (new TextEncoder().encode(raw).byteLength > MAX_REQUEST_BYTES) return json({ error: "Ảnh sau nén vượt giới hạn tải lên. Vui lòng chọn ít ảnh hơn." }, 413);
     body = JSON.parse(raw);
   } catch { return json({ error: "Invalid JSON" }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid request body" }, 400);
@@ -73,14 +77,21 @@ Deno.serve(async (req: Request) => {
   const location = typeof body.location === "string" ? body.location.trim() : "";
   const deviceToken = typeof body.deviceToken === "string" ? body.deviceToken.trim() : "";
   const requestId = typeof body.requestId === "string" ? body.requestId.trim() : "";
-  const hasImage = typeof body.imageBase64 === "string" && body.imageBase64.length > 0;
-  const image = hasImage ? decodeImage(body.imageBase64!, body.imageMimeType || "") : null;
+  const submittedImages = Array.isArray(body.images) ? body.images : [];
+  if (submittedImages.length > MAX_IMAGES) return json({ error: "Mỗi phản ánh chỉ được đính kèm tối đa 3 ảnh." }, 400);
+  const images: Array<{ bytes: Uint8Array; mimeType: string }> = [];
+  for (const item of submittedImages) {
+    if (!item || typeof item.base64 !== "string" || typeof item.mimeType !== "string") return json({ error: "Thông tin ảnh đính kèm không hợp lệ." }, 400);
+    const bytes = decodeImage(item.base64, item.mimeType);
+    if (!bytes) return json({ error: "Ảnh sau nén không hợp lệ hoặc vượt quá giới hạn cho phép." }, 400);
+    images.push({ bytes, mimeType: item.mimeType });
+  }
+
   const allowedTypes = new Set(["Phản ánh sự cố", "Góp ý cộng đồng", "Vệ sinh môi trường", "An ninh trật tự", "Hạ tầng, điện, nước, đường giao thông", "Khác"]);
   if (!allowedTypes.has(type)) return json({ error: "Loại phản ánh không hợp lệ" }, 400);
   if (author.length > 120) return json({ error: "Tên hiển thị quá dài" }, 400);
   if (content.length < 5 || content.length > 2000) return json({ error: "Nội dung phải từ 5 đến 2.000 ký tự" }, 400);
   if (location.length > 250) return json({ error: "Địa điểm không được quá 250 ký tự" }, 400);
-  if (hasImage && !image) return json({ error: "Ảnh không hợp lệ hoặc vượt quá 2 MB. Chỉ nhận JPG, PNG, WEBP." }, 400);
   if (deviceToken && !/^[a-f0-9]{64}$/i.test(deviceToken)) return json({ error: "Mã thiết bị không hợp lệ" }, 400);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) return json({ error: "Mã yêu cầu không hợp lệ" }, 400);
 
@@ -102,22 +113,37 @@ Deno.serve(async (req: Request) => {
   if (error?.code === "22023") return json({ error: "Mã yêu cầu đã được dùng cho nội dung khác. Vui lòng gửi lại." }, 409);
   if (error || !feedbackId) return json({ error: "Không gửi được phản ánh. Vui lòng thử lại." }, 500);
 
-  let imageUploaded = false;
-  if (image) {
-    const extension = body.imageMimeType === "image/jpeg" ? "jpg" : body.imageMimeType === "image/png" ? "png" : "webp";
-    const imagePath = `${feedbackId}/attachment.${extension}`;
-    const { error: uploadError } = await db.storage.from("feedback-attachments").upload(imagePath, image, {
-      contentType: body.imageMimeType, upsert: true,
+  const imagePaths: string[] = [];
+  let imageUploadError = false;
+  for (let index = 0; index < images.length; index++) {
+    const item = images[index];
+    const extension = item.mimeType === "image/jpeg" ? "jpg" : item.mimeType === "image/png" ? "png" : "webp";
+    const imagePath = feedbackId + "/attachment-" + (index + 1) + "." + extension;
+    const { error: uploadError } = await db.storage.from("feedback-attachments").upload(imagePath, item.bytes, {
+      contentType: item.mimeType, upsert: false,
     });
-    if (!uploadError) {
-      const { error: updateError } = await db.from("feedbacks").update({ image_path: imagePath }).eq("id", feedbackId);
-      imageUploaded = !updateError;
-      if (updateError) await db.storage.from("feedback-attachments").remove([imagePath]);
+    if (uploadError) { imageUploadError = true; break; }
+    imagePaths.push(imagePath);
+  }
+  if (imageUploadError) {
+    if (imagePaths.length) await db.storage.from("feedback-attachments").remove(imagePaths);
+    imagePaths.length = 0;
+  } else if (imagePaths.length) {
+    const { error: updateError } = await db.from("feedbacks").update({
+      image_paths: imagePaths, image_path: imagePaths[0],
+    }).eq("id", feedbackId);
+    if (updateError) {
+      await db.storage.from("feedback-attachments").remove(imagePaths);
+      imagePaths.length = 0;
+      imageUploadError = true;
     }
   }
   if (location) {
     const { error: locationError } = await db.from("feedbacks").update({ location }).eq("id", feedbackId);
-    if (locationError) return json({ success: true, feedbackId, imageUploaded, warning: "Đã nhận phản ánh nhưng chưa lưu được địa điểm." });
+    if (locationError) return json({ success: true, feedbackId, imageUploadedCount: imagePaths.length, warning: "Đã nhận phản ánh nhưng chưa lưu được địa điểm." });
   }
-  return json({ success: true, feedbackId, imageUploaded, hasImage: !!image });
+  return json({
+    success: true, feedbackId, imageUploadedCount: imagePaths.length,
+    imageUploadWarning: imageUploadError,
+  });
 });
