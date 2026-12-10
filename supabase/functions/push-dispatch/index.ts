@@ -241,9 +241,21 @@ Deno.serve(async (req: Request) => {
       p_exclude_ids: yieldedEventIds,
     });
     if (claimError) return json({ error: "Could not claim notification jobs" }, 500);
-    if (!jobs?.length) break;
 
-    const job = jobs[0] as OutboxJob;
+    // If all other ready events have had their turn, let this invocation resume
+    // one of its own yielded events instead of waiting for the next scheduler tick.
+    let claimedJobs = jobs || [];
+    if (!claimedJobs.length && yieldedEventIds.length > 0) {
+      const { data: resumedJobs, error: resumeError } = await supabase.rpc("nx_claim_push_outbox", {
+        p_limit: 1,
+        p_exclude_ids: [],
+      });
+      if (resumeError) return json({ error: "Could not resume yielded notification job" }, 500);
+      claimedJobs = resumedJobs || [];
+    }
+    if (!claimedJobs.length) break;
+
+    const job = claimedJobs[0] as OutboxJob;
     let retryAfterSeconds: number | null = null;
     try {
       const { data: outboxState, error: outboxStateError } = await supabase.from("push_outbox")
