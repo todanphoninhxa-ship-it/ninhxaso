@@ -677,7 +677,7 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Người dùng trực tiếp xác nhận biểu mẫu hiện có các trường Loại, Người gửi, Nội dung; danh mục cũ gồm Phản ánh sự cố, Góp ý cộng đồng, Vệ sinh môi trường, An ninh trật tự.
 - Người dùng đã duyệt bổ sung loại **Hạ tầng, điện, nước, đường giao thông** và **Khác**; bổ sung **Địa điểm xảy ra** và **Ảnh đính kèm** (cả hai không bắt buộc). Nội dung tiếp tục bắt buộc, giữ Người gửi.
 - Đã bổ sung sáu loại ở giao diện và kiểm tra lại whitelist ở Edge Function feedback-create.
-- Đã bổ sung cột location, image_path cho public.feedbacks trên Supabase Staging; migration 20261210_feedback_location_private_attachments đã áp dụng thành công và được lưu trong repo.
+- Đã bổ sung cột location, image_path cho public.feedbacks trên Supabase Staging; migration 20261210144024_feedback_location_private_attachments đã áp dụng thành công và được lưu trong repo.
 - Đã tạo bucket feedback-attachments dạng **private**, giới hạn 2 MB, chỉ nhận JPEG/PNG/WEBP. Không có quyền upload trực tiếp từ anon; Edge Function dùng service role sau khi kiểm tra loại ảnh, kích thước và chữ ký file. Storage SELECT policy chỉ cho hai UID quản trị đã định danh; người dân/anon không được đọc ảnh.
 - Đã cập nhật Edge Function feedback-create trên Supabase Staging lên version 5: kiểm tra loại phản ánh hợp lệ, giới hạn địa điểm 250 ký tự, giới hạn ảnh 2 MB, xác minh MIME/signature, upload private, cập nhật image_path. Không thay đổi Production.
 - Đã cập nhật giao diện Người dân: trường địa điểm, chọn ảnh, giới hạn định dạng/kích thước, giữ cơ chế idempotency theo fingerprint; phản hồi sau gửi phân biệt trường hợp ảnh tải lên không thành công.
@@ -686,3 +686,8 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - CI vòng QA trước: GitHub Actions run #482, ID 48568364418, kết luận **success**; toàn bộ bước trong job validate đều thành công. Đây là CI cho commit c99d557f1411af23e5b61649b093fc2dc7386105, không phải commit biểu mẫu mới.
 - Push vẫn khóa; không đăng ký thiết bị, không gọi dispatcher, không gửi Push, không tạo scheduler. Không sửa Production hoặc main.
 - Trạng thái NX-QA-003: **ĐÃ CẬP NHẬT SOURCE VÀ SCHEMA TRÊN STAGING; CHỜ CI MỚI, DEPLOYMENT UI VÀ KIỂM THỬ iPHONE END-TO-END.**
+
+- Đã khắc phục kiểm tra CI: lần chạy đầu phát hiện thiếu migration mới trong danh sách preflight; đã đồng bộ filename 14 chữ số, danh sách preflight, fixture Storage và danh sách migration PostgreSQL CI. GitHub Actions run #? ID 48571912585 trên commit d4a4c63e4f707b548aebed084ccd54263870a987 kết luận **success**; toàn bộ bước gồm kiểm tra JavaScript, SQL migrations/PostgreSQL, security invariants, Deno tests và type-check Edge Functions đều thành công.
+- Vercel Staging deployment: dpl_AwYjdhRpRDrFu3wQqWzdsXzymvjF, trạng thái **READY**, target staging, commit d4a4c63e4f707b548aebed084ccd54263870a987. Đã xác nhận file tree có src/index.html, src/manifest.json, src/sw.js và hai icon. Alias ổn định https://ninhxaso-staging.vercel.app/ đã được chuyển sang deployment này và đọc lại xác nhận trỏ đúng deployment READY.
+- Luồng deploy Git trực tiếp trả lỗi git_info_fail do Vercel team chưa có Git-linked project; đã dùng phương thức upload 5 file tĩnh theo đúng cấu trúc outputDirectory hiện hữu. Không thay đổi Production.
+- Trạng thái NX-QA-003 cập nhật: **CI ĐẠT; SCHEMA VÀ EDGE FUNCTION ĐÃ CẬP NHẬT STAGING; GIAO DIỆN ĐÃ DEPLOY STAGING; CHỜ KIỂM THỬ TRỰC TIẾP TRÊN iPHONE.**
