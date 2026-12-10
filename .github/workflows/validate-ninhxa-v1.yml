@@ -78,6 +78,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f scripts/tests/staging-baseline-contract.sql
           migrations=(
             supabase/migrations/20261210000000_web_push_tables.sql
+            supabase/migrations/20261210144024_feedback_location_private_attachments.sql
             supabase/migrations/20261211000000_feedback_push_atomic_rpc.sql
             supabase/migrations/20261212000000_announcement_push_events.sql
             supabase/migrations/20261213000000_web_push_worker_rpc.sql
