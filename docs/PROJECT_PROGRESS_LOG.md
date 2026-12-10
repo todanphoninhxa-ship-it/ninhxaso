@@ -112,6 +112,8 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - Phạm vi bằng chứng: PostgreSQL CI fixture. Đây là mô phỏng trường hợp ledger đã commit nhưng worker không nhận được phản hồi; chưa phải push provider thật hoặc kiểm thử Supabase staging.
 - Ngữ nghĩa gửi: hệ thống vẫn là at-least-once đối với tình huống provider đã nhận push nhưng DB chưa ghi nhận trạng thái thành công. Không thể tuyên bố exactly-once với provider bên ngoài khi không có cơ chế idempotency phía provider. Tag thông báo ổn định giúp nền tảng có thể thay thế thông báo cùng sự kiện trên thiết bị, nhưng không bảo đảm mọi trình duyệt/OS đều khử trùng lặp.
 - Trạng thái NX-PUSH-013: Đã bổ sung kiểm thử SQL trên feature branch + CI đạt; phần provider thật vẫn chờ staging.
+- Đã bổ sung guard trong scripts/validate-push-dispatch.mjs để kiểm tra tag ổn định theo từng loại sự kiện (feedback, announcement) và Service Worker giữ renotify=false; nhờ đó CI phát hiện hồi quy làm tag phụ thuộc lần retry hoặc bật thông báo lặp.
+- GitHub Actions run 405, ID 48464596835, commit cd3dde3b70756b066d916baa3023094f2ddb3bf6: success, đủ 18 bước; kiểm tra SQL/integration, dispatcher, CORS, 6 Edge Function security invariants và Deno type-check đều đạt. Run 402 và 404 bị hủy khi commit mới hơn thay thế; không phải lỗi kiểm thử.
 
 ### Việc tiếp theo sau NX-PUSH-013
 
