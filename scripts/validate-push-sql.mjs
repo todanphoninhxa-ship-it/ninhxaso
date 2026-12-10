@@ -172,6 +172,7 @@ requireText(dispatcher, /MAX_DELIVERIES_PER_SLICE = 25/i, "dispatcher caps recip
 requireText(dispatcher, /MAX_SLICE_MS = 45_000/i, "dispatcher caps the time spent on one event slice");
 requireText(dispatcher, /MAX_INVOCATION_MS = 90_000/i, "dispatcher reserves headroom below the Edge Function idle timeout");
 requireText(dispatcher, /p_exclude_ids:\s*yieldedEventIds/i, "dispatcher avoids reclaiming a yielded event in the same invocation");
+requireText(dispatcher, /if \(!jobs\?\.length && yieldedEventIds\.length > 0\)/i, "dispatcher resumes yielded events when no other event is ready");
 requireText(dispatcher, /yieldJobLease\(supabase, job\)/i, "dispatcher yields unfinished events without counting them as failures");
 requireText(dispatcher, /providerRateLimited = true/i, "dispatcher stops fan-out immediately after HTTP 429");
 requireText(dispatcher, /push_outbox_deliveries/i, "dispatcher consults the per-recipient delivery ledger");
