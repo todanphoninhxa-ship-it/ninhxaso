@@ -737,3 +737,5 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Đây là vòng hiệu chỉnh giao diện bằng HTML/CSS trên ứng dụng hiện tại, không phải ảnh tĩnh; các chức năng cũ được giữ trong DOM. Chưa nghiệm thu pixel-perfect và chưa xác nhận mọi nút/luồng sau khi thay CSS.
 - Không sửa Production, không thay đổi Supabase schema/data, Edge Functions hoặc cấu hình Push.
 - Trạng thái NX-UI-002: **ĐÃ TRIỂN KHAI STAGING; CHỜ NGƯỜI DÙNG DUYỆT TRỰC QUAN.**
+
+- Cập nhật sau tinh chỉnh biểu tượng chuông: deployment mới `dpl_9c7AK7pr8J9CFyuqX6sbUVQ2JqPZ`, URL https://ninhxaso-staging-3hr5475od-tung-lam3.vercel.app/ , HTTP 200; HTML xác nhận có lớp CSS tham chiếu mới và biểu tượng chuông.
