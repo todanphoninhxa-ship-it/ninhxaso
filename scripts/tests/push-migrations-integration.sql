@@ -681,6 +681,44 @@ begin
 end
 $recipient_isolation_test$;
 
+-- Provider Retry-After must extend, never shorten, the normal exponential backoff.
+do $retry_after_test$
+declare
+  v_feedback_id uuid;
+  v_event_id bigint;
+  v_job record;
+  v_next_attempt_at timestamptz;
+begin
+  v_feedback_id := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Retry-After test', 'Kiểm thử thời gian chờ nhà cung cấp', null
+  );
+  select id into v_event_id
+  from public.push_outbox
+  where feedback_id = v_feedback_id and event_type = 'feedback_created';
+
+  select * into v_job
+  from public.nx_claim_push_outbox(1)
+  where id = v_event_id;
+
+  if v_job.id is null or v_job.lease_token is null then
+    raise exception 'Retry-After test event was not claimed';
+  end if;
+
+  perform public.nx_snapshot_push_recipients(v_job.id, v_job.lease_token, '{}'::uuid[]);
+  perform public.nx_complete_push_outbox(
+    v_job.id, v_job.lease_token, false, 'HTTP 429', 120
+  );
+
+  select next_attempt_at into v_next_attempt_at
+  from public.push_outbox where id = v_event_id;
+
+  if v_next_attempt_at < now() + interval '115 seconds'
+     or v_next_attempt_at > now() + interval '125 seconds' then
+    raise exception 'Provider Retry-After was not honored (next attempt at %)', v_next_attempt_at;
+  end if;
+end
+$retry_after_test$;
+
 select 'push migration integration tests passed' as result;
 
 -- Effective ACL regression checks: private data and privileged RPCs must not
@@ -697,7 +735,7 @@ begin
     'public.nx_enqueue_announcement_published()',
     'public.nx_create_feedback_with_push_link(text,text,text,text)',
     'public.nx_claim_push_outbox(integer)',
-    'public.nx_complete_push_outbox(bigint,uuid,boolean,text)',
+    'public.nx_complete_push_outbox(bigint,uuid,boolean,text,integer)',
     'public.nx_renew_push_outbox(bigint,uuid)',
     'public.nx_requeue_dead_push_outbox(bigint,text)',
     'public.nx_snapshot_push_recipients(bigint,uuid,uuid[])',
