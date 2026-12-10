@@ -92,6 +92,8 @@ Sau khi deploy dispatcher trên staging:
 
 **Cách lấy lease hiện hành:** dispatcher claim từng event ngay trước khi xử lý, tối đa 20 event trong một invocation. Không claim trước một lô 20 lease rồi mới xử lý tuần tự; cách cũ có thể làm lease của các event chờ hết hạn. Trong staging cần đo thời gian thực tế của một event nhiều thiết bị, thời gian invocation và độ trễ hàng đợi trước khi quyết định lịch gọi worker.
 
+**Cổng fairness chưa đạt:** trang 500 hiện chỉ là giới hạn truy vấn; một event vẫn có thể xử lý toàn bộ recipient trong cùng invocation. Chưa dùng CI 3.001 recipient để tuyên bố fan-out production-safe. Trước khi nghiệm thu tải lớn, phải triển khai bounded chunk + yield lease không tính là lỗi, sau đó chạy bài thử event lớn xen kẽ event nhỏ để chứng minh event nhỏ không bị head-of-line blocking.
+
 1. Tạo event thử nghiệm và xác nhận event được claim kèm lease token.
 2. Chạy hai worker cạnh tranh; chỉ worker sở hữu lease hiện tại được ghi ledger/complete.
 3. Làm worker dừng giữa chừng; sau lease hết hạn, worker khác phải claim lại được.
