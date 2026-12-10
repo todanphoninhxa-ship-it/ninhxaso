@@ -682,3 +682,64 @@ end
 $recipient_isolation_test$;
 
 select 'push migration integration tests passed' as result;
+
+-- Effective ACL regression checks: private data and privileged RPCs must not
+-- become callable by anon/authenticated through direct or inherited grants.
+do $effective_acl_test$
+declare
+  signature text;
+  private_table text;
+begin
+  foreach signature in array array[
+    'public.nx_validate_feedback_push_link()',
+    'public.nx_enqueue_feedback_created()',
+    'public.nx_enqueue_feedback_replied()',
+    'public.nx_enqueue_announcement_published()',
+    'public.nx_create_feedback_with_push_link(text,text,text,text)',
+    'public.nx_claim_push_outbox(integer)',
+    'public.nx_complete_push_outbox(bigint,uuid,boolean,text)',
+    'public.nx_renew_push_outbox(bigint,uuid)',
+    'public.nx_requeue_dead_push_outbox(bigint,text)',
+    'public.nx_snapshot_push_recipients(bigint,uuid,uuid[])',
+    'public.nx_record_push_delivery(bigint,uuid,bigint,text,text,boolean)',
+    'public.nx_check_push_rate_limit(text,text,integer,integer)'
+  ] loop
+    if to_regprocedure(signature) is null then
+      raise exception 'Expected protected function is missing: %', signature;
+    end if;
+    if has_function_privilege('anon', to_regprocedure(signature), 'EXECUTE')
+       or has_function_privilege('authenticated', to_regprocedure(signature), 'EXECUTE') then
+      raise exception 'Client role unexpectedly has EXECUTE on protected function: %', signature;
+    end if;
+    if not has_function_privilege('service_role', to_regprocedure(signature), 'EXECUTE') then
+      raise exception 'service_role is missing EXECUTE on protected function: %', signature;
+    end if;
+  end loop;
+
+  foreach private_table in array array[
+    'push_subscriptions',
+    'feedback_push_links',
+    'push_outbox',
+    'push_rate_limits',
+    'push_outbox_recovery_log',
+    'push_outbox_deliveries'
+  ] loop
+    if has_table_privilege('anon', to_regclass('public.' || private_table), 'SELECT')
+       or has_table_privilege('anon', to_regclass('public.' || private_table), 'INSERT')
+       or has_table_privilege('authenticated', to_regclass('public.' || private_table), 'SELECT')
+       or has_table_privilege('authenticated', to_regclass('public.' || private_table), 'INSERT')
+       or has_table_privilege('authenticated', to_regclass('public.' || private_table), 'UPDATE')
+       or has_table_privilege('authenticated', to_regclass('public.' || private_table), 'DELETE') then
+      raise exception 'Client role unexpectedly has table access to private table: %', private_table;
+    end if;
+    if not has_table_privilege('service_role', to_regclass('public.' || private_table), 'SELECT')
+       or not has_table_privilege('service_role', to_regclass('public.' || private_table), 'INSERT')
+       or not has_table_privilege('service_role', to_regclass('public.' || private_table), 'UPDATE') then
+      raise exception 'service_role is missing required table privileges: %', private_table;
+    end if;
+  end loop;
+end
+$effective_acl_test$;
+
+select 'effective RLS and ACL regression tests passed' as result;
+
