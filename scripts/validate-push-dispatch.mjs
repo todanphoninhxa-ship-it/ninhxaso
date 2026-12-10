@@ -36,10 +36,10 @@ if (!source.includes("const DB_REQUEST_TIMEOUT_MS = 8_000") ||
 if (source.includes(".abortSignal(")) {
   throw new Error("Dispatcher must not use unsupported PostgREST abortSignal builder methods");
 }
-if (!source.includes("class DatabaseRequestTimeoutError") ||
+if (!source.includes("class AmbiguousDatabaseRequestError") ||
     !source.includes("function isAmbiguousDatabaseError") ||
     !source.includes("if (isAmbiguousDatabaseError(err))") ||
-    !source.includes("throw new DatabaseRequestTimeoutError(error)") ||
+    !source.includes("throw new AmbiguousDatabaseRequestError(error)") ||
     !source.includes("yieldJobLease(supabase, job).catch(() => undefined)")) {
   throw new Error("Ambiguous database transport failures must yield the event without consuming its delivery failure budget");
 }
