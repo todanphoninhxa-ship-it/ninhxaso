@@ -9,7 +9,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 const ADMIN_UID = "96770e00-51d0-494e-91f9-12d2f2dd58fa";
 const DELIVERY_PAGE_SIZE = 500;
-const DB_READ_TIMEOUT_MS = 8_000;
+const DB_REQUEST_TIMEOUT_MS = 8_000;
 const MAX_DELIVERIES_PER_SLICE = 25;
 const MAX_SLICE_MS = 45_000;
 const MAX_INVOCATION_MS = 90_000;
@@ -35,6 +35,26 @@ type DeliveryRow = {
   subscription_id: string | null;
   attempts: number;
 };
+
+
+function fetchWithDbTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const callerSignal = init.signal ?? (input instanceof Request ? input.signal : undefined);
+  const abortFromCaller = () => controller.abort(callerSignal?.reason);
+
+  if (callerSignal?.aborted) abortFromCaller();
+  else callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
+
+  const timeoutId = setTimeout(
+    () => controller.abort(new DOMException("Database request timed out", "TimeoutError")),
+    DB_REQUEST_TIMEOUT_MS,
+  );
+
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => {
+    clearTimeout(timeoutId);
+    callerSignal?.removeEventListener("abort", abortFromCaller);
+  });
+}
 
 async function completeJob(
   supabase: any,
@@ -142,7 +162,7 @@ async function skipPendingDeliveries(
       .gt("id", lastDeliveryId)
       .order("id", { ascending: true })
       .range(0, DELIVERY_PAGE_SIZE - 1)
-      .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
+      ;
 
     if (error) throw new Error("Could not load pending deliveries to skip");
     const rows = (data || []) as Array<{ id: number }>;
@@ -191,6 +211,7 @@ Deno.serve(async (req: Request) => {
 
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: fetchWithDbTimeout },
   });
   webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
@@ -233,7 +254,7 @@ Deno.serve(async (req: Request) => {
         .select("recipients_snapshotted_at")
         .eq("id", job.id)
         .maybeSingle()
-        .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
+        ;
       if (outboxStateError || !outboxState) throw new Error("Outbox event state unavailable");
       const recipientsSnapshotted = Boolean(outboxState.recipients_snapshotted_at);
 
@@ -245,7 +266,7 @@ Deno.serve(async (req: Request) => {
       if (job.event_type === "feedback_created") {
         const { data: feedback, error } = await supabase.from("feedbacks")
           .select("id").eq("id", job.feedback_id).maybeSingle()
-          .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
+          ;
         if (error || !feedback) throw new Error("Feedback record unavailable");
 
         body = "Có phản ánh mới gửi tới Ban điều hành.";
@@ -254,7 +275,7 @@ Deno.serve(async (req: Request) => {
       } else if (job.event_type === "feedback_replied" || job.event_type === "feedback_resolved") {
         const { data: feedback, error } = await supabase.from("feedbacks")
           .select("id").eq("id", job.feedback_id).maybeSingle()
-          .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
+          ;
         if (error || !feedback) throw new Error("Feedback record unavailable");
 
         body = job.event_type === "feedback_resolved"
@@ -265,7 +286,7 @@ Deno.serve(async (req: Request) => {
       } else if (job.event_type === "announcement_published") {
         const { data: announcement, error } = await supabase.from("announcements")
           .select("id, title, is_published").eq("id", job.announcement_id).maybeSingle()
-          .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
+          ;
         if (error) throw new Error("Announcement record lookup failed");
         if (!announcement || announcement.is_published !== true) {
           if (!recipientsSnapshotted) {
@@ -322,7 +343,7 @@ Deno.serve(async (req: Request) => {
           .gt("id", lastDeliveryId)
           .order("id", { ascending: true })
           .range(0, DELIVERY_PAGE_SIZE - 1)
-          .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
+          ;
         if (deliveryError) throw new Error("Could not load pending recipient delivery page");
 
         const pendingDeliveries = (deliveries || []) as DeliveryRow[];
@@ -336,7 +357,7 @@ Deno.serve(async (req: Request) => {
           ? await supabase.from("push_subscriptions")
             .select("id, endpoint, p256dh, auth_key, is_active")
             .in("id", subscriptionIds)
-            .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS))
+            
           : { data: [], error: null };
         if (subscriptionsResult.error) throw new Error("Could not load snapshotted subscriptions");
 
@@ -438,7 +459,7 @@ Deno.serve(async (req: Request) => {
         .select("id", { count: "exact", head: true })
         .eq("event_id", job.id)
         .eq("status", "pending")
-        .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
+        ;
       if (pendingCountError) throw new Error("Could not verify pending delivery count");
       if ((pendingCount || 0) > 0 || errors.length > 0) {
         throw new Error(`${pendingCount || 0} recipient deliveries remain pending: ${errors.join(", ")}`);
