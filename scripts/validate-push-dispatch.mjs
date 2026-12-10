@@ -37,9 +37,20 @@ if (source.includes(".abortSignal(")) {
   throw new Error("Dispatcher must not use unsupported PostgREST abortSignal builder methods");
 }
 if (!source.includes("class DatabaseRequestTimeoutError") ||
-    !source.includes("if (err instanceof DatabaseRequestTimeoutError)") ||
+    !source.includes("function isAmbiguousDatabaseError") ||
+    !source.includes("if (isAmbiguousDatabaseError(err))") ||
+    !source.includes("throw new DatabaseRequestTimeoutError(error)") ||
     !source.includes("yieldJobLease(supabase, job).catch(() => undefined)")) {
-  throw new Error("Ambiguous database timeouts must yield the event without consuming its delivery failure budget");
+  throw new Error("Ambiguous database transport failures must yield the event without consuming its delivery failure budget");
+}
+if (!source.includes("cause: snapshotError") ||
+    !source.includes("cause: deliveryError") ||
+    !source.includes("cause: subscriptionsResult.error")) {
+  throw new Error("Dispatcher must preserve database transport errors through contextual wrappers");
+}
+if (!source.includes("Could not confirm notification job claim; retry later") ||
+    !source.includes("Could not confirm resumed notification job; retry later")) {
+  throw new Error("Ambiguous claim responses must return retryable status and rely on lease recovery");
 }
 if (!source.includes("const DELIVERY_PAGE_SIZE = 500")) {
   throw new Error("Recipient delivery pagination must remain bounded at 500 rows");
