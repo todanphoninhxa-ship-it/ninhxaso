@@ -2,7 +2,8 @@
 
 Ngày rà soát: 10/12/2026  
 Nhánh: `feature/audit-push-notifications-2026-12-10`  
-Trạng thái: **Đánh giá kỹ thuật sơ bộ — chưa phải xác nhận đạt tải**
+Trạng thái: **Đánh giá kỹ thuật sơ bộ — chưa phải xác nhận đạt tải**  
+CI mới nhất: run 381 thành công trên commit `a1d05dd`; xác nhận bộ kiểm thử mã nguồn/PostgreSQL fixture, không phải kiểm thử tải Supabase thật.
 
 ## 1. Kết luận điều hành
 
@@ -39,7 +40,7 @@ Không dùng tổng nhân khẩu làm đại diện cho concurrency hoặc số 
 - Payload push không chứa nội dung riêng tư của phản ánh.
 
 ### Điểm nghẽn / việc cần xác minh
-- Dispatcher vẫn gửi tuần tự từng thiết bị, nhưng đã được chia lát: tối đa 25 recipient hoặc 45 giây/event/lát; invocation tối đa 90 giây. Khi còn recipient, worker yield lease có fencing, lưu trạng thái trong delivery ledger và chuyển sang event khác; nếu không còn event khác sẵn sàng, nó resume event đã yield lâu nhất ngay trong invocation hiện tại. Trang 500 chỉ là giới hạn truy vấn; giới hạn lát 25/45 giây mới giới hạn công việc mỗi lần giữ lease. Thay đổi đã được CI run 336 xác nhận trên PostgreSQL mô phỏng; chưa được staging hoặc push provider thật xác nhận.
+- Dispatcher vẫn gửi tuần tự từng thiết bị, nhưng đã được chia lát: tối đa 25 recipient hoặc 45 giây/event/lát; invocation tối đa 90 giây. Khi còn recipient, worker yield lease có fencing, lưu trạng thái trong delivery ledger và chuyển sang event khác; nếu không còn event khác sẵn sàng, nó resume event đã yield lâu nhất ngay trong invocation hiện tại. Trang 500 chỉ là giới hạn truy vấn; giới hạn lát 25/45 giây mới giới hạn công việc mỗi lần giữ lease. Thay đổi đã được CI run 336 xác nhận và được kiểm tra lại trong suite CI run 381 trên PostgreSQL mô phỏng; chưa được staging hoặc push provider thật xác nhận.
 - Đã bỏ bước gom toàn bộ subscription/UUID vào RAM. PostgreSQL insert snapshot theo event type và áp dụng trần 10.000 trong cùng giao dịch; Edge Function chỉ đọc tối đa 500 delivery rows và tối đa 500 subscription rows mỗi trang. Cần đo memory peak, thời gian snapshot transaction, truy vấn cursor và dung lượng ledger trên staging. Mọi yêu cầu Supabase qua client đều dùng fetch timeout 8 giây. Nếu timeout hoặc lỗi mạng khiến không rõ transaction đã commit hay chưa, dispatcher phân loại là kết quả không chắc chắn, yield lease (hoặc để lease recovery xử lý nếu không yield được) thay vì tính thành một lần gửi thất bại; các RPC ghi/claim cũng chịu timeout nhưng được xử lý theo nguyên tắc an toàn này. Cần xác minh hành vi thực tế trên Supabase staging.
 - Worker giữ tối đa 90 giây cho một invocation, thấp hơn request idle timeout 150 giây của Supabase Edge Functions. Wall-clock tối đa theo plan có thể khác, nhưng không dùng giới hạn 400 giây làm ngân sách vận hành. Migration mới tách `attempts` (lỗi xử lý/gửi) khỏi `lease_expirations` (worker crash); yield có chủ đích không tiêu hao failure budget. Các con số 25 recipient/45 giây/90 giây là giới hạn an toàn ban đầu, phải đo staging trước khi chốt.
 - Chưa có giới hạn concurrency gửi push được cấu hình/đo kiểm; không được chuyển sang Promise.all không giới hạn. Nếu tối ưu, phải dùng concurrency pool có giới hạn và backpressure.
