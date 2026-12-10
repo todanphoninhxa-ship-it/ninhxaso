@@ -74,7 +74,7 @@ if (!dispatcher.includes('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")') ||
     !dispatcher.includes('Deno.env.get("VAPID_PRIVATE_KEY")')) {
   fail("dispatcher: server-only Supabase and VAPID credentials must be configured");
 }
-if (!/supabase\.rpc\("nx_claim_push_outbox",\s*\{\s*p_limit:\s*1,\s*p_exclude_ids:\s*yieldedEventIds\s*\}\)/.test(dispatcher)) {
+if (!/supabase\.rpc\("nx_claim_push_outbox",\s*\{\s*p_limit:\s*1,\s*p_exclude_ids:\s*yieldedEventIds,?\s*\}\)/.test(dispatcher)) {
   fail("dispatcher: claim one event and exclude events already yielded in this invocation");
 }
 if (!dispatcher.includes('supabase.rpc("nx_yield_push_outbox"') ||
