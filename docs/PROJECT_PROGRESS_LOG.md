@@ -121,3 +121,19 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 2. Bổ sung/đối chiếu kịch bản dispatcher timeout ở các điểm trước và sau khi ghi delivery ledger; chỉ dùng mock/test harness ở CI, không giả vờ thay thế provider thật.
 3. Khi có staging và được phép triển khai, thử provider thật, mất phản hồi có kiểm soát, worker restart, lease recovery và kiểm tra hành vi notification tag trên Android/iOS.
 4. Sau đó mới đo tải thực tế và độ trễ; tuyệt đối không merge/deploy production nếu chưa có phê duyệt riêng.
+
+
+## 10. KIỂM TRA TAG THÔNG BÁO ỔN ĐỊNH KHI RETRY — NX-PUSH-014
+
+- Đã đối chiếu dispatcher và Service Worker: tag mặc định theo outbox event; các nhánh phản ánh dùng feedback ID/event type; thông báo công khai dùng announcement ID. Cùng một sự kiện giữ cùng tag qua các lần retry, không dùng delivery ID/attempt number làm tag.
+- Service Worker giới hạn tag tối đa 100 ký tự và đặt renotify:false. Đây là cơ chế giảm hiển thị/báo lại trùng, không phải bảo đảm khử trùng lặp trên mọi browser/OS.
+- Đã bổ sung static validator kiểm tra ba dạng tag nghiệp vụ và renotify:false trong scripts/validate-push-dispatch.mjs.
+- GitHub Actions run 405, ID 48464596835, commit cd3dde3b70756b066d916baa3023094f2ddb3bf6: success. Xác nhận validator mới cùng toàn bộ workflow hiện hành.
+- Trạng thái NX-PUSH-014: kiểm tra tĩnh + CI đạt; hành vi thay thế notification theo tag vẫn chờ thử trên Android/iOS staging.
+- Lưu ý: run 404 bị hủy khi commit kiểm tra tag mới được đẩy lên; không phải test failure. Run 405 là run hoàn tất thành công trên commit mới nhất tại thời điểm kiểm tra.
+
+### Bước kế tiếp sau NX-PUSH-014
+
+1. Kiểm tra đầy đủ đường đi dispatcher khi provider timeout/429/5xx ở trước và sau ledger update; xác minh trạng thái pending/delivered và failure budget không bị tính sai.
+2. Đối chiếu toàn bộ notification event type với tag, URL điều hướng và payload chung; giữ nguyên nguyên tắc không đưa nội dung phản ánh riêng tư vào push.
+3. Sau khi CI đạt, cập nhật sổ và chuyển sang mở cổng staging (NX-STAGE-001 trở đi) khi có project staging được xác nhận; không đụng production.
