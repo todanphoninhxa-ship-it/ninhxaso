@@ -2,7 +2,7 @@
 
 Cập nhật: 10/12/2026  
 Nhánh: `feature/audit-push-notifications-2026-12-10`  
-Commit đã kiểm tra gần nhất: `cd3dde3b70756b066d916baa3023094f2ddb3bf6` (CI run 405 success).  
+Commit đã kiểm tra gần nhất: `3e848d1159c7192c25c15a422f0dbc89255be505` (GitHub Actions run 411 success).  
 Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằng chứng kiểm tra tương ứng. Kiểm thử CI không được diễn giải thành nghiệm thu staging hoặc production.
 
 ## 1. ĐÃ HOÀN THÀNH – ĐẠT TRONG PHẠM VI CI / MÃ NGUỒN
@@ -157,3 +157,17 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 1. Đối chiếu từng event type (feedback_created, feedback_replied, feedback_resolved, announcement_published) với tag, nội dung chung và URL đích; bảo đảm không rò rỉ nội dung phản ánh riêng tư.
 2. Rà soát lại nhánh DB ambiguous trước/sau ledger update và ghi rõ trường hợp provider có thể nhận push nhưng client không xác nhận được.
 3. Sau khi hoàn tất vòng mã nguồn, chuyển sang NX-STAGE-001: xác nhận project Supabase staging riêng; chạy preflight chỉ đọc; chỉ áp dụng migration sau khi preflight và backup được xác nhận. Không dùng production làm môi trường thử.
+
+
+## 12. ĐỐI CHIẾU PHẠM VI KIỂM THỬ PUSH PROVIDER / DELIVERY LEDGER — NX-PUSH-016 (RÀ SOÁT, CHƯA SỬA CODE)
+
+- Đã đối chiếu trực tiếp các kiểm thử hiện có trong `scripts/tests/push-migrations-integration.sql`, migration delivery ledger/fair chunking, dispatcher và các mục NX-PUSH-013 đến NX-PUSH-015 trong sổ. Mục đích là tránh tạo lại các bài kiểm thử đã có.
+- **Đã có – không làm lại:** `resume_after_committed_delivery_test` (NX-PUSH-013) mô phỏng ledger đã commit `delivered` nhưng worker mất phản hồi/dừng; worker thay thế giữ nguyên dòng terminal và chỉ tiếp tục các dòng pending. Phạm vi PostgreSQL CI fixture.
+- **Đã có – không làm lại:** `lease_ledger_test` xác nhận worker dùng lease token cũ không thể ghi delivery hoặc hoàn tất event sau khi lease hết hạn/được worker mới nhận; `final_attempt_lease_expiry_test` kiểm tra lease expiration thứ 12 được dead-letter độc lập với số lần gửi thất bại.
+- **Đã có – không làm lại:** `large_fanout_test` kiểm tra recipient attempts sau mô phỏng HTTP 503 rồi delivered và xác nhận clean yield không tiêu hao event failure attempts; `retry_after_test` kiểm tra Retry-After không bị backoff rút ngắn; `dead_letter_recovery_test` kiểm tra lưu audit và requeue; NX-PUSH-015 có unit tests parser Retry-After và static guard phân loại 404/410 với lỗi retryable.
+- **Giới hạn cần ghi đúng:** các kiểm thử SQL trên mô phỏng trạng thái database/ledger, không gọi Push Provider. NX-PUSH-013 không mô phỏng provider đã nhận push nhưng phản hồi provider bị mất trước khi ledger ghi `delivered`.
+- **Khoảng trống còn lại:** chưa có kiểm thử dispatcher/provider adapter có kiểm soát cho trường hợp provider đã nhận push nhưng kết nối/response bị mất trước khi client xác nhận; và chưa có kiểm thử request provider còn đang chạy trong lúc lease bị worker khác thu hồi. Hai tình huống này có liên quan nhưng khác thứ tự sự kiện, cần kiểm thử ở lớp dispatcher với provider giả lập, không lặp lại SQL fixture.
+- **Kết luận mã nguồn hiện tại:** đây là khoảng trống kiểm chứng, chưa phải bằng chứng xác nhận một lỗi runtime mới. Ngữ nghĩa at-least-once vẫn đúng; nếu provider đã nhận nhưng client không biết, recipient có thể được gửi lại. Không sửa để đánh dấu delivered trước khi provider xác nhận vì có nguy cơ mất thông báo.
+- **Kế hoạch tiếp theo duy nhất:** thiết kế một bộ kiểm thử dispatcher fault-injection dùng provider giả lập để kiểm tra (a) accept rồi làm mất response, (b) request treo qua thời điểm lease hết hạn và worker cũ bị fencing; xác nhận số lần gửi/attempt, pending/delivered và retry. Chỉ sửa runtime nếu kiểm thử chứng minh có lỗi; nếu chỉ xác nhận khả năng gửi trùng at-least-once thì ghi nhận giới hạn và kiểm tra mitigation, không tuyên bố exactly-once.
+- **Bằng chứng CI hiện tại:** GitHub Actions run 410, ID `48465593346`, commit `3b057ed7134d3fd9126d242cf72310da9879ae37`, success (19 bước); run 411, ID `48465819292`, commit `3e848d1159c7192c25c15a422f0dbc89255be505`, success. Run 411 kiểm tra lại commit cập nhật sổ; không phải bằng chứng provider thật.
+- **Trạng thái NX-PUSH-016:** rà soát phạm vi test hoàn tất; chưa sửa code; khoảng trống provider/lease-in-flight được ghi nhận để xử lý một lần theo bộ fault-injection chuyên biệt.
