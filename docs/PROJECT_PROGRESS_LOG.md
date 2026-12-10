@@ -452,3 +452,15 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 1. Kiểm tra endpoint Edge Functions theo hướng an toàn (OPTIONS/preflight và các yêu cầu thiếu/không hợp lệ để xác nhận phản hồi từ chối); chưa dùng dispatch secret hợp lệ.
 2. Kiểm tra cấu hình frontend qua domain staging ổn định và hành vi đăng nhập/đọc dữ liệu staging; không ghi dữ liệu thử vào production.
 3. Chỉ đăng ký thiết bị thử nghiệm sau khi người dùng đồng ý rõ ràng; chưa gửi Push thật, chưa chạy dispatcher hoặc tạo scheduler/cron.
+
+## NX-STAGE-015 — Rà soát an toàn 6 Edge Functions sau deploy frontend (10/12/2026)
+
+- Xác nhận lại Supabase staging project `myxzhantovuukuxqldah` ở trạng thái `ACTIVE_HEALTHY`.
+- Liệt kê Edge Functions: đủ 6 hàm `feedback-create`, `push-dispatch`, `push-register-admin`, `push-register-citizen`, `push-unregister-admin`, `push-unregister-citizen`; tất cả trạng thái `ACTIVE`, version 3, `verify_jwt=false`. Việc `verify_jwt=false` là cấu hình đã có từ trước; mỗi handler phải tự kiểm tra quyền theo thiết kế.
+- Đọc mã nguồn đang deploy của cả 6 hàm. Rà soát các cổng chính: origin allowlist và method cho các endpoint có CORS; yêu cầu Bearer token + xác minh user UID quản trị ở luồng admin; device token hash ở luồng citizen unregister; VAPID public key match và kiểm tra host HTTPS cho luồng citizen register; dispatch secret kiểm tra constant-time trước mọi thao tác claim outbox; giới hạn kích thước body và rate limit ở các luồng tương ứng.
+- Truy vấn SQL chỉ đọc sau rà soát: `push_subscriptions=0`, `push_outbox=0`, `feedbacks=0`. Không có subscription, outbox hoặc phản ánh thử phát sinh.
+- Truy vấn unified Edge logs không tìm thấy log function invocation phù hợp tại thời điểm kiểm tra; chưa có bằng chứng endpoint đã nhận request.
+- Đã thử mở trực tiếp cả 6 endpoint qua công cụ web, nhưng host Supabase Edge Functions không được công cụ này hỗ trợ. Bộ công cụ connector hiện có không cung cấp thao tác HTTP invoke với method/headers/body tùy chỉnh; do đó **chưa thực hiện được OPTIONS/POST negative tests qua Supabase Gateway**. Không diễn giải việc đọc source hoặc status ACTIVE thành runtime test.
+- Không gọi `push-dispatch`, không gửi body hợp lệ tới register/unregister/feedback, không tạo subscription, không kích hoạt Push, không tạo scheduler/cron.
+- Production không bị thay đổi; không merge `main`, không deploy production.
+- Trạng thái: **Rà soát mã nguồn 6 Edge Functions đạt trong phạm vi đọc; staging project khỏe và dữ liệu thử vẫn bằng 0; runtime HTTP/CORS/auth negative tests còn CHỜ công cụ HTTP có method/headers hoặc kiểm thử từ trình duyệt/PowerShell.**
