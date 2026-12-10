@@ -460,6 +460,9 @@ Deno.serve(async (req: Request) => {
                 .select("id")
                 .maybeSingle();
 
+              if (disableError && isAmbiguousDatabaseError(disableError)) {
+                throw new Error("Expired endpoint deactivation response was ambiguous", { cause: disableError });
+              }
               if (!disableError && disabled) {
                 await recordDelivery(supabase, job, delivery.id, "expired", attemptError, true);
               } else {
