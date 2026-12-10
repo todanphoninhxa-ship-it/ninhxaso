@@ -597,3 +597,5 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Phạm vi: chỉ `#adminArea .admin-profile-icon` và SVG bên trong; nền xanh lam rất nhạt, nét xanh thép đậm, viền xanh nhạt và bóng nhẹ. Giữ nguyên kích thước, vị trí, nội dung, bố cục và các chức năng khác.
 - An toàn: không sửa dữ liệu Supabase; không tác động Production; chưa áp dụng chính thức.
 - Chờ xác minh: trạng thái triển khai, URL xem trước truy cập được trên iPhone và ý kiến duyệt màu của người dùng.
+
+- Cập nhật kiểm tra triển khai: yêu cầu tạo Preview deployment chưa thành công do Vercel trả lỗi giới hạn tần suất GitHub API (HTTP 429). Đã sửa lại team ID khi thử lần đầu; lần thử đúng phạm vi vẫn bị giới hạn. Không có deployment mới được xác nhận, vì vậy chưa có URL chạy thử cho phương án này. Chờ hết giới hạn để triển khai và kiểm tra lại; không thay đổi cấu hình bảo mật hay môi trường.
