@@ -119,6 +119,9 @@ requireText(deliveryLedger, /on conflict \(event_id, subscription_id\) do nothin
 requireText(deliveryLedger, /Cannot complete before recipient snapshot is recorded/i, "event completion requires a recipient snapshot");
 requireText(deliveryLedger, /Cannot complete while recipient deliveries remain pending/i, "event completion cannot abandon pending recipients");
 requireText(deliveryLedger, /p_lease_token uuid[\s\S]*?p_delivery_id bigint/i, "delivery ledger updates require an event lease");
+requireText(retryAfter, /p_retry_after_seconds integer default null/i, "completion RPC accepts an optional provider Retry-After delay");
+requireText(retryAfter, /coalesce\(p_retry_after_seconds, 0\)/i, "provider Retry-After can extend normal exponential backoff");
+requireText(retryAfter, /p_retry_after_seconds < 0[\s\S]*?p_retry_after_seconds > 2592000/i, "provider Retry-After is bounded to 30 days");
 requireText(citizenRegister, /req\.headers\.get\("origin"\) !== allowedOrigin/i, "citizen registration enforces the exact app origin");
 requireText(citizenRegister, /VAPID_PUBLIC_KEY/i, "citizen registration requires the configured VAPID public key");
 requireText(appHtml, /PUSH_CLIENT_ENABLED = false/i, "client push opt-in remains disabled until staging approval");
@@ -147,9 +150,9 @@ requireText(feedbackCreate, /crypto\.subtle\.digest\("SHA-256"/i, "feedback endp
 forbidText(citizenRegister + citizenUnregister + feedbackCreate, /console\.(log|info|warn|error)\([^\n]*(token|endpoint|private)/i, "device tokens and push secrets are never logged");
 
 requireText(dispatcher, /nx_snapshot_push_recipients/i, "dispatcher persists the recipient snapshot");
-requireText(dispatcher, /getRetryAfterSeconds\\(providerError\\)/i, "dispatcher reads provider Retry-After for HTTP 429");
-requireText(dispatcher, /p_retry_after_seconds:\\s*retryAfterSeconds/i, "dispatcher passes Retry-After to the completion RPC");
-requireText(dispatcher, /timeout:\\s*10_000/i, "each provider request has a bounded 10-second timeout");
+requireText(dispatcher, /getRetryAfterSeconds\(providerError\)/i, "dispatcher reads provider Retry-After for HTTP 429");
+requireText(dispatcher, /p_retry_after_seconds:\s*retryAfterSeconds/i, "dispatcher passes Retry-After to the completion RPC");
+requireText(dispatcher, /timeout:\s*10_000/i, "each provider request has a bounded 10-second timeout");
 requireText(dispatcher, /push_outbox_deliveries/i, "dispatcher consults the per-recipient delivery ledger");
 requireText(dispatcher, /const DELIVERY_PAGE_SIZE = 500/i, "recipient deliveries are processed in bounded pages");
 requireText(dispatcher, /async function skipPendingDeliveries[\s\S]*?\.gt\("id", lastDeliveryId\)[\s\S]*?\.order\("id", \{ ascending: true \}\)[\s\S]*?\.range\(0, DELIVERY_PAGE_SIZE - 1\)/i, "unpublished-announcement skips are also paginated with a stable ID cursor");
