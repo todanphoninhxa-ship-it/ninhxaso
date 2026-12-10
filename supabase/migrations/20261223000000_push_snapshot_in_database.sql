@@ -143,6 +143,10 @@ $function$;
 
 revoke all on function public.nx_snapshot_push_recipients_from_db(bigint, uuid)
   from public, anon, authenticated;
+
+-- Supabase managed default ACLs grant sequence access to client roles;
+-- remove it from every public-schema sequence after all push sequences exist.
+revoke all on all sequences in schema public from anon, authenticated;
 grant execute on function public.nx_snapshot_push_recipients_from_db(bigint, uuid)
   to service_role;
 
