@@ -27,7 +27,7 @@
 7. `20261216000000_feedback_resolution_push.sql`
 8. `20261217000000_feedback_edge_only.sql` — chỉ áp dụng sau khi `feedback-create` đã chạy tốt ở staging.
 9. `20261218000000_outbox_lease_recovery.sql` — thay hợp đồng claim/complete bằng lease token, gia hạn khóa và phục hồi dead-letter có nhật ký.
-10. `20261219000000_outbox_delivery_ledger.sql` — chụp danh sách người nhận bất biến và theo dõi trạng thái gửi riêng từng thiết bị.
+10. `20261219000000_outbox_delivery_ledger.sql` — chụp danh sách người nhận bất biến và theo dõi trạng thái gửi riêng từng thiết bị.\n11. `20261220000000_push_retry_after.sql` — bổ sung lịch retry tôn trọng `Retry-After` từ push provider, vẫn giữ exponential backoff và lease fencing.
 
 ### Edge Functions
 
@@ -67,7 +67,7 @@ Migration `20261219000000_outbox_delivery_ledger.sql` tạo snapshot người nh
 
 Nếu một thiết bị lỗi tạm thời, sự kiện được retry nhưng chỉ các delivery còn `pending` được gửi lại; thiết bị đã ghi nhận `delivered` không bị gửi lại chỉ vì thiết bị khác lỗi. Notification tag ổn định vẫn là lớp giảm trùng ở giao diện. Tuy nhiên, nếu nhà cung cấp đã nhận push nhưng worker chết trước khi ghi trạng thái `delivered`, một thiết bị đó vẫn có thể nhận trùng; không thể cam kết exactly-once.
 
-Thiết bị trả 404/410 được vô hiệu hóa và ghi `expired`; nếu vô hiệu hóa thất bại, delivery vẫn `pending` để retry. Sự kiện có tối đa 12 lần thử; sự kiện quá ngưỡng ngừng tự động claim và cần quy trình xem xét thủ công. ## 5. RLS — điều kiện bắt buộc phải xác minh
+Thiết bị trả 404/410 được vô hiệu hóa và ghi `expired`; nếu vô hiệu hóa thất bại, delivery vẫn `pending` để retry. HTTP 429 giữ subscription hoạt động và lấy `Retry-After` (delta seconds hoặc HTTP-date) nếu provider gửi; thời gian chờ này được chuyển vào completion RPC và không ngắn hơn exponential backoff thông thường. Giá trị Retry-After được giới hạn ở 30 ngày để tránh dữ liệu bất thường làm treo hàng đợi vô hạn. HTTP 5xx và lỗi mạng tiếp tục dùng exponential backoff. Mỗi lần gọi provider có timeout 10 giây; timeout không làm subscription bị vô hiệu hóa. Sự kiện có tối đa 12 lần thử; sự kiện quá ngưỡng ngừng tự động claim và cần quy trình xem xét thủ công. ## 5. RLS — điều kiện bắt buộc phải xác minh
 
 Migration `20261215000000_secure_rls_admin_uid.sql` giả định các tên policy hiện hữu là chính xác. RLS policies kiểu PERMISSIVE được kết hợp theo OR; vì vậy chỉ sửa một policy chưa đủ nếu còn policy rộng khác cho phép truy cập.
 
@@ -75,7 +75,7 @@ Trước khi chạy migration, phải dùng truy vấn chỉ đọc tại:
 
 `supabase/diagnostics/20261210_push_security_preflight.sql`
 
-Sau khi áp dụng migration 18–19, dùng báo cáo vận hành chỉ đọc `supabase/diagnostics/20261219_outbox_runtime_audit.sql` để kiểm tra dead-letter, delivery pending, lease hết hạn và lịch sử phục hồi.
+Sau khi áp dụng migration 18–20, dùng báo cáo vận hành chỉ đọc `supabase/diagnostics/20261219_outbox_runtime_audit.sql` để kiểm tra dead-letter, delivery pending, lease hết hạn và lịch sử phục hồi.
 
 Đối chiếu toàn bộ policy trên `feedbacks`, `announcements`, `audit_logs`, `public_info`, `tasks`; kiểm tra quyền anon/authenticated/service_role, RLS flags, owner/ACL/search_path của security-definer functions và trigger. Không chạy migration nếu kết quả khác giả định hoặc còn policy công khai có thể đọc phản ánh. Không tự ý sửa/xóa policy chưa xác định chức năng.
 
@@ -88,11 +88,11 @@ Sau khi áp dụng migration 18–19, dùng báo cáo vận hành chỉ đọc `
 5. Test anon, admin UID đúng, authenticated UID khác, JWT giả/thiếu và forged device token.
 6. Test `feedback-create`: thành công/thất bại, rate limit, IP header, liên kết đúng thiết bị và rollback nguyên tử.
 7. Chỉ sau khi `feedback-create` đạt end-to-end mới áp dụng migration 8 (`feedback_edge_only`) để gỡ INSERT công khai trực tiếp. Kiểm tra lại anon không thể SELECT/INSERT trực tiếp phản ánh.
-8. Áp dụng migration 9 và 10 (lease/recovery, delivery ledger); xác minh RPC, RLS, grants và migration history.
+8. Áp dụng migration 9–11 (lease/recovery, delivery ledger, Retry-After); xác minh RPC, RLS, grants và migration history.
 9. Deploy bản `push-dispatch` mới; chỉ gọi thủ công bằng secret staging sau khi xác nhận cả hai migration trên đã thành công.
 10. Test worker chạy đồng thời: worker cũ không được complete hoặc ghi ledger sau khi lease bị thay; worker đang chạy được gia hạn; crash ở lần thử 12 phải thành dead-letter sau khi lease hết hạn; requeue phải yêu cầu lý do và tạo recovery log có lỗi cũ.
 11. Test delivery ledger: snapshot không đổi khi retry; thiết bị đã delivered không bị gửi lại khi thiết bị khác lỗi; 404/410 thành expired; unsubscribe thành skipped; worker chết giữa provider accept và ledger update được ghi nhận là tình huống at-least-once có thể trùng. Test số lượng recipient trên 500, worker đọc delivery theo lô 500 bằng cursor ID ổn định đến hết, và giới hạn snapshot 10.000 thiết bị.
-12. Test announcement publish/unpublish/republish; feedback reply/resolved; không có recipient; lỗi tạm thời; retry/backoff; dead-letter và requeue.
+12. Test announcement publish/unpublish/republish; feedback reply/resolved; không có recipient; lỗi HTTP 429 có `Retry-After` dạng số giây và HTTP-date; lỗi HTTP 5xx; timeout 10 giây; xác nhận 429/5xx/timeout không vô hiệu hóa subscription; retry/backoff; dead-letter và requeue.
 13. Client đã có nút bật/tắt và luồng subscribe/unsubscribe cho người dân/quản trị, nhưng feature flag vẫn tắt (`PUSH_CLIENT_ENABLED = false`, chưa có VAPID public key). Chỉ bật flag sau khi backend staging và secrets đã được xác minh; sau đó kiểm thử iPhone Home Screen: xin quyền trực tiếp từ thao tác người dùng, đăng ký/hủy, nhận khi foreground/background và chạm mở đúng màn hình.
 14. Kiểm tra log không chứa token, endpoint, private key, nội dung phản ánh hoặc IP thô.
 
@@ -100,7 +100,7 @@ Sau khi áp dụng migration 18–19, dùng báo cáo vận hành chỉ đọc `
 
 Các secrets cần thiết: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `NX_PUSH_DISPATCH_SECRET`, `NX_RATE_LIMIT_SALT`. Cấu hình bổ sung không phải bí mật: `NX_ALLOWED_ORIGIN` — origin HTTPS chính xác của ứng dụng trong môi trường tương ứng.
 
-Chưa có key pair hoặc secret nào được tạo/cấu hình trong Supabase. Chưa có Cron/Queue gọi dispatcher. Chưa xác minh runtime compatibility của `web-push` trong Supabase Edge Runtime. Không tạo secrets trong repository hoặc gửi chúng qua chat.
+Chưa có key pair hoặc secret nào được tạo/cấu hình trong Supabase. Chưa có Cron/Queue gọi dispatcher. Chưa xác minh runtime compatibility của `web-push` trong Supabase Edge Runtime, bao gồm timeout 10 giây và cách thư viện chuyển tiếp header `Retry-After` ở response lỗi. Không tạo secrets trong repository hoặc gửi chúng qua chat.
 
 ## 8. Trạng thái được xác minh — cập nhật 10/12/2026
 
