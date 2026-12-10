@@ -173,3 +173,5 @@ Do chưa có thông báo, nội dung công khai và công việc, các màn hìn
 - Migration 20261225000000_feedback_multiple_attachments đã áp dụng trên Staging. Đã kiểm tra có 3 phản ánh hiện hữu, 1 đường dẫn ảnh cũ đã được backfill; không có hàng nào vượt giới hạn 3 ảnh.
 - CI run #509 / ID 48575641250: **SUCCESS**. Vercel deployment dpl_BudGSrU7EyzAWm85yTN4dxdZcUy5: **READY**, alias ổn định đã được xác minh.
 - **Chờ kiểm thử trực tiếp trên iPhone:** chọn 2–3 ảnh, trong đó có ảnh gốc gần 10 MB; gửi và xác minh Ban điều hành mở được từng ảnh. Chưa đánh dấu nghiệm thu end-to-end.
+- Bổ sung cache PWA: Service Worker đã tăng lên v1.12 để iPhone nhận giao diện mới. CI run #513 / ID 48576103887: **SUCCESS** toàn bộ.
+- Deployment cuối cùng dpl_3eEBJN5takTBvCnEv56hHrxk6cd2: **READY**; alias https://ninhxaso-staging.vercel.app/ đã được xác minh trỏ về deployment cuối. Deployment dpl_BudGSrU7EyzAWm85yTN4dxdZcUy5 trước đó đã được thay thế.
