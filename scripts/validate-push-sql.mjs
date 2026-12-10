@@ -151,6 +151,10 @@ forbidText(citizenRegister + citizenUnregister + feedbackCreate, /console\.(log|
 
 requireText(dispatcher, /nx_snapshot_push_recipients/i, "dispatcher persists the recipient snapshot");
 requireText(dispatcher, /getRetryAfterSeconds\(providerError\)/i, "dispatcher reads provider Retry-After for HTTP 429");
+requireText(dispatcher, /headers\.get\("retry-after"\)/i, "dispatcher reads Retry-After from Headers responses");
+requireText(dispatcher, /Date\.parse\(trimmed\)/i, "dispatcher supports HTTP-date Retry-After values");
+requireText(dispatcher, /Number\(trimmed\)/i, "dispatcher supports delta-seconds Retry-After values");
+
 requireText(dispatcher, /p_retry_after_seconds:\s*retryAfterSeconds/i, "dispatcher passes Retry-After to the completion RPC");
 requireText(dispatcher, /timeout:\s*10_000/i, "each provider request has a bounded 10-second timeout");
 requireText(dispatcher, /push_outbox_deliveries/i, "dispatcher consults the per-recipient delivery ledger");
