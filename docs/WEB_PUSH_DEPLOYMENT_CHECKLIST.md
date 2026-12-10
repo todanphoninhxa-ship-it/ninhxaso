@@ -1,6 +1,6 @@
 # NINH XA SO V1 - Web Push deployment checklist
 
-Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI PostgreSQL fixture and Edge Function type-check pass; live staging/runtime validation remains outstanding.
+Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI PostgreSQL fixture and Edge Function type-check pass on the validated code snapshot; the latest diagnostic-regex/workflow updates are being revalidated. Live staging/runtime validation remains outstanding.
 
 ## Migration order
 
@@ -116,7 +116,7 @@ The feature branch already contains the citizen/admin enable and disable control
 
 ## Operational and security gates before production
 
-- Atomic server-side rate limits are drafted: citizen registration 6/hour/IP, admin registration 10/hour/IP, citizen unsubscribe 10/hour/IP, feedback creation 5/10 minutes/IP. Confirm the Supabase gateway appends the actual client IP as the final `X-Forwarded-For` value; the functions fail closed if no usable IP is present.
+- Atomic server-side rate limits are drafted: citizen registration 6/hour/IP, admin registration 10/hour/IP, citizen unsubscribe 10/hour/IP, feedback creation 5/10 minutes/IP. Confirm the Supabase gateway provides the actual client IP as the first `X-Forwarded-For` value; the functions fail closed if it is absent or malformed and do not use `X-Real-IP` fallback.
 - IPs are HMAC-SHA256 hashed with `NX_RATE_LIMIT_SALT`; raw IPs are not stored by the rate-limit table.
 - Push subscription endpoints are restricted to known browser push-provider hosts, HTTPS, without custom ports or URL credentials; test the actual iOS Safari endpoint against the allow-list before enabling.
 - Edge Functions reject malformed JSON and request bodies over 16 KiB.
