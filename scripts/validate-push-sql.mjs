@@ -56,6 +56,7 @@ const fairChunking = read("20261221000000_push_fair_chunking.sql");
 const fairQueueIndexes = read("20261222000000_push_fair_queue_indexes.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
 const runtimeAudit = fs.readFileSync("supabase/diagnostics/20261219_outbox_runtime_audit.sql", "utf8");
+const fairQueueExplain = fs.readFileSync("supabase/diagnostics/20261222_fair_queue_explain.sql", "utf8");
 const dispatcher = fs.readFileSync("supabase/functions/push-dispatch/index.ts", "utf8");
 const appHtml = fs.readFileSync("index.html", "utf8");
 const citizenRegister = fs.readFileSync("supabase/functions/push-register-citizen/index.ts", "utf8");
@@ -219,6 +220,13 @@ requireText(runtimeAudit, /prior_error/i, "runtime audit preserves original dead
 requireText(runtimeAudit, /lease_expirations/i, "runtime diagnostics distinguish expired worker leases from delivery failures");
 requireText(runtimeAudit, /prior_lease_expirations/i, "runtime diagnostics expose prior lease expirations in recovery audit");
 requireText(runtimeAudit, /oldest_scheduling_ticket/i, "runtime diagnostics report queue scheduling fairness state");
+requireText(fairQueueExplain, /begin read only/i, "fair queue EXPLAIN diagnostics run in a read-only transaction");
+requireText(fairQueueExplain, /explain \\(analyze, buffers, verbose\\)/i, "fair queue diagnostics use EXPLAIN ANALYZE with buffer statistics");
+requireText(fairQueueExplain, /push_outbox_fair_claim_idx/i, "fair claim index has a documented plan check");
+requireText(fairQueueExplain, /push_outbox_expired_lease_idx/i, "expired lease index has a documented plan check");
+requireText(fairQueueExplain, /push_outbox_deliveries_pending_cursor_idx/i, "pending delivery cursor index has a documented plan check");
+forbidText(fairQueueExplain, /^\\s*(?:insert|update|delete|alter|drop|create|grant|revoke)\\b/im, "fair queue EXPLAIN diagnostics must not modify data or schema");
+
 requireText(runtimeAudit, /oldest_pending_delivery_age/i, "runtime diagnostics report oldest pending recipient age");
 requireText(runtimeAudit, /pending_older_than_15m/i, "runtime diagnostics report stale pending recipient deliveries");
 requireText(runtimeAudit, /percentile_cont\(0\.95\)/i, "runtime diagnostics report p95 completed fan-out ledger duration");
