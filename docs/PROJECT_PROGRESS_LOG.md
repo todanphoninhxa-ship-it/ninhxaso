@@ -691,3 +691,7 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Vercel Staging deployment: dpl_AwYjdhRpRDrFu3wQqWzdsXzymvjF, trạng thái **READY**, target staging, commit d4a4c63e4f707b548aebed084ccd54263870a987. Đã xác nhận file tree có src/index.html, src/manifest.json, src/sw.js và hai icon. Alias ổn định https://ninhxaso-staging.vercel.app/ đã được chuyển sang deployment này và đọc lại xác nhận trỏ đúng deployment READY.
 - Luồng deploy Git trực tiếp trả lỗi git_info_fail do Vercel team chưa có Git-linked project; đã dùng phương thức upload 5 file tĩnh theo đúng cấu trúc outputDirectory hiện hữu. Không thay đổi Production.
 - Trạng thái NX-QA-003 cập nhật: **CI ĐẠT; SCHEMA VÀ EDGE FUNCTION ĐÃ CẬP NHẬT STAGING; GIAO DIỆN ĐÃ DEPLOY STAGING; CHỜ KIỂM THỬ TRỰC TIẾP TRÊN iPHONE.**
+
+- Hoàn tất cập nhật cache PWA: Service Worker được tăng từ ninhxaso-v1.10 lên **ninhxaso-v1.11** để buộc iPhone nhận index.html mới; validator CI cũng được cập nhật tương ứng. GitHub Actions run #501, ID 48573298860 trên commit 2e458c4e451ff4f43af71d9622281fd51a80d49b kết luận **success** toàn bộ.
+- Deployment cuối cùng cho cache v1.11: dpl_9fDk2Trm4Ftx3QhaoJvTN1fZvCX4, **READY**, target staging; file tree xác nhận đủ 5 tài nguyên dưới src/ (index.html, manifest.json, sw.js, notification-icon.svg, notification-badge.svg). Alias https://ninhxaso-staging.vercel.app/ đã được xác minh trỏ tới deployment này.
+- Cập nhật trạng thái NX-QA-003: **CI ĐẠT; SCHEMA/EDGE FUNCTION/GIAO DIỆN/CACHE ĐÃ CẬP NHẬT TRÊN STAGING; CHỜ ANH KIỂM TRA BIỂU MẪU MỚI TRÊN iPHONE.**
