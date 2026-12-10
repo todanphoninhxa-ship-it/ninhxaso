@@ -172,6 +172,10 @@ forbidText(citizenRegister + citizenUnregister + feedbackCreate, /console\.(log|
 requireText(dispatcher, /nx_snapshot_push_recipients_from_db/i, "dispatcher snapshots recipients in PostgreSQL without loading all subscriptions into memory");
 requireText(databaseSnapshot, /10000/i, "database-side recipient snapshot preserves the 10000-device safety ceiling");
 requireText(databaseSnapshot, /on conflict \(event_id, subscription_id\) do nothing/i, "database-side recipient snapshot is idempotent");
+requireText(databaseSnapshot, /limit 10001/i, "database-side recipient snapshot bounds candidate materialization to 10001 rows");
+requireText(databaseSnapshot, /exceeds the 10000-device safety limit/i, "database-side recipient snapshot rejects over-limit events");
+requireText(databaseSnapshot, /with candidates as materialized/i, "candidate count and insert share one bounded materialized SQL snapshot");
+requireText(fs.readFileSync("scripts/tests/push-migrations-integration.sql", "utf8"), /snapshot_limit_test[\\s\\S]*?generate_series\\(1, 10001\\)[\\s\\S]*?partial delivery rows/i, "PostgreSQL integration test proves over-limit snapshots roll back atomically");
 requireText(dispatcher, /getRetryAfterSeconds\(providerError\)/i, "dispatcher reads provider Retry-After for HTTP 429");
 requireText(dispatcher, /headers\.get\("retry-after"\)/i, "dispatcher reads Retry-After from Headers responses");
 requireText(dispatcher, /Date\.parse\(trimmed\)/i, "dispatcher supports HTTP-date Retry-After values");
