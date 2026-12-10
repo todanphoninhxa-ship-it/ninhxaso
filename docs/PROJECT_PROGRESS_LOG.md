@@ -2,7 +2,7 @@
 
 Cập nhật: 10/12/2026  
 Nhánh: `feature/audit-push-notifications-2026-12-10`  
-Commit đã kiểm tra gần nhất: `b7ca800426fbc37024ff0773dbbf2a831deb81a8` (CI run 388 success); bản sửa preflight mới nhất: `4dcdda74e05c9cf615d8dd405f175387b811674c` (đang chờ CI).  
+Commit đã kiểm tra gần nhất: `487a3638e48d3420649d0318fc1a03d655e09f90` (CI run 395 success).  
 Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằng chứng kiểm tra tương ứng. Kiểm thử CI không được diễn giải thành nghiệm thu staging hoặc production.
 
 ## 1. ĐÃ HOÀN THÀNH – ĐẠT TRONG PHẠM VI CI / MÃ NGUỒN
@@ -25,7 +25,7 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 
 | Mã | Hạng mục | Trạng thái / điều kiện còn thiếu |
 |---|---|---|
-| NX-STAGE-001 | Áp dụng migration lên Supabase staging | Chưa thực hiện; cần project staging, backup và preflight. |
+| NX-STAGE-001 | Áp dụng migration lên Supabase staging | Chưa thực hiện; cần project staging, backup và preflight. Bộ migration hiện có 15 file (đến `20261224000000`). |
 | NX-STAGE-002 | Kiểm tra RLS, grants, owner, search_path và ACL trên staging | Chưa xác minh trên project thật. |
 | NX-STAGE-003 | Kiểm chứng X-Forwarded-For và chống giả mạo IP | Chưa kiểm tra qua Supabase gateway staging. |
 | NX-STAGE-004 | Deploy và kiểm thử 6 Edge Functions trên staging | Chưa deploy; chưa xác minh runtime thực tế. |
@@ -64,4 +64,22 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - Đã sửa trên feature branch tại commit `4dcdda74e05c9cf615d8dd405f175387b811674c`: bổ sung hai RPC mới và các migration 20–23 vào các truy vấn preflight. Script vẫn chỉ SELECT, không thay đổi schema hoặc dữ liệu.
 - Trạng thái: **Đã sửa trên nhánh – chờ CI mới**. Chưa chạy script trên Supabase staging; chưa đánh dấu staging đạt.
 - CI run 388 tại commit `b7ca800426fbc37024ff0773dbbf2a831deb81a8` đã success toàn bộ 27 bước. Run 388 diễn ra trước bản sửa preflight ở commit `4dcdda74`, vì vậy không dùng run 388 làm bằng chứng kiểm tra commit mới.
+
+
+## 7. KIỂM SOÁT GỬI PHẢN ÁNH TRÙNG VÀ PHỤC HỒI KHI MẤT KẾT NỐI
+
+- Phát hiện từ đối chiếu `index.html`, Edge Function `feedback-create` và RPC PostgreSQL: khi người dân bấm gửi nhiều lần hoặc máy chủ đã lưu nhưng phản hồi mạng bị mất, lần gửi lại có thể tạo thêm phản ánh và thêm sự kiện thông báo. Trước thay đổi, RPC chưa có idempotency key.
+- Đã bổ sung migration `20261224000000_feedback_idempotency.sql`: thêm `feedbacks.idempotency_key` và unique partial index; thay RPC bằng phiên bản nhận mã yêu cầu; cùng mã + cùng nội dung trả lại ID cũ, không tạo phản ánh/outbox mới; cùng mã nhưng nội dung khác bị từ chối. Hàm cũ 4 tham số được loại bỏ để tránh PostgREST gọi nhầm overload cũ.
+- Đã cập nhật Edge Function kiểm tra UUID và truyền mã yêu cầu; giao diện tạo và lưu mã + fingerprint (không lưu nội dung phản ánh), dùng lại mã khi kết quả lần trước không xác định, chặn bấm đồng thời. Lỗi tải lại danh sách sau khi server xác nhận không còn bị báo nhầm là gửi thất bại.
+- Đã bổ sung integration test lặp lại cùng request ID, kiểm tra đúng một phản ánh và một outbox event; bổ sung test cạnh tranh 20 yêu cầu đồng thời dùng chung một request ID trong `scripts/tests/push-concurrency.sh`.
+- GitHub Actions run 395, ID `48462617900`, commit `487a3638e48d3420649d0318fc1a03d655e09f90`: **success**. PostgreSQL migration/integration tests, effective RLS/ACL regression, concurrency script, static validators, Edge Function security checks và Deno type-check đều thành công. Đây là CI PostgreSQL fixture, không phải Supabase staging.
+- Các run 391–394 có thất bại trong quá trình hoàn thiện test harness: lần lượt là chữ ký hàm cũ trong ACL test, biểu thức regex validator, assertion regex không khớp và khai báo biến validator trùng. Đã sửa; run 395 là lần kiểm tra đầy đủ sau các sửa đổi và đạt.
+- Đã thay cache version Service Worker từ `ninhxaso-v1.4` sang `ninhxaso-v1.5` để khi triển khai bản giao diện mới, trình duyệt cũ nhận bản HTML có request ID bắt buộc. Thay đổi này cần kiểm thử cập nhật PWA trên thiết bị thật ở staging.
+- Trạng thái mục: **Đã triển khai trên feature branch + CI đạt**; chưa áp dụng migration 24 lên Supabase; chưa deploy Edge Function; chưa kiểm thử thiết bị thật.
+
+### Việc tiếp theo sau mục idempotency
+
+1. Hoàn tất rà soát quyền truy cập và bảo vệ dữ liệu (RLS/grants/JWT, X-Forwarded-For, CORS và log) ở mức mã nguồn; các kiểm tra phụ thuộc Gateway phải chờ staging.
+2. Sau đó kiểm thử phục hồi end-to-end: phản ánh có phản hồi mạng bị mất, gửi lại cùng mã; worker timeout/khởi động lại; lease hết hạn; gửi tiếp từ ledger mà không mất hoặc gửi trùng thông báo.
+3. Chỉ khi các kiểm thử trên đạt mới chuyển sang đo tải và độ trễ với quy mô thiết bị thực tế.
 
