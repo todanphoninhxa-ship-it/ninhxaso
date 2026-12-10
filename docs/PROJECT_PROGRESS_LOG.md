@@ -581,3 +581,15 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Mã CSS được thêm vào cuối `index.html` để ghi đè đúng thành phần đích. Nền #EAF2FA → #DCE9F5; nét nhà #315B83; viền #C6D8EA.
 - Trạng thái: **Đã chốt thiết kế và ghi mã nguồn trên nhánh Staging riêng; CHỜ triển khai và kiểm tra giao diện thực tế.**
 - Không merge `main`, không deploy Production, không thay đổi Supabase hoặc dữ liệu; chưa gán alias Staging cho đến khi build mới READY và được kiểm tra.
+
+
+### Kết quả triển khai và xác minh NX-V1-UI-ICON-001 (10/12/2026)
+
+- Đã đặt CSS của biểu tượng đúng bên trong khối `<style>` của `index.html`; kiểm tra mã nguồn xác nhận không còn đoạn CSS nằm ngoài `</html>`.
+- Service Worker được tăng cache từ `ninhxaso-v1.7` lên `ninhxaso-v1.8` để thiết bị nhận bản giao diện mới.
+- Lần Git-linked deployment trả lỗi `git_info_fail`; không dùng deployment lỗi. Đã chuyển sang triển khai trực tiếp 5 tệp frontend đọc từ nhánh Staging đã xác minh.
+- Deployment Staging cuối cùng: `dpl_FdEjapbiTsbe2dSvDumfQrQ767Xg`, trạng thái **READY**, URL riêng `https://ninhxaso-staging-ioykejpxm-tung-lam3.vercel.app/`.
+- Đã gán alias ổn định `https://ninhxaso-staging.vercel.app/` sang deployment mới; truy vấn lại hostname trả đúng deployment ID `dpl_FdEjapbiTsbe2dSvDumfQrQ767Xg`.
+- Kiểm tra HTTP qua alias ổn định: trang chủ trả **200 OK**, CSS màu nền #EAF2FA và nét nhà #315B83 có trong trang; `sw.js` trả **200 OK** và khai báo cache `ninhxaso-v1.8`. Nội dung trang tiếp tục trỏ Supabase staging và giữ bản sửa PASSWORD_RECOVERY đã được nghiệm thu.
+- Trạng thái: **Đã triển khai Staging và xác minh HTTP/mã CSS/cache. Chưa có kiểm tra trực quan bằng thao tác đăng nhập trên iPhone sau cập nhật; cần người dùng mở lại ứng dụng và kiểm tra màn hình Quản lý.**
+- Không thay đổi Production, không merge `main`, không thay đổi Supabase hoặc dữ liệu, không bật Push/cron/scheduler.
