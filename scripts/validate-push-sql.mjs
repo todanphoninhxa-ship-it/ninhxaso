@@ -172,7 +172,7 @@ requireText(feedbackIdempotency, /add column if not exists idempotency_key uuid/
 requireText(feedbackIdempotency, /create unique index if not exists feedbacks_idempotency_key_uidx/i, "feedback request IDs are uniquely indexed");
 requireText(feedbackIdempotency, /on conflict \(idempotency_key\)[\s\S]*?do nothing/i, "duplicate feedback requests do not create a second row");
 requireText(feedbackIdempotency, /different feedback payload/i, "reusing a request ID for different content is rejected");
-requireText(feedbackCreate, /p_request_id:\\s*requestId/i, "feedback endpoint passes the idempotency key to PostgreSQL");
+requireText(feedbackCreate, /p_request_id:\s*requestId/i, "feedback endpoint passes the idempotency key to PostgreSQL");
 requireText(feedbackCreate, /requestId/i, "feedback endpoint validates the idempotency key");
 requireText(appHtml, /nx_feedback_pending_request/i, "client reuses the pending idempotency key after uncertain network outcomes");
 requireText(appHtml, /nxFeedbackSubmitting/i, "client prevents simultaneous duplicate button submissions");
@@ -266,6 +266,9 @@ const runtimeAuditSql = runtimeAudit.split("\n").map((line) => line.replace(/--.
 forbidText(runtimeAuditSql, /^\s*(insert|update|delete|truncate|alter|create|drop|grant|revoke)\b/im, "runtime audit must remain read-only");
 
 const testIntegration = fs.readFileSync("scripts/tests/push-migrations-integration.sql", "utf8");
+const concurrencyTest = fs.readFileSync("scripts/tests/push-concurrency.sh", "utf8");
+requireText(testIntegration, /feedback_idempotency_test/i, "integration suite verifies duplicate feedback request IDs return one row");
+requireText(concurrencyTest, /IDEMPOTENCY_KEY[\s\S]*?IDEMPOTENT_EVENTS/i, "concurrency suite races duplicate feedback requests against one idempotency key");
 requireText(testIntegration, /retry_after_test/i, "integration suite verifies Retry-After scheduling");
 requireText(testIntegration, /fair_fanout_yield_test/i, "integration suite verifies small events run before a yielded large event resumes");
 requireText(testIntegration, /lease_expirations/i, "integration suite verifies worker crash accounting is separate from delivery failures");
