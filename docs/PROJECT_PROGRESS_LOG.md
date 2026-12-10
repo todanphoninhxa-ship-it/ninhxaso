@@ -2,7 +2,7 @@
 
 Cập nhật: 10/12/2026  
 Nhánh: `feature/audit-push-notifications-2026-12-10`  
-Commit đã kiểm tra gần nhất: `006ca41c52a71b41c6872413248a28ec2c8397da` (CI run 401 success).  
+Commit đã kiểm tra gần nhất: `cd3dde3b70756b066d916baa3023094f2ddb3bf6` (CI run 405 success).  
 Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằng chứng kiểm tra tương ứng. Kiểm thử CI không được diễn giải thành nghiệm thu staging hoặc production.
 
 ## 1. ĐÃ HOÀN THÀNH – ĐẠT TRONG PHẠM VI CI / MÃ NGUỒN
@@ -111,16 +111,18 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - Sau khi cập nhật sổ, run 402 bị hủy do commit ghi nhận tiếp theo thay thế; không phải lỗi kiểm thử. GitHub Actions run 403, ID 48464317808, commit fcb133c99c79e31c06adca8f9430968a369d93c5: success, đủ 18 bước; xác nhận lại toàn bộ trạng thái nhánh có kiểm thử phục hồi mới và sổ công việc cập nhật.
 - Phạm vi bằng chứng: PostgreSQL CI fixture. Đây là mô phỏng trường hợp ledger đã commit nhưng worker không nhận được phản hồi; chưa phải push provider thật hoặc kiểm thử Supabase staging.
 - Ngữ nghĩa gửi: hệ thống vẫn là at-least-once đối với tình huống provider đã nhận push nhưng DB chưa ghi nhận trạng thái thành công. Không thể tuyên bố exactly-once với provider bên ngoài khi không có cơ chế idempotency phía provider. Tag thông báo ổn định giúp nền tảng có thể thay thế thông báo cùng sự kiện trên thiết bị, nhưng không bảo đảm mọi trình duyệt/OS đều khử trùng lặp.
-- Trạng thái NX-PUSH-013: Đã bổ sung kiểm thử SQL trên feature branch + CI đạt; phần provider thật vẫn chờ staging.
+- Đã bổ sung kiểm tra tĩnh trong `scripts/validate-push-dispatch.mjs`: giữ tag ổn định theo `feedback_id`/`announcement_id` cho mỗi event và bắt buộc Service Worker dùng `renotify: false`. Dispatcher có chú thích rõ ràng rằng provider acceptance và DB ledger không thể commit nguyên tử; timeout sau khi provider nhận có thể gây retry.
+- GitHub Actions run 405 (ID `48464596835`), commit `cd3dde3b70756b066d916baa3023094f2ddb3bf6`: **success**, đủ 18 bước; SQL recovery test, stable-tag validator, dispatcher, 6 security invariants và Deno type-check đều đạt.
+- Trạng thái NX-PUSH-013: **CI mô phỏng ledger recovery + kiểm tra ổn định notification tag đạt**; phần provider thật vẫn chờ staging.
 - Đã bổ sung guard trong scripts/validate-push-dispatch.mjs để kiểm tra tag ổn định theo từng loại sự kiện (feedback, announcement) và Service Worker giữ renotify=false; nhờ đó CI phát hiện hồi quy làm tag phụ thuộc lần retry hoặc bật thông báo lặp.
 - GitHub Actions run 405, ID 48464596835, commit cd3dde3b70756b066d916baa3023094f2ddb3bf6: success, đủ 18 bước; kiểm tra SQL/integration, dispatcher, CORS, 6 Edge Function security invariants và Deno type-check đều đạt. Run 402 và 404 bị hủy khi commit mới hơn thay thế; không phải lỗi kiểm thử.
 
 ### Việc tiếp theo sau NX-PUSH-013
 
-1. Rà soát và kiểm thử tĩnh tính ổn định của notification tag theo từng event, đồng thời ghi rõ giới hạn at-least-once trong tài liệu vận hành.
-2. Bổ sung/đối chiếu kịch bản dispatcher timeout ở các điểm trước và sau khi ghi delivery ledger; chỉ dùng mock/test harness ở CI, không giả vờ thay thế provider thật.
-3. Khi có staging và được phép triển khai, thử provider thật, mất phản hồi có kiểm soát, worker restart, lease recovery và kiểm tra hành vi notification tag trên Android/iOS.
-4. Sau đó mới đo tải thực tế và độ trễ; tuyệt đối không merge/deploy production nếu chưa có phê duyệt riêng.
+1. Mở Supabase staging riêng; chạy preflight chỉ đọc trước migration và xác minh RLS/grants/ACL.
+2. Áp dụng 15 migration, deploy Edge Functions và cấu hình secrets trên staging sau khi rà soát; xác minh X-Forwarded-For qua gateway.
+3. Kiểm thử provider thật, mất phản hồi có kiểm soát, worker restart, lease recovery và notification tag trên Android/iOS.
+4. Sau khi các cổng trên đạt mới đo tải thực tế và độ trễ; tuyệt đối không merge/deploy production nếu chưa có phê duyệt riêng.
 
 
 ## 10. KIỂM TRA TAG THÔNG BÁO ỔN ĐỊNH KHI RETRY — NX-PUSH-014
