@@ -26,6 +26,10 @@ if (!source.includes("timeout: 10_000")) {
 if (!source.includes("p_retry_after_seconds: retryAfterSeconds")) {
   throw new Error("Dispatcher must pass provider Retry-After to the outbox retry scheduler");
 }
+if (!source.includes("const DB_READ_TIMEOUT_MS = 8_000") ||
+    (source.match(/AbortSignal\.timeout\(DB_READ_TIMEOUT_MS\)/g) || []).length < 7) {
+  throw new Error("Dispatcher database read queries must use bounded 8-second abort timeouts");
+}
 if (!source.includes("const DELIVERY_PAGE_SIZE = 500")) {
   throw new Error("Recipient delivery pagination must remain bounded at 500 rows");
 }
