@@ -227,6 +227,7 @@ Deno.serve(async (req: Request) => {
   let processed = 0, failed = 0, yielded = 0;
   const invocationStartedAt = Date.now();
   const yieldedEventIds: number[] = [];
+  let resumedYieldedEvent = false;
 
   // Work one bounded slice per event, then yield its lease so untouched events
   // can run first. Excluding already-yielded IDs prevents this invocation from
@@ -245,7 +246,9 @@ Deno.serve(async (req: Request) => {
     // If all other ready events have had their turn, let this invocation resume
     // one of its own yielded events instead of waiting for the next scheduler tick.
     let claimedJobs = jobs || [];
-    if (!claimedJobs.length && yieldedEventIds.length > 0) {
+    if (!jobs?.length && yieldedEventIds.length > 0) {
+      if (resumedYieldedEvent) break;
+      resumedYieldedEvent = true;
       const { data: resumedJobs, error: resumeError } = await supabase.rpc("nx_claim_push_outbox", {
         p_limit: 1,
         p_exclude_ids: [],
