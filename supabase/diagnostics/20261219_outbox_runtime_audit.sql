@@ -68,3 +68,27 @@ where processed_at is null
   and dead_lettered_at is null
   and locked_at is not null
 order by locked_at;
+
+
+-- 9) Queue pressure and age. Review oldest pending age and due-vs-backoff state.
+select
+  count(*) filter (where processed_at is null and dead_lettered_at is null) as open_events,
+  count(*) filter (where processed_at is null and dead_lettered_at is null and next_attempt_at <= now() and locked_at is null) as ready_unlocked_events,
+  count(*) filter (where processed_at is null and dead_lettered_at is null and next_attempt_at > now()) as backoff_events,
+  count(*) filter (where processed_at is null and dead_lettered_at is null and locked_at >= now() - interval '15 minutes') as actively_leased_events,
+  min(created_at) filter (where processed_at is null and dead_lettered_at is null) as oldest_open_event_at,
+  now() - min(created_at) filter (where processed_at is null and dead_lettered_at is null) as oldest_open_event_age
+from public.push_outbox;
+
+-- 10) Largest recipient fan-out and delivery completion latency.
+select
+  d.event_id,
+  count(*) as recipient_count,
+  min(d.created_at) as snapshot_created_at,
+  max(d.updated_at) as last_delivery_update,
+  max(d.updated_at) - min(d.created_at) as observed_fanout_duration,
+  count(*) filter (where d.status = 'pending') as pending
+from public.push_outbox_deliveries d
+group by d.event_id
+order by recipient_count desc, d.event_id desc
+limit 50;
