@@ -560,3 +560,14 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Đã gán lại alias ổn định `https://ninhxaso-staging.vercel.app/` sang deployment mới. Kiểm tra nội dung qua alias xác nhận: cờ giữ phiên PASSWORD_RECOVERY có mặt, điều kiện không signOut phiên recovery có mặt, kiểm tra phiên trước updateUser có mặt, URL Supabase trỏ đúng staging; `sw.js` trả về cache version `ninhxaso-v1.7`.
 - Đây là deployment trực tiếp từ 5 tệp frontend đã xác minh, không phải Git-linked deployment. Chưa có kiểm thử tương tác end-to-end trên iPhone; cần gửi một email khôi phục MỚI sau deployment và thử đổi mật khẩu bằng liên kết mới nhất.
 - Không merge `main`, không deploy Production, không thay đổi Supabase Production, không gửi Push, không tạo cron/scheduler.
+
+### Bổ sung cấu hình tài khoản quản trị Staging và triển khai bản cuối (10/12/2026)
+
+- Đối chiếu chỉ đọc bảng `auth.users` ở hai dự án cho cùng email kiểm thử: Staging có UID riêng `2f555bd7-d87e-4f02-9ac4-553745e5ba3b`; Production có UID `96770e00-51d0-494e-91f9-12d2f2dd58fa`. Hai UID khác nhau đúng theo nguyên tắc hai dự án độc lập.
+- Phát hiện frontend đang hard-code `ADMIN_UID` của Production. Nếu chỉ sửa giữ phiên khôi phục mà không đổi UID trên Staging, tài khoản Staging sau khi đổi mật khẩu vẫn bị từ chối đăng nhập quản trị. Vì vậy đã cập nhật `ADMIN_UID` trong nhánh Staging riêng sang UID tài khoản Staging; không sửa tài khoản, UID hay cấu hình Production.
+- Blob SHA cuối của `index.html`: `87c72a3cc7219a72396a466573447f573ca385b0`; commit cập nhật: `daaf9ce5768952a84d5a5d80f68f9f542d399eab`.
+- Triển khai bản cuối lên Vercel project `ninhxaso-staging`, target `staging`: deployment `dpl_GKPaSCm8QHXCNBq8q34y3jvKmmK6`, trạng thái `READY`; alias ổn định `https://ninhxaso-staging.vercel.app/` đã được gán sang deployment này.
+- Đọc lại nội dung qua alias và xác nhận: Supabase URL đúng Staging; cờ giữ phiên PASSWORD_RECOVERY và điều kiện bỏ qua signOut chỉ trong recovery có mặt; kiểm tra phiên trước `updateUser` có mặt; `ADMIN_UID` của Staging đúng UID Staging và UID Production không xuất hiện trong bản frontend Staging.
+- Trạng thái: **Đã sửa, triển khai và kiểm tra tĩnh/HTTP trên Staging. Chưa nghiệm thu thao tác đổi mật khẩu thực tế trên iPhone.**
+- Bước tiếp theo: người dùng đóng hẳn app Staging trên iPhone, mở lại có mạng để Service Worker `ninhxaso-v1.7` nhận bản mới; sau đó yêu cầu email khôi phục MỚI, mở liên kết mới nhất, lưu mật khẩu mới và thử đăng nhập quản trị Staging. Không dùng liên kết cũ đã mở trước khi sửa.
+- Production không thay đổi; không merge `main`, không deploy Production, không thay đổi Supabase Production, không gửi Push, không tạo cron/scheduler.
