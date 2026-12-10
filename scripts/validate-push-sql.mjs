@@ -5,6 +5,7 @@ const root = "supabase/migrations";
 const diagnosticsPath = "supabase/diagnostics/20261210_push_security_preflight.sql";
 const migrations = [
   "20261210000000_web_push_tables.sql",
+  "20261210144024_feedback_location_private_attachments.sql",
   "20261211000000_feedback_push_atomic_rpc.sql",
   "20261212000000_announcement_push_events.sql",
   "20261213000000_web_push_worker_rpc.sql",
@@ -57,6 +58,7 @@ if (preflightVersions.length !== expectedPreflightVersions.length ||
 
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const base = read("20261210000000_web_push_tables.sql");
+const feedbackAttachments = read("20261210144024_feedback_location_private_attachments.sql");
 const feedbackRpc = read("20261211000000_feedback_push_atomic_rpc.sql");
 const announcement = read("20261212000000_announcement_push_events.sql");
 const worker = read("20261213000000_web_push_worker_rpc.sql");
@@ -195,6 +197,11 @@ requireText(adminRegister, /headers[.]get[(]"origin"[)] !== allowedOrigin/i, "ad
 requireText(adminUnregister, /headers[.]get[(]"origin"[)] !== allowedOrigin/i, "admin unsubscribe enforces the exact app origin");
 requireText(citizenUnregister, /device_token_hash", hash/i, "citizen unsubscribe is bound to the hashed device token");
 requireText(feedbackCreate, /nx_create_feedback_with_push_link/i, "feedback creation uses the atomic database RPC");
+requireText(feedbackAttachments, /add column if not exists location text/i, "feedback location is stored separately");
+requireText(feedbackAttachments, /add column if not exists image_path text/i, "feedback image path is stored separately");
+requireText(feedbackAttachments, /feedback-attachments/i, "feedback images use the private storage bucket");
+requireText(feedbackCreate, /allowedTypes/i, "feedback Edge Function validates approved categories");
+requireText(feedbackCreate, /decodeImage/i, "feedback Edge Function validates image signatures");
 requireText(feedbackIdempotency, /add column if not exists idempotency_key uuid/i, "feedback rows store an idempotency key");
 requireText(feedbackIdempotency, /create unique index if not exists feedbacks_idempotency_key_uidx/i, "feedback request IDs are uniquely indexed");
 requireText(feedbackIdempotency, /on conflict \(idempotency_key\)[\s\S]*?do nothing/i, "duplicate feedback requests do not create a second row");
