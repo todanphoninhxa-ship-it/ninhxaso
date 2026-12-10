@@ -266,7 +266,7 @@ const runtimeAuditSql = runtimeAudit.split("\n").map((line) => line.replace(/--.
 forbidText(runtimeAuditSql, /^\s*(insert|update|delete|truncate|alter|create|drop|grant|revoke)\b/im, "runtime audit must remain read-only");
 
 const testIntegration = fs.readFileSync("scripts/tests/push-migrations-integration.sql", "utf8");
-const concurrencyTest = fs.readFileSync("scripts/tests/push-concurrency.sh", "utf8");
+
 requireText(testIntegration, /feedback_idempotency_test/i, "integration suite verifies duplicate feedback request IDs return one row");
 requireText(concurrencyTest, /IDEMPOTENCY_KEY[\s\S]*?IDEMPOTENT_EVENTS/i, "concurrency suite races duplicate feedback requests against one idempotency key");
 requireText(testIntegration, /retry_after_test/i, "integration suite verifies Retry-After scheduling");
