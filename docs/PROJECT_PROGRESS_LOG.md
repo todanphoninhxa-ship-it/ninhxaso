@@ -508,3 +508,16 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Trước khi làm, cần xác nhận cặp VAPID public/private đã được lưu cùng một lần tạo khóa. Không gửi private key vào chat.
 - Chỉ sau khi anh đồng ý rõ ràng mới hướng dẫn bật quyền thông báo và đăng ký một thiết bị; không gửi Push thật hoặc chạy dispatcher nếu chưa có phê duyệt riêng.
 
+## NX-STAGE-018 — Sửa URL chuyển hướng đặt lại mật khẩu và chờ triển khai Staging (10/12/2026)
+
+- Đã kiểm tra mã nguồn `index.html` trên nhánh `staging/vercel-preview-2026-12-10`; trong luồng `resetPasswordForEmail`, tham số `redirectTo` đã được sửa thành URL Staging chính xác: `https://ninhxaso-staging.vercel.app/`.
+- Blob SHA của `index.html` sau chỉnh sửa: `7cd312e500f6b17274b3bc27c3767d1c6e1c9c56`. Nội dung đã được đọc lại và xác nhận đúng tại dòng 954–962.
+- Đối chiếu nhánh Staging với commit đang triển khai trước đó `c7f55fb622427d8bc22f811d71a0bf4a214be73f`: nhánh Staging đang ahead 1 commit, behind 0; thay đổi khác biệt được ghi nhận chỉ là `index.html` (1 dòng thêm, 1 dòng xóa). Vì vậy mã mới đã có trên GitHub nhưng chưa có bằng chứng được đưa vào deployment.
+- Đã thử tạo deployment mới từ đúng repository `todanphoninhxa-ship-it/ninhxaso`, đúng branch `staging/vercel-preview-2026-12-10`, đúng Vercel project `ninhxaso-staging` và target `staging`; Vercel API trả HTTP `429 rate_limited`, thông báo GitHub API rate limit exceeded. Yêu cầu chưa tạo được deployment mới; chưa có build mới để đánh giá.
+- Deployment Staging cũ vẫn là deployment ID `dpl_CMLQJuk6uih8Eu8EHNjMC7MPbVzG`, trạng thái `READY`, URL `https://ninhxaso-staging-2ub4ig7kv-tung-lam3.vercel.app`; deployment này được tạo từ commit cũ `c7f55fb622427d8bc22f811d71a0bf4a214be73f`, nên không chứa redirect vừa sửa. Không dùng deployment cũ để kết luận luồng đặt lại mật khẩu đã được sửa.
+- Người dùng đã mở được ứng dụng Staging từ biểu tượng trên màn hình chính iPhone. Chưa gửi email khôi phục, chưa mở liên kết đặt lại mật khẩu, chưa thay mật khẩu và chưa nghiệm thu luồng reset end-to-end.
+- Trạng thái: **Mã nguồn redirect đã sửa và xác minh trên nhánh Staging; triển khai mới đang CHỜ do giới hạn API 429; kiểm thử đặt lại mật khẩu CHƯA THỰC HIỆN.**
+- Bước tiếp theo: đợi giới hạn API được gỡ, tạo lại deployment từ đúng nhánh/commit Staging, xác nhận deployment mới `READY` và URL alias Staging trỏ đúng bản mới. Sau đó kiểm tra cấu hình allow-list redirect của Supabase staging trước khi hướng dẫn người dùng gửi email khôi phục.
+- Trong thời gian chờ, người dùng không cần thao tác trên iPhone và không cần tạo lại VAPID key hoặc thay đổi secrets.
+- Không thay đổi Supabase production, Vercel production, nhánh `main`; không merge hoặc deploy production. Không đăng ký thêm thiết bị, không gửi Push, không gọi dispatcher bằng secret hợp lệ và không tạo scheduler/cron trong công việc này.
+
