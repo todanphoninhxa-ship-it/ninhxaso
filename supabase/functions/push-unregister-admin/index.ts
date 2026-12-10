@@ -4,7 +4,20 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Set NX_ALLOWED_ORIGIN to the exact deployed app origin in each environment.
 const allowedOrigin = Deno.env.get("NX_ALLOWED_ORIGIN") || "https://todanphoninhxa-ship-it.github.io";
-const ADMIN_UID = "96770e00-51d0-494e-91f9-12d2f2dd58fa";
+const ADMIN_UID_BY_PROJECT: Record<string, string> = {
+  myxzhantovuukuxqldah: "2f555bd7-d87e-4f02-9ac4-553745e5ba3b",
+  pvjailftlbtmwbtkxovg: "96770e00-51d0-494e-91f9-12d2f2dd58fa",
+};
+function getAdminUidForCurrentProject(): string {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+  try {
+    const projectRef = new URL(supabaseUrl).hostname.split(".")[0] || "";
+    return ADMIN_UID_BY_PROJECT[projectRef] || "";
+  } catch {
+    return "";
+  }
+}
+const ADMIN_UID = getAdminUidForCurrentProject();
 const corsHeaders = {
   "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
