@@ -184,8 +184,9 @@ requireText(runtimeAudit, /oldest_pending_delivery_age/i, "runtime diagnostics r
 requireText(runtimeAudit, /pending_older_than_15m/i, "runtime diagnostics report stale pending recipient deliveries");
 requireText(runtimeAudit, /percentile_cont\(0\.95\)/i, "runtime diagnostics report p95 completed fan-out ledger duration");
 requireText(runtimeAudit, /percentile_cont\(0\.99\)/i, "runtime diagnostics report p99 completed fan-out ledger duration");
-requireText(read("scripts/tests/push-concurrency.sh"), /Concurrent feedback transaction/i, "concurrency test submits feedback records concurrently");
-requireText(read("scripts/tests/push-concurrency.sh"), /missing_or_duplicate_outbox/i, "concurrency test verifies exactly one outbox event per feedback");
+const concurrencyTest = fs.readFileSync("scripts/tests/push-concurrency.sh", "utf8");
+requireText(concurrencyTest, /Concurrent feedback transaction/i, "concurrency test submits feedback records concurrently");
+requireText(concurrencyTest, /missing_or_duplicate_outbox/i, "concurrency test verifies exactly one outbox event per feedback");
 
 const runtimeAuditSql = runtimeAudit.split("\n").map((line) => line.replace(/--.*/, "")).join("\n");
 forbidText(runtimeAuditSql, /^\s*(insert|update|delete|truncate|alter|create|drop|grant|revoke)\b/im, "runtime audit must remain read-only");
