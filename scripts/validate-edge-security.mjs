@@ -74,8 +74,13 @@ if (!dispatcher.includes('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")') ||
     !dispatcher.includes('Deno.env.get("VAPID_PRIVATE_KEY")')) {
   fail("dispatcher: server-only Supabase and VAPID credentials must be configured");
 }
-if (!dispatcher.includes('supabase.rpc("nx_claim_push_outbox", { p_limit: 1 })')) {
-  fail("dispatcher: claim exactly one event immediately before processing");
+if (!/supabase\.rpc\("nx_claim_push_outbox",\s*\{\s*p_limit:\s*1,\s*p_exclude_ids:\s*yieldedEventIds\s*\}\)/.test(dispatcher)) {
+  fail("dispatcher: claim one event and exclude events already yielded in this invocation");
+}
+if (!dispatcher.includes('supabase.rpc("nx_yield_push_outbox"') ||
+    !dispatcher.includes("MAX_DELIVERIES_PER_SLICE = 25") ||
+    !dispatcher.includes("MAX_INVOCATION_MS = 90_000")) {
+  fail("dispatcher: bounded resumable fan-out slices are required");
 }
 if (!dispatcher.includes("await renewJobLease(supabase, job)") ||
     !dispatcher.includes("await recordDelivery(supabase, job")) {
