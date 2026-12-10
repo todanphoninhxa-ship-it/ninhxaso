@@ -2,7 +2,7 @@
 
 Cập nhật: 10/12/2026  
 Nhánh: `feature/audit-push-notifications-2026-12-10`  
-Commit đã kiểm tra gần nhất: `94302b7470e4cb06b91e9e446211d3690a914bba` (CI run 399 success).  
+Commit đã kiểm tra gần nhất: `006ca41c52a71b41c6872413248a28ec2c8397da` (CI run 401 success).  
 Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằng chứng kiểm tra tương ứng. Kiểm thử CI không được diễn giải thành nghiệm thu staging hoặc production.
 
 ## 1. ĐÃ HOÀN THÀNH – ĐẠT TRONG PHẠM VI CI / MÃ NGUỒN
@@ -91,14 +91,14 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - Đã rà soát các migration nền và bảo mật, 6 Edge Functions, dispatcher, Service Worker và các kiểm thử SQL liên quan.
 - Kết quả trong phạm vi mã nguồn: bảng push riêng tư bật RLS và thu hồi quyền anon/authenticated; RPC đặc quyền kiểm tra service_role, SECURITY DEFINER và search_path rỗng; quyền quản trị gắn với UID cố định ở Edge Function/RLS; người dân không đọc trực tiếp danh sách phản ánh; thao tác hủy đăng ký công dân yêu cầu token thiết bị và chỉ lưu hash; admin JWT được xác thực bằng getUser.
 - Kiểm tra origin/CORS theo origin chính xác; giới hạn endpoint push theo host HTTPS được cho phép; log dispatcher chỉ ghi số liệu tổng hợp, không ghi endpoint hoặc khóa thiết bị; payload thông báo phản ánh dùng nội dung chung, không gửi nội dung phản ánh riêng tư. Thông báo công khai chỉ đưa tiêu đề thông báo đã công khai.
-- Bằng chứng CI: run 397, 398 và 399 đều đạt các bước kiểm tra 6 Edge Function security invariants, effective RLS/ACL regression trong PostgreSQL integration, static CORS và Deno type-check. Run 399 (ID `48463498214`) trên commit `94302b7` thành công toàn bộ 18 bước.
+- Bằng chứng CI: run 397, 398, 399 và 401 đều đạt các bước kiểm tra 6 Edge Function security invariants, effective RLS/ACL regression trong PostgreSQL integration, static CORS và Deno type-check. Run 401 (ID `48464013583`) trên commit `006ca41` thành công toàn bộ 18 bước.
 - **Chưa kết luận bảo mật runtime đạt:** X-Forwarded-For vẫn cần xác minh qua Supabase Gateway thật để biết client có thể giả mạo phần tử đầu hay không; JWT, RLS/grants trên project staging, secrets và hành vi trình duyệt phải được kiểm tra trong staging.
 - Kết luận vòng mã nguồn: chưa phát hiện lỗi quyền truy cập mới có đủ bằng chứng để sửa ngay; các kiểm tra phụ thuộc gateway/staging tiếp tục ở NX-STAGE-002 đến NX-STAGE-005.
 - Ngữ nghĩa gửi push cần hiểu là **at-least-once**, không thể cam kết exactly-once ở phía nhà cung cấp: nếu provider đã nhận nhưng phản hồi bị mất trước khi ledger ghi nhận, recipient còn pending có thể được gửi lại. Dispatcher dùng tag ổn định theo event và Service Worker đặt `renotify: false` để hạn chế thông báo hiển thị/báo lại trùng; hiệu quả cuối cùng phải kiểm tra trên thiết bị thật.
 
 ### Việc tiếp theo được xác định
 
-**NX-PUSH-013 — Kiểm thử phục hồi end-to-end và ngữ nghĩa gửi lại:** mô phỏng timeout sau khi provider có thể đã nhận push nhưng worker chưa ghi ledger; worker dừng giữa fan-out; lease hết hạn; DB trả kết quả ambiguous; scheduler gọi lại; xác nhận ledger không bỏ sót người nhận và notification tag ổn định hạn chế thông báo hiển thị trùng. Phần kiểm thử provider/thiết bị thật chỉ thực hiện ở staging, không kích hoạt production. Cần xác minh cùng một event retry giữ nguyên notification tag và không tạo cảnh báo lặp ngoài ý muốn.
+**NX-STAGE-001/002/003 — Mở cổng staging an toàn:** xác nhận một Supabase staging riêng, chạy script preflight chỉ đọc để kiểm tra RLS/grants/ACL trước khi áp dụng schema; sau đó mới áp dụng đủ 15 migration trên staging và xác minh X-Forwarded-For qua gateway thật. Không dùng production làm môi trường thử nghiệm.
 
 
 
