@@ -83,6 +83,7 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "$migration"
           done
           psql -v ON_ERROR_STOP=1 -f scripts/tests/push-migrations-integration.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/diagnostics/20261219_outbox_runtime_audit.sql
           bash scripts/tests/push-concurrency.sh
 
       - name: Validate lease-safe push dispatcher
