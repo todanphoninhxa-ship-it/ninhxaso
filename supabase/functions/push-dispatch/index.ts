@@ -129,8 +129,10 @@ async function skipPendingDeliveries(
   supabase: any,
   job: OutboxJob,
   reason: string,
-) {
+): Promise<boolean> {
   let lastDeliveryId = 0;
+  let processed = 0;
+  const startedAt = Date.now();
   while (true) {
     const { data, error } = await supabase.from("push_outbox_deliveries")
       .select("id")
@@ -146,10 +148,16 @@ async function skipPendingDeliveries(
 
     lastDeliveryId = rows[rows.length - 1].id;
     for (const row of rows) {
+      if (
+        processed >= MAX_DELIVERIES_PER_SLICE ||
+        (processed > 0 && Date.now() - startedAt >= MAX_SLICE_MS)
+      ) return true;
       await recordDelivery(supabase, job, row.id, "skipped", reason, false);
+      processed++;
     }
     if (rows.length < DELIVERY_PAGE_SIZE) break;
   }
+  return false;
 }
 
 async function getActiveSubscriptions(
@@ -286,13 +294,20 @@ Deno.serve(async (req: Request) => {
           .select("id, title, is_published").eq("id", job.announcement_id).maybeSingle();
         if (error) throw new Error("Announcement record lookup failed");
         if (!announcement || announcement.is_published !== true) {
-          if (!recipientsSnapshotted) await snapshotRecipients(supabase, job, []);
-          else {
-            await skipPendingDeliveries(
+          if (!recipientsSnapshotted) {
+            await snapshotRecipients(supabase, job, []);
+          } else {
+            const skipSliceYielded = await skipPendingDeliveries(
               supabase,
               job,
               "Announcement unpublished before delivery",
             );
+            if (skipSliceYielded) {
+              await yieldJobLease(supabase, job);
+              yieldedEventIds.push(job.id);
+              yielded++;
+              continue;
+            }
           }
           await completeJob(supabase, job, true);
           processed++;
