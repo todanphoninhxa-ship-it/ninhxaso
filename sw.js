@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ninhxaso-v1.11';
+const CACHE_NAME = 'ninhxaso-v1.12';
 const ASSETS = ['./', './index.html', './manifest.json', './notification-icon.svg', './notification-badge.svg'];
 
 self.addEventListener('install', (e) => {
