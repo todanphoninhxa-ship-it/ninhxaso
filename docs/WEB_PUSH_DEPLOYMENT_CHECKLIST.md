@@ -170,7 +170,7 @@ The feature branch already contains the citizen/admin enable and disable control
 ## Bổ sung bảo vệ API và điều hướng thông báo
 
 - Migration `20261214000000_push_rate_limits.sql` tạo bảng giới hạn tần suất và RPC chỉ cho `service_role`. Mức dự kiến: 5 phản ánh/10 phút/IP, 6 đăng ký citizen/giờ/IP, 10 đăng ký admin/giờ/IP.
-- Các Edge Function công khai dùng HMAC-SHA256 với secret `NX_RATE_LIMIT_SALT` để lưu hash IP; không lưu IP thô. Cần xác minh Supabase gateway đặt IP thật ở cuối `X-Forwarded-For`; nếu không có IP hợp lệ, function từ chối xử lý.
+- Các Edge Function công khai dùng HMAC-SHA256 với secret `NX_RATE_LIMIT_SALT` để lưu hash IP; không lưu IP thô. Cần xác minh Supabase gateway cung cấp IP thật ở phần tử đầu tiên của `X-Forwarded-For`; nếu header thiếu hoặc không hợp lệ, function từ chối xử lý và không dùng `X-Real-IP` fallback.
 - Đã giới hạn payload thực tế ở 16 KiB, kiểm tra object JSON và allow-list hostname của dịch vụ Push để giảm nguy cơ endpoint giả/SSRF.
 - Client nhánh thử nghiệm đã chuyển thao tác gửi phản ánh sang `feedback-create`. Migration `20261217000000_feedback_edge_only.sql` sẽ gỡ INSERT công khai trực tiếp, nhưng chỉ được chạy sau khi Edge Function và RPC hoạt động tốt ở staging.
 - Push payload của thông báo mới điều hướng đến tab Tin tức; phản ánh mới và phản hồi điều hướng đến tab Phản ánh. Client đã xử lý tham số `?tab=` sau đồng bộ dữ liệu.
