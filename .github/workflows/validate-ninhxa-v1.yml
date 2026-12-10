@@ -70,6 +70,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
           psql -v ON_ERROR_STOP=1 -f scripts/fixtures/push-migration-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/staging/20261209000000_v1_baseline.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/tests/staging-baseline-contract.sql
           migrations=(
             supabase/migrations/20261210000000_web_push_tables.sql
             supabase/migrations/20261211000000_feedback_push_atomic_rpc.sql
