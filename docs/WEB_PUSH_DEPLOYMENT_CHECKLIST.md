@@ -1,6 +1,6 @@
 # NINH XA SO V1 - Web Push deployment checklist
 
-Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI PostgreSQL fixture and Edge Function type-check pass on the validated code snapshot; the latest diagnostic-regex/workflow updates are being revalidated. Live staging/runtime validation remains outstanding.
+Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI run 346 passed on commit `f957b5de91fba670edcf29c0384143e913d7587f`: 14 migrations, integration tests, fairness/yield fencing, database-side recipient snapshot and Deno type-check. Subsequent database read-timeout and aggregate-metrics updates are undergoing CI. Live staging/runtime validation remains outstanding.
 
 ## Migration order
 
@@ -23,7 +23,7 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 13. `20261221000000_push_fair_chunking.sql` adds fair slice yield/resume, independent lease-expiration accounting and audited recovery reset.
 14. `20261222000000_push_fair_queue_indexes.sql` adds indexes for fair claim order, expired leases and pending delivery cursors.
 15. Run the read-only script `supabase/diagnostics/20261222_fair_queue_explain.sql` (`EXPLAIN (ANALYZE, BUFFERS)`) on realistic staging data for the three indexed query paths and retain the results.
-16. Deploy the updated `push-dispatch` only after migrations 10–14 succeed; invoke it only with the staging secret after confirming all RPC contracts and tables are present.
+16. Deploy the updated `push-dispatch` only after migrations 10–15 succeed; invoke it only with the staging secret after confirming all RPC contracts and tables are present.
 
 These migrations create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff. Migration 10 adds lease-token fencing/recovery; migration 11 adds the delivery ledger; migration 12 honors provider Retry-After; migration 13 adds fair chunk yield/resume and separates delivery failures from expired worker leases; migration 14 adds the matching queue and cursor indexes. The updated dispatcher expects all these contracts and must not be deployed ahead of them.
 
@@ -84,7 +84,7 @@ Staging tests must verify:
 - A large event yields after at most 25 recipients or 45 seconds; smaller ready events receive a turn, and yielded events resume round-robin. The dispatcher invocation is bounded to 90 seconds.
 - A dead-letter event cannot be claimed until explicitly requeued.
 - Requeue without a valid reason fails; successful requeue writes exactly one recovery-log row and resets both failure and lease-expiration counters.
-- The delivery ledger snapshots recipients once. After partial delivery, retries target only rows still pending; already delivered devices are not resent merely because another device failed.
+- The delivery ledger snapshots recipients once; snapshot creation now runs inside PostgreSQL via `nx_snapshot_push_recipients_from_db`, avoiding a full recipient array in Edge Function memory. After partial delivery, retries target only rows still pending; already delivered devices are not resent merely because another device failed.
 - If a push provider accepts a notification but the worker crashes before the database records that recipient as delivered, a retry may still duplicate that one notification. The design remains at-least-once, not exactly-once.
 
 ## Required Supabase secrets
@@ -132,7 +132,7 @@ The feature branch already contains the citizen/admin enable and disable control
 ## Known limitations
 
 - No Edge Function has been deployed.
-- All 13 SQL migrations have been applied in CI to a clean PostgreSQL 16 fixture. CI run 336 passed: 3.003 recipient stress across 25-device slices, fair scheduling/yield fencing, independent lease-expiration accounting and recovery, queue/cursor index presence, event triggers, atomic feedback/device linking, rate limiting, recipient snapshot immutability, pending-delivery completion guard, stale-lease rejection, ACL/RLS and Deno type-check.
+- All 14 SQL migrations have been applied in CI to a clean PostgreSQL 16 fixture. CI run 346 passed: 3.003 recipient stress across 25-device slices, fair scheduling/yield fencing, independent lease-expiration accounting and recovery, queue/cursor index presence, event triggers, atomic feedback/device linking, rate limiting, recipient snapshot immutability, pending-delivery completion guard, stale-lease rejection, ACL/RLS and Deno type-check.
 - This PostgreSQL fixture is not the live Supabase project: no migration has been applied to Supabase staging or production, and the Edge Functions/dispatcher have not been runtime-tested against Supabase or real push providers.
 - Deno type-check and inline JavaScript checks pass in CI.
 - No VAPID keys or dispatch secret have been generated or configured.
@@ -144,7 +144,7 @@ The feature branch already contains the citizen/admin enable and disable control
 
 ## Cập nhật rà soát tiếp theo
 
-- 10/12/2026: CI run 336 tại commit `61d37c142af103645091691e15b66a3daa9ca3d4` hoàn thành **success** cho toàn bộ các bước: JavaScript, static SQL security, fail-closed client, 13 migrations trên PostgreSQL fixture, integration tests, fairness/lease/index checks, read-only EXPLAIN ANALYZE xác nhận ba đường truy vấn dùng đúng index và Deno type-check 6 Edge Functions. Đây không phải xác nhận đã áp dụng migration lên Supabase.
+- 10/12/2026: CI run 346 tại commit `f957b5de91fba670edcf29c0384143e913d7587f` hoàn thành **success** cho toàn bộ các bước: JavaScript, static SQL security, fail-closed client, 14 migrations trên PostgreSQL fixture, integration tests, fairness/lease/index checks, database-side recipient snapshot, read-only EXPLAIN ANALYZE xác nhận ba đường truy vấn dùng đúng index và Deno type-check 6 Edge Functions. Các thay đổi read-timeout/metrics mới hơn đang chờ CI. Đây không phải xác nhận đã áp dụng migration lên Supabase.
 - 10/12/2026: cập nhật lại mục trạng thái tích hợp client để tránh mâu thuẫn với các phần mô tả sau: UI và lời gọi Edge Function đã có trong mã nguồn, nhưng feature flag vẫn khóa; chưa có thiết bị nào đăng ký push thật.
 - 10/12/2026: năm Edge Functions có giao diện trình duyệt được chuyển sang đọc `NX_ALLOWED_ORIGIN` (giữ fallback production origin); bổ sung CI kiểm tra không dùng wildcard CORS. Staging phải cấu hình đúng origin riêng trước khi test trình duyệt.
 
