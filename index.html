@@ -651,6 +651,85 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
   .welcome-card{margin-left:6px;margin-right:6px;padding:11px}
 }
 
+  
+/* FINAL REFERENCE MATCH PASS — citizen + admin screens */
+:root{--primary:#073B91;--accent:#0878D8;--bg:#F4F8FF;--bronze:#F2C85E}
+html,body{background:#EAF2FF}
+body{padding-bottom:82px}
+header{min-height:76px;padding:9px 15px;background:linear-gradient(112deg,#06388B 0%,#075DBB 65%,#0B82DC 100%);box-shadow:0 3px 12px rgba(0,40,105,.2)}
+.brand{gap:10px}
+.logo-badge{width:58px;height:58px;flex:0 0 58px;border-radius:50%;background:transparent;border:2px solid #F5D16D;box-shadow:none;padding:3px}
+.brand-text h1{font-size:20px;color:#FFE17A;line-height:1.12;letter-spacing:.35px;font-weight:900;text-transform:uppercase}
+.brand-text span{display:block;font-size:11.5px;color:#fff;font-weight:650;margin-top:3px}
+.mode-switch{background:transparent;border:0;padding:0;box-shadow:none}
+#btnModeCitizen{display:none}
+#btnModeAdmin{width:43px;height:43px;padding:0;border:0;background:transparent!important;color:transparent!important;font-size:0;position:relative;box-shadow:none!important}
+#btnModeAdmin:before{content:"♧";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:31px;font-weight:700}
+#btnModeAdmin:after{content:"3";position:absolute;right:-1px;top:0;width:17px;height:17px;border-radius:50%;background:#F32626;color:white;font-size:10px;font-weight:900;display:grid;place-items:center;border:1.5px solid white}
+body.admin-view #btnModeAdmin:before{content:"⚙";font-size:30px}
+body.admin-view #btnModeAdmin:after{display:none}
+.container{max-width:520px;padding:10px 12px 22px}
+#citizenArea>#tab-home{padding-top:0}
+.hero-panel{margin:0 -1px 12px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.hero-slogan{margin:0 9px -4px;padding:13px 13px 20px;min-height:130px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;clip-path:polygon(0 0,100% 0,98% 62%,92% 84%,78% 96%,50% 100%,22% 96%,8% 84%,2% 62%);background:linear-gradient(125deg,#073B91,#0755B5 65%,#087BDA);filter:drop-shadow(0 5px 5px rgba(0,49,125,.22))}
+.hero-slogan:before,.hero-slogan:after{clip-path:inherit}
+.hero-slogan .slogan-lines{display:flex;flex-direction:column;align-items:center;gap:1px;position:relative;z-index:1}
+.hero-slogan .slogan-lines span{display:block;color:#FFE27A;font-size:clamp(11px,3.05vw,14px);font-weight:950;line-height:1.32;letter-spacing:.1px;text-align:center}
+.hero-slogan>span{margin-top:6px;padding:5px 18px;border-radius:30px;background:linear-gradient(90deg,#F8D46D,#FFE9A5,#F8D46D);color:#123568;font-size:10.5px;font-weight:900}
+.hero-slogan .digital-watermark{display:none}
+.hero-image{height:196px;min-height:196px;margin:0;border-radius:0;padding:0;background-size:cover!important;background-position:center 52%!important;box-shadow:none}
+.hero-image:before{display:none!important}
+.hero-image:after{background:linear-gradient(0deg,rgba(5,44,102,.08),transparent 55%)!important}
+.welcome-card{margin:0 10px;padding:11px 13px;min-height:75px;border:1px solid #C9DDF8;border-radius:18px;background:#fff;box-shadow:0 4px 12px rgba(31,87,158,.12)}
+.welcome-symbol{width:49px;height:49px;flex:0 0 49px;border-radius:50%;background:transparent;color:#0878D8}
+.welcome-symbol svg{width:100%;height:100%;fill:currentColor;stroke:none}
+.welcome-card h2{font-size:14px;color:#0B3D8B;font-weight:850}
+.welcome-card p{font-size:11px;color:#315987;font-style:italic}
+#citizenArea>#tab-home>.grid-menu{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+#citizenArea .menu-card{min-height:126px;padding:8px 4px;gap:5px;border-radius:19px;border:1px solid #D5E4FA;background:linear-gradient(#fff,#F7FAFF);box-shadow:0 4px 10px rgba(31,83,150,.1)}
+#citizenArea .menu-icon{width:57px;height:57px;flex:0 0 57px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,#39A6FF,#0873D8);font-size:26px;box-shadow:0 3px 7px rgba(15,72,145,.14)}
+#citizenArea .menu-icon svg{width:66%;height:66%;fill:currentColor;stroke:currentColor;stroke-width:0}
+#citizenArea .menu-info h3{font-size:12px;line-height:1.2;color:#0C3474;font-weight:850}
+#citizenArea .menu-info p{font-size:10px;line-height:1.22;color:#315987}
+#citizenArea .section-header{margin:13px 2px 8px}
+#citizenArea .section-header h3{color:#E12B26;font-size:15px;font-weight:900}
+#citizenArea #homeNewsList{border:1px solid #D5E4FA;border-radius:18px;background:#fff;padding:10px;box-shadow:0 3px 10px rgba(31,83,150,.08)}
+.bottom-nav{height:76px;padding:5px 5px calc(5px + env(safe-area-inset-bottom));background:linear-gradient(110deg,#063783,#075CB5 60%,#063783);border-top:2px solid #F2CE69;box-shadow:0 -4px 16px rgba(18,53,104,.16)}
+.nav-item{color:#fff;font-size:10.5px;font-weight:750;gap:3px}
+.nav-item.active{color:#FFE08A}
+.nav-item span.icon svg{width:23px;height:23px;stroke:#fff}
+.nav-item.active span.icon svg{stroke:#FFE08A}
+.qr-fab{width:65px;height:65px;margin-top:-22px;border:3px solid #F7D16B;border-radius:50%;background:linear-gradient(145deg,#FFE89A,#D99D26);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.admin-hero{margin:0 -12px 0;min-height:158px;padding:56px 12px 21px;border-radius:0 0 30px 30px;background:linear-gradient(145deg,#06347F,#0758B8 72%,#087DDA)}
+.admin-hero .digital-watermark{display:none}
+.admin-hero:after{content:"";position:absolute;left:0;right:0;top:22px;height:68px;opacity:.65;background:linear-gradient(180deg,transparent,rgba(5,43,104,.2));pointer-events:none}
+.admin-hero-kicker{display:none}
+.admin-hero h2{font-size:23px;font-weight:900}
+.admin-hero p{font-size:12px}
+.admin-profile-card{margin:0 0 13px;padding:12px 14px;border-radius:20px;border:2px solid #F1D17B;background:linear-gradient(90deg,#FFE8A0 0%,#FFF9E4 27%,#fff 100%)}
+.admin-profile-icon{width:60px;height:60px;flex:0 0 60px;border-radius:50%;background:linear-gradient(145deg,#FFE08A,#FFF2C4);color:#0962C4}
+.admin-profile-copy h3{font-size:15px;color:#0B3D8B;font-weight:900}
+.admin-profile-copy p{font-size:11px;color:#123568;font-style:italic}
+.admin-status{background:#20AD36;color:#fff;border-radius:20px;padding:4px 9px;width:max-content;font-size:10px;font-weight:850}
+#adminArea .card:has(#adminPushStatus){display:none}
+.admin-feature-bar{margin:12px 0 11px;min-height:44px;border-radius:14px;background:linear-gradient(100deg,#063783 0%,#0869CE 75%,#16A0ED 100%);font-size:13px}
+#adminArea .admin-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#adminArea .menu-card{min-height:84px;padding:9px 8px;border-radius:17px;background:linear-gradient(180deg,#fff,#F7FAFF);border:1px solid #D5E4FA;box-shadow:0 3px 9px rgba(31,83,150,.1)}
+#adminArea .menu-icon{width:46px;height:46px;flex:0 0 46px;border-radius:13px;color:#0872D6;background:#EAF3FF}
+#adminArea .menu-info h3{font-size:11.2px;color:#0C3474;font-weight:850}
+#adminArea .menu-info p{font-size:9.4px;color:#315987}
+.admin-footer-ribbon{margin:14px -3px 14px;padding:18px 10px;border-radius:20px 20px 16px 16px;border-top:3px solid #F0CA65;background:linear-gradient(120deg,#06337C,#075CB5)}
+.admin-footer-ribbon:after{content:"Ninh Xá\A Đoàn kết - Văn minh - Phát triển";white-space:pre;display:block;position:relative;text-align:center;color:#FFE5A0;font-family:Georgia,serif;font-style:italic;font-size:20px;line-height:1.5}
+body.admin-view .bottom-nav{display:flex!important}
+body.admin-view header .brand-text h1{color:#fff}
+@media(max-width:380px){
+ .hero-slogan{min-height:122px;padding:11px 8px 18px}
+ .hero-image{height:180px;min-height:180px}
+ #citizenArea .menu-card{min-height:112px}
+ #citizenArea .menu-icon{width:50px;height:50px;flex-basis:50px}
+ #adminArea .menu-card{min-height:79px;padding:7px 5px;gap:5px}
+}
+
   </style>
 </head>
 <body>
@@ -974,7 +1053,9 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       const isA = r==='admin' && isAdmin();
       document.getElementById('citizenArea').style.display = isA?'none':'block';
       document.getElementById('adminArea').style.display = isA?'block':'none';
-      document.getElementById('bottomNav').style.display = isA?'none':'flex';
+      document.getElementById('bottomNav').style.display = 'flex';
+      document.body.classList.toggle('admin-view', isA);
+      const subtitle=document.querySelector('.brand-text span'); if(subtitle) subtitle.textContent=isA?'Khu vực quản lý':'Ứng dụng Tổ dân phố Ninh Xá';
       document.getElementById('btnModeCitizen').classList.toggle('active', !isA);
       document.getElementById('btnModeAdmin').classList.toggle('active', isA);
       if(isA) { document.getElementById('adminEmailLabel').textContent='Tài khoản: '+state.user.email; syncAllData(); }
