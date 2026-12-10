@@ -186,6 +186,10 @@ requireText(databaseSnapshot, /on conflict \(event_id, subscription_id\) do noth
 requireText(databaseSnapshot, /limit 10001/i, "database-side recipient snapshot bounds candidate materialization to 10001 rows");
 requireText(databaseSnapshot, /exceeds the 10000-device safety limit/i, "database-side recipient snapshot rejects over-limit events");
 requireText(databaseSnapshot, /with candidates as materialized/i, "candidate count and insert share one bounded materialized SQL snapshot");
+requireText(databaseSnapshot, /v_event_type = 'feedback_created'[\\s\\S]*?ps[.]audience = 'admin'[\\s\\S]*?ps[.]admin_user_id = '96770e00-51d0-494e-91f9-12d2f2dd58fa'/i, "new feedback notifications target only the approved admin audience");
+requireText(databaseSnapshot, /v_event_type = 'announcement_published' and ps[.]audience = 'citizen'/i, "published announcements target citizen subscriptions");
+requireText(databaseSnapshot, /v_event_type in [(]'feedback_replied', 'feedback_resolved'[)][\\s\\S]*?ps[.]audience = 'citizen'[\\s\\S]*?feedback_push_links/i, "feedback replies and resolution target only the linked citizen device");
+
 const snapshotIntegrationTest = fs.readFileSync("scripts/tests/push-migrations-integration.sql", "utf8");
 requireText(snapshotIntegrationTest, /snapshot_limit_test/i, "PostgreSQL integration test includes the snapshot overflow case");
 if (!snapshotIntegrationTest.includes("from generate_series(1, 10000) as n;")) {

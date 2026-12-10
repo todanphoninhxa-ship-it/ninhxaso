@@ -2,6 +2,7 @@ import fs from "node:fs";
 
 const source = fs.readFileSync("supabase/functions/push-dispatch/index.ts", "utf8");
 const serviceWorker = fs.readFileSync("sw.js", "utf8");
+const appHtml = fs.readFileSync("index.html", "utf8");
 
 if (!source.includes('supabase.rpc("nx_claim_push_outbox", {') || !source.includes("p_exclude_ids: yieldedEventIds")) {
   throw new Error("Dispatcher must claim one event and exclude events already yielded in this invocation");
@@ -104,6 +105,28 @@ if (!serviceWorker.includes("e.request.mode === 'navigate'") ||
     !serviceWorker.includes("requestUrl.pathname === appShellUrl.pathname") ||
     !serviceWorker.includes("caches.match(appShellUrl.href)")) {
   throw new Error("Offline deep links must fall back to the cached index.html app shell");
+}
+if (!source.includes('targetUrl = "./index.html?section=admin-feedback"') ||
+    !source.includes('targetUrl = "./index.html?tab=feedback"') ||
+    !source.includes('targetUrl = "./index.html?tab=news"')) {
+  throw new Error("Each push event type must retain its approved in-app destination");
+}
+if (!source.includes('body = "Có phản ánh mới gửi tới Ban điều hành."') ||
+    !source.includes('body = job.event_type === "feedback_resolved"') ||
+    !source.includes('Có thông báo mới: ${String(announcement.title')) {
+  throw new Error("Push payloads must use generic feedback text and only public announcement titles");
+}
+if (/\\.select\\(["'][^"']*(?:content|author|phone|email)/i.test(source)) {
+  throw new Error("Dispatcher must not read private feedback content or personal contact fields for push payloads");
+}
+if (!source.includes('JSON.stringify({ title, body, url: targetUrl, tag })')) {
+  throw new Error("Push provider payload must remain limited to title, body, in-app URL and stable tag");
+}
+if (!appHtml.includes("params.get('tab')") ||
+    !appHtml.includes("params.get('section')") ||
+    !appHtml.includes("section === 'admin-feedback' && isAdmin()") ||
+    !appHtml.includes("if (tab === 'news' || tab === 'feedback') switchTab(tab);")) {
+  throw new Error("Application notification deep links must match dispatcher destinations and preserve admin gating");
 }
 if (!source.includes("Promise<boolean>")) {
   throw new Error("Large unpublished-announcement cleanup must also be sliced");
