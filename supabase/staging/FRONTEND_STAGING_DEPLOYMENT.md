@@ -31,6 +31,12 @@ Cập nhật 10/12/2026.
 ## Important
 Vercel báo deployment `target=production` vì đây là deployment mặc định trong project độc lập `ninhxaso-staging`. Không được hiểu đây là production NINH XÁ SỐ. Project staging riêng, không custom domain production và SSO protection đang bật. Không thay đổi GitHub Pages production hoặc Supabase production.
 
+## Secrets setup
+- Dashboard: `https://supabase.com/dashboard/project/myxzhantovuukuxqldah/functions/secrets`.
+- Add custom variables: `NX_ALLOWED_ORIGIN`, `NX_RATE_LIMIT_SALT`, `NX_PUSH_DISPATCH_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+- Supabase hosted Edge Functions provide standard variables such as `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`; verify they appear in the runtime, do not paste their values into chat.
+- `VAPID_SUBJECT` must use the real contact email confirmed by project owner.
+
 ## Remaining blockers
 1. Supabase Dashboard staging: cấu hình custom secrets, trong đó `NX_ALLOWED_ORIGIN=https://ninhxaso-staging.vercel.app`.
 2. Deploy 6 Edge Functions sau khi secrets sẵn sàng.

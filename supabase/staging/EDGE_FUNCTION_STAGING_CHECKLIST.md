@@ -20,6 +20,8 @@ Trạng thái: rà soát mã nguồn đã hoàn tất; chưa deploy function, ch
 
 Các biến Supabase tiêu chuẩn được liệt kê vì mã nguồn có đọc chúng. Khi cấu hình phải đối chiếu mục Edge Function Secrets của đúng dự án staging; không sao chép service-role key vào GitHub, frontend hoặc cuộc trò chuyện.
 
+**Lưu ý về biến tiêu chuẩn:** Supabase tự cung cấp `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` và `SUPABASE_ANON_KEY` cho Edge Functions trong môi trường hosted. Không cần tự tạo/copy lại các biến chuẩn này trong Dashboard nếu chúng hiện diện trong runtime. Chỉ thêm các biến tùy chỉnh dưới đây. Đối chiếu tại trang Secrets của đúng dự án staging.
+
 ## 2. Biến cần giữ đúng
 
 - `NX_ALLOWED_ORIGIN`: origin chính xác của frontend staging, chỉ gồm scheme + host + port nếu có; không đưa path. Không dùng origin production thay cho origin staging.
@@ -36,7 +38,21 @@ Các biến Supabase tiêu chuẩn được liệt kê vì mã nguồn có đọ
 - Deployment hiện tại: `READY`; trang chủ và bốn tài nguyên PWA đều trả HTTP 200.
 - Frontend dùng Supabase staging; Push vẫn tắt. Deployment hiện tải inline, chưa tự động liên kết Git.
 
-## 4. Điểm chặn ở frontend production hiện tại
+## 4. Cấu hình secrets trên Supabase staging
+
+Dashboard trực tiếp: `https://supabase.com/dashboard/project/myxzhantovuukuxqldah/functions/secrets`.
+
+Thêm đúng 6 biến tùy chỉnh sau (giá trị do người quản lý tạo và giữ bí mật):
+- `NX_ALLOWED_ORIGIN` = `https://ninhxaso-staging.vercel.app`
+- `NX_RATE_LIMIT_SALT` = chuỗi ngẫu nhiên riêng staging, tối thiểu 32 ký tự
+- `NX_PUSH_DISPATCH_SECRET` = chuỗi ngẫu nhiên riêng staging, tối thiểu 32 ký tự
+- `VAPID_PUBLIC_KEY` = khóa công khai trong cặp VAPID
+- `VAPID_PRIVATE_KEY` = khóa riêng tương ứng, chỉ lưu tại Supabase Secrets
+- `VAPID_SUBJECT` = `mailto:` + email liên hệ thật do anh xác nhận
+
+Không đưa giá trị khóa vào GitHub, frontend trừ VAPID public key, hoặc cuộc trò chuyện. Không gửi `VAPID_PRIVATE_KEY`, dispatch secret, rate-limit salt hoặc service-role key cho em qua chat. Sau khi lưu secrets, chúng có hiệu lực với Edge Functions mà không cần deploy lại.
+
+## 5. Điểm chặn ở frontend production hiện tại
 
 Tại thời điểm rà soát, `index.html`:
 - đang trỏ tới Supabase production `pvjailftlbtmwbtkxovg`;
@@ -49,7 +65,7 @@ Không thay đổi các giá trị trên để thử staging. Cần có một b�
 3. VAPID public key tương ứng;
 4. cờ đăng ký thiết bị bật trong bản staging, nhưng không cấu hình scheduler và không gọi `push-dispatch`.
 
-## 5. Trình tự triển khai/kiểm thử an toàn
+## 6. Trình tự triển khai/kiểm thử an toàn
 
 1. Chốt URL/origin của frontend staging và địa chỉ liên hệ VAPID.
 2. Tạo cặp VAPID; tạo salt và dispatch secret ngẫu nhiên riêng cho staging.
@@ -60,12 +76,12 @@ Không thay đổi các giá trị trên để thử staging. Cần có một b�
 7. Kiểm tra hàng đợi bằng truy vấn read-only và RPC an toàn; chưa gọi dispatcher, chưa tạo scheduler/cron, chưa gửi Push tới người dân.
 8. Chỉ sau khi anh duyệt riêng mới thử gửi Push tới thiết bị thử nghiệm được chỉ định; chưa mở cho người dân.
 
-## 6. Trạng thái hiện tại
+## 7. Trạng thái hiện tại
 
 - Mã nguồn 6 Edge Functions: đã rà soát; CI security invariants và Deno type-check đạt.
 - Edge Functions trên Supabase staging: chưa deploy.
-- Secrets/VAPID: chưa cấu hình.
-- Frontend staging/origin: chưa có bản riêng.
+- Secrets/VAPID: chưa cấu hình; chỉ 6 custom secrets nêu tại mục 4 cần thêm. Các biến Supabase chuẩn được runtime cung cấp sẵn.
+- Frontend staging/origin: đã có URL riêng; `NX_ALLOWED_ORIGIN` chưa được cấu hình.
 - Scheduler/cron: chưa tạo.
 - Gửi Push thực tế: chưa bật.
 - Production: không thay đổi.

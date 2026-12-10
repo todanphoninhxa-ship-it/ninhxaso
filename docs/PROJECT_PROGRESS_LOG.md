@@ -349,3 +349,14 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Lưu ý phân biệt: Vercel ghi `target=production` cho deployment bên trong project độc lập có tên `ninhxaso-staging`; đây không phải project/site production NINH XÁ SỐ, không có custom domain production và đang được SSO bảo vệ. Supabase production ref `pvjailftlbtmwbtkxovg` không bị truy cập hoặc thay đổi.
 - Chưa cấu hình Supabase secrets, chưa deploy 6 Edge Functions, chưa bật Push, chưa tạo scheduler/cron. `NX_ALLOWED_ORIGIN` dự kiến là origin ổn định `https://ninhxaso-staging.vercel.app` sau khi cấu hình secret ở Supabase staging.
 - Trạng thái NX-STAGE-006: **frontend staging độc lập đã deploy và xác minh HTTP; chưa kiểm thử nghiệp vụ với Edge Functions vì secrets và functions chưa được cấu hình.**
+
+
+## 25. KIỂM TRA CI VÀ CHUẨN HÓA HƯỚNG DẪN SECRETS — NX-STAGE-007 (10/12/2026)
+
+- Kiểm tra lại GitHub Actions run 465 (ID `48494598528`): trạng thái **completed / success**; toàn bộ job `validate` thành công.
+- Kiểm tra trực tiếp Supabase project `ninhxaso-staging` ref `myxzhantovuukuxqldah`: `ACTIVE_HEALTHY`; Edge Functions list trả về rỗng (0 functions). Chưa có function nào được deploy.
+- Tra cứu tài liệu Supabase hiện hành: Edge Functions hosted có sẵn các biến chuẩn `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (cùng các biến runtime khác). Vì vậy không hướng dẫn người dùng copy/paste lại service-role/anon key nếu runtime đã cung cấp; tránh thao tác không cần thiết với credential nhạy cảm.
+- Xác định 6 custom secrets cần cấu hình ở Dashboard staging: `NX_ALLOWED_ORIGIN`, `NX_RATE_LIMIT_SALT`, `NX_PUSH_DISPATCH_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Origin cố định: `https://ninhxaso-staging.vercel.app`. Salt và dispatch secret tối thiểu 32 ký tự; VAPID public/private phải cùng cặp; VAPID subject phải là mailto của địa chỉ liên hệ thật được anh xác nhận.
+- Đường dẫn Dashboard: `https://supabase.com/dashboard/project/myxzhantovuukuxqldah/functions/secrets`. Connector Supabase hiện không cung cấp thao tác ghi secrets; em không giả vờ đã cấu hình và không yêu cầu anh gửi secrets qua chat.
+- Không deploy Edge Functions trước khi secrets có đủ, để tránh mở endpoint chưa sẵn sàng. Không tạo cron, không gọi dispatcher, không gửi Push thật. Production không thay đổi.
+- Trạng thái NX-STAGE-007: **CI 465 đạt; staging được xác nhận khỏe; đã xác định chính xác thao tác secrets còn chờ; đang chặn có chủ đích bước deploy functions cho đến khi secrets được lưu an toàn.**
