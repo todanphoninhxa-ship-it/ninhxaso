@@ -351,6 +351,132 @@ end
 $lease_ledger_test$;
 
 
+-- Simulate a worker that committed one delivered ledger row but lost its
+-- response/crashed before continuing. A replacement worker must retain that
+-- terminal row and resume only the still-pending recipients.
+do $resume_after_committed_delivery_test$
+declare
+  v_feedback_id uuid;
+  v_event_id bigint;
+  v_first_job record;
+  v_reclaimed_job record;
+  v_first_delivery_id bigint;
+  v_delivered_count integer;
+  v_pending_count integer;
+  v_final_delivered_count integer;
+begin
+  insert into public.push_subscriptions(endpoint, p256dh, auth_key, audience, admin_user_id)
+  values
+    ('https://fcm.googleapis.com/fcm/send/resume-test-a',
+     '01234567890123456789012345678901234567890',
+     'abcdefghijklmnop', 'admin',
+     '96770e00-51d0-494e-91f9-12d2f2dd58fa'),
+    ('https://fcm.googleapis.com/fcm/send/resume-test-b',
+     '01234567890123456789012345678901234567890',
+     'abcdefghijklmnop', 'admin',
+     '96770e00-51d0-494e-91f9-12d2f2dd58fa');
+
+  v_feedback_id := public.nx_create_feedback_with_push_link(
+    'Góp ý', 'Recovery test', 'Simulate lost worker response after ledger commit', null
+  );
+
+  select id into v_event_id
+  from public.push_outbox
+  where feedback_id = v_feedback_id and event_type = 'feedback_created';
+
+  select * into v_first_job
+  from public.nx_claim_push_outbox(50)
+  where id = v_event_id;
+
+  if v_first_job.id is null or v_first_job.lease_token is null then
+    raise exception 'Recovery test event was not claimed by the first worker';
+  end if;
+
+  perform public.nx_snapshot_push_recipients_from_db(v_event_id, v_first_job.lease_token);
+
+  select id into v_first_delivery_id
+  from public.push_outbox_deliveries
+  where event_id = v_event_id
+  order by id
+  limit 1;
+
+  if v_first_delivery_id is null then
+    raise exception 'Recovery test did not create recipient ledger rows';
+  end if;
+
+  -- This transaction models the provider having accepted the push and the
+  -- database having committed delivered, while the worker never received
+  -- confirmation and stops before processing the next recipient.
+  perform public.nx_record_push_delivery(
+    v_event_id, v_first_job.lease_token, v_first_delivery_id, 'delivered', null, true
+  );
+
+  update public.push_outbox
+  set locked_at = now() - interval '16 minutes'
+  where id = v_event_id;
+
+  select * into v_reclaimed_job
+  from public.nx_claim_push_outbox(50)
+  where id = v_event_id;
+
+  if v_reclaimed_job.id is null or v_reclaimed_job.lease_token is null
+     or v_reclaimed_job.lease_token = v_first_job.lease_token then
+    raise exception 'Replacement worker did not receive a fresh lease token';
+  end if;
+
+  select count(*) into v_delivered_count
+  from public.push_outbox_deliveries
+  where event_id = v_event_id and status = 'delivered';
+
+  select count(*) into v_pending_count
+  from public.push_outbox_deliveries
+  where event_id = v_event_id and status = 'pending';
+
+  if v_delivered_count <> 1 or v_pending_count < 1 then
+    raise exception 'Resume state is incorrect: delivered %, pending %',
+      v_delivered_count, v_pending_count;
+  end if;
+
+  if exists (
+    select 1 from public.push_outbox_deliveries
+    where id = v_first_delivery_id and status = 'pending'
+  ) then
+    raise exception 'A committed delivered recipient was incorrectly returned to pending';
+  end if;
+
+  -- The replacement worker completes only rows that remain pending.
+  for v_first_delivery_id in
+    select id from public.push_outbox_deliveries
+    where event_id = v_event_id and status = 'pending'
+    order by id
+  loop
+    perform public.nx_record_push_delivery(
+      v_event_id, v_reclaimed_job.lease_token, v_first_delivery_id, 'delivered', null, true
+    );
+  end loop;
+
+  perform public.nx_complete_push_outbox(
+    v_event_id, v_reclaimed_job.lease_token, true, null
+  );
+
+  select count(*) into v_final_delivered_count
+  from public.push_outbox_deliveries
+  where event_id = v_event_id and status = 'delivered';
+
+  if v_final_delivered_count <> v_delivered_count + v_pending_count then
+    raise exception 'Replacement worker did not finish every snapshotted recipient';
+  end if;
+
+  if exists (
+    select 1 from public.push_outbox
+    where id = v_event_id and processed_at is null
+  ) then
+    raise exception 'Recovery event was not completed after all pending recipients finished';
+  end if;
+end
+$resume_after_committed_delivery_test$;
+
+
 -- Stress-test a 3,000+ device fan-out across multiple PostgREST-sized pages.
 -- Exercise stable 500-row cursor pages and retry accounting without sending real pushes.
 do $large_fanout_test$
