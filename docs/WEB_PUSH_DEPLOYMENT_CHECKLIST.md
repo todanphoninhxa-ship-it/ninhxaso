@@ -1,6 +1,6 @@
 # NINH XA SO V1 - Web Push deployment checklist
 
-Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI run 436 passed on commit `afdffe2f06d7b70cd495e3e8e9e11cbc3b7e4600`: 15 migrations on PostgreSQL fixture, fail-closed idempotency postflight, integration tests, dispatcher validators, fail-closed client/CORS checks, six Edge Function security invariants, Retry-After, provider/lease fault injection and Deno type-check. Live staging/runtime validation remains outstanding.
+Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI run 437 passed on commit `84ffbbd685840fd3c1e8eb98af0e6df768d02112`: 15 migrations on PostgreSQL fixture, fail-closed idempotency postflight, integration tests, dispatcher validators, fail-closed client/CORS checks, six Edge Function security invariants, Retry-After, provider/lease fault injection and Deno type-check. Live staging/runtime validation remains outstanding.
 
 ## Migration order
 
@@ -26,7 +26,7 @@ Apply only to a staging Supabase project after taking a backup and reviewing cur
 15. `20261222000000_push_fair_queue_indexes.sql` adds indexes for fair claim order, expired leases and pending delivery cursors.
 16. `20261223000000_push_snapshot_in_database.sql` moves recipient selection/snapshot insertion into PostgreSQL and enforces the 10,000-device cap atomically; overflow rolls back without partial delivery rows.
 17. Run the read-only script `supabase/diagnostics/20261222_fair_queue_explain.sql` (`EXPLAIN (ANALYZE, BUFFERS)`) on realistic staging data for the three indexed query paths and retain the results.
-18. Deploy the updated `push-dispatch` only after migrations 18–23 succeed; invoke it only with the staging secret after confirming all RPC contracts and tables are present.
+18. Deploy the updated `push-dispatch` only after migrations `20261218000000` through `20261223000000` succeed; invoke it only with the staging secret after confirming all RPC contracts and tables are present.
 
 These migrations create private subscription, feedback-link and outbox storage; add an atomic feedback insert RPC; enqueue events for published announcements; and provide claim/complete RPCs with retry backoff. The idempotency migration is applied immediately after migration 7 and before deploying `feedback-create`. Migration 10 adds lease-token fencing/recovery; migration 11 adds the delivery ledger; migration 12 honors provider Retry-After; migration 13 adds fair chunk yield/resume and separates delivery failures from expired worker leases; migration 14 adds the matching queue and cursor indexes; migration 15 moves recipient snapshot selection into PostgreSQL and atomically enforces the 10,000-device safety cap. The updated dispatcher expects all these contracts and must not be deployed ahead of them.
 
