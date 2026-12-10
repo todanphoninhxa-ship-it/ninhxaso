@@ -177,7 +177,9 @@ requireText(databaseSnapshot, /exceeds the 10000-device safety limit/i, "databas
 requireText(databaseSnapshot, /with candidates as materialized/i, "candidate count and insert share one bounded materialized SQL snapshot");
 const snapshotIntegrationTest = fs.readFileSync("scripts/tests/push-migrations-integration.sql", "utf8");
 requireText(snapshotIntegrationTest, /snapshot_limit_test/i, "PostgreSQL integration test includes the snapshot overflow case");
-requireText(snapshotIntegrationTest, /generate_series\\(1, 10000\\)/i, "snapshot overflow fixture creates 10001 total admin devices");
+if (!snapshotIntegrationTest.includes("from generate_series(1, 10000) as n;")) {
+  throw new Error("Snapshot overflow fixture must create exactly 10001 total admin devices");
+}
 requireText(snapshotIntegrationTest, /partial delivery rows/i, "snapshot overflow test asserts atomic rollback without partial delivery rows");
 requireText(dispatcher, /getRetryAfterSeconds\(providerError\)/i, "dispatcher reads provider Retry-After for HTTP 429");
 requireText(dispatcher, /headers\.get\("retry-after"\)/i, "dispatcher reads Retry-After from Headers responses");
