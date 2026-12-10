@@ -189,7 +189,7 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 **NX-PUSH-017 — Đối chiếu event → người nhận → nội dung → tag → URL:** kiểm tra từng loại feedback_created, feedback_replied, feedback_resolved và announcement_published; bảo đảm payload phản ánh không chứa nội dung riêng tư, recipient đúng nhóm, URL đích khớp applyNotificationDeepLink và tag ổn định. Bổ sung static guards cho các liên kết này, sau đó mới chuyển sang cổng staging NX-STAGE-001.
 
 
-## 13. FAULT-INJECTION PUSH PROVIDER / LEASE IN-FLIGHT — NX-PUSH-017 (ĐÃ TÍCH HỢP, CHỜ CI)
+## 13. FAULT-INJECTION PUSH PROVIDER / LEASE IN-FLIGHT — NX-PUSH-017 (ĐÃ TÍCH HỢP, CI PASS)
 
 - Lưu ý quy trình: một commit trung gian (run 417) dùng tree nền cũ nên không mang theo các static checks bổ sung từ commit cha về payload/deep-link; CI phát hiện ở bước dispatcher validator. Đã khôi phục nguyên vẹn tree của commit cha trước khi tiếp tục, không bỏ các kiểm tra đó. Bản tích hợp được kiểm tra lại ở run kế tiếp.
 
@@ -200,3 +200,8 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - Đã thêm bước Deno test vào workflow và static guard để bảo đảm dispatcher thực sự sử dụng helper; không tạo lại SQL test NX-PUSH-013 hoặc các test lease hiện có.
 - Phạm vi: fault-injection unit tests + static guard + PostgreSQL CI hiện hữu. Không gọi Push Provider thật, không kiểm thử Supabase staging, không sửa migration/production.
 - Trạng thái hiện tại: thay đổi đã tích hợp vào nhánh; CI chưa hoàn tất. Chỉ chuyển NX-PUSH-017 sang hoàn tất sau khi CI của commit này thành công.
+
+- Đã khắc phục các vướng mắc của bộ kiểm thử tĩnh trong quá trình tích hợp: các kiểm tra recipient branch được viết lại theo cấu trúc SQL thực tế, tránh regex phụ thuộc thứ tự/biểu thức dễ báo sai. Không thay đổi logic migration hoặc quy tắc audience.
+- GitHub Actions run 421, ID `48467599614`, commit `f55ddd850973a00ba1bf20e14b0c43796045e737`: **success**. Tất cả bước đạt, gồm PostgreSQL migrations/integration, dispatcher static validation, six Edge Function security checks, Retry-After tests, `Test provider and lease fault injection` và Deno type-check.
+- Run 417 là lần chạy trung gian trên tree thiếu static checks của commit cha; run 418/420 thất bại do static SQL validator báo sai. Các nguyên nhân đã được xử lý trước run 421. Không tính các lần chạy trung gian đó là lỗi runtime của dispatcher.
+- Kết luận NX-PUSH-017 trong phạm vi CI: **đạt** hai kịch bản fault-injection ở lớp helper mà dispatcher đang dùng. Kịch bản lease takeover dùng lease guard giả lập; SQL fencing thật tiếp tục được kiểm chứng riêng bằng PostgreSQL integration test `lease_ledger_test`. Chưa có kiểm thử Supabase staging hoặc Push Provider thật.
