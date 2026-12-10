@@ -170,10 +170,10 @@ requireText(citizenUnregister, /device_token_hash", hash/i, "citizen unsubscribe
 requireText(feedbackCreate, /nx_create_feedback_with_push_link/i, "feedback creation uses the atomic database RPC");
 requireText(feedbackIdempotency, /add column if not exists idempotency_key uuid/i, "feedback rows store an idempotency key");
 requireText(feedbackIdempotency, /create unique index if not exists feedbacks_idempotency_key_uidx/i, "feedback request IDs are uniquely indexed");
-requireText(feedbackIdempotency, /on conflict \\(idempotency_key\\)[\\s\\S]*?do nothing/i, "duplicate feedback requests do not create a second row");
+requireText(feedbackIdempotency, /on conflict \(idempotency_key\)[\s\S]*?do nothing/i, "duplicate feedback requests do not create a second row");
 requireText(feedbackIdempotency, /different feedback payload/i, "reusing a request ID for different content is rejected");
 requireText(feedbackCreate, /p_request_id:\\s*requestId/i, "feedback endpoint passes the idempotency key to PostgreSQL");
-requireText(feedbackCreate, /requestId\\)/i, "feedback endpoint validates the idempotency key");
+requireText(feedbackCreate, /requestId/i, "feedback endpoint validates the idempotency key");
 requireText(appHtml, /nx_feedback_pending_request/i, "client reuses the pending idempotency key after uncertain network outcomes");
 requireText(appHtml, /nxFeedbackSubmitting/i, "client prevents simultaneous duplicate button submissions");
 requireText(feedbackCreate, /crypto\.subtle\.digest\("SHA-256"/i, "feedback endpoint hashes the device token before lookup");

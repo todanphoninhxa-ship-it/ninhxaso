@@ -1064,7 +1064,10 @@ async function saveNewAdminPassword() {
         }
         const savedPending = JSON.parse(localStorage.getItem(pendingKey) || 'null');
         if (savedPending?.requestId === requestId) localStorage.removeItem(pendingKey);
-        closeModal(); switchTab('feedback'); await syncAllData(); alert('Đã gửi thành công!');
+        closeModal(); switchTab('feedback');
+        let refreshed = true;
+        try { await syncAllData(); } catch { refreshed = false; }
+        alert(refreshed ? 'Đã gửi thành công!' : 'Đã gửi thành công. Danh sách chưa tải lại được, vui lòng mở lại sau.');
       } catch (error) {
         alert('Chưa xác nhận được phản ánh đã gửi. Vui lòng giữ nguyên nội dung và thử lại.');
       } finally {

@@ -50,6 +50,31 @@ if [[ "$CREATED_COUNT" != "20" || "$BAD_EVENT_COUNT" != "0" ]]; then
   exit 1
 fi
 
+# Race 20 submissions carrying the same request ID. All calls must resolve to one row and one outbox event.
+IDEMPOTENCY_KEY="$(psqlq -c "select gen_random_uuid();")"
+PIDS=()
+for i in $(seq 1 20); do
+  (
+    psqlq -c "set request.jwt.claim.role = 'service_role'; select public.nx_create_feedback_with_push_link('Góp ý', 'Idempotency concurrency test', 'Hai mươi yêu cầu cùng một nội dung và mã duy nhất', null, '${IDEMPOTENCY_KEY}'::uuid);" > "$TMP_DIR/idempotency-$i.result"
+  ) &
+  PIDS+=("$!")
+done
+for pid in "${PIDS[@]}"; do
+  wait "$pid"
+done
+mapfile -t IDEMPOTENT_IDS < <(cat "$TMP_DIR"/idempotency-*.result | sort -u)
+if [[ "${#IDEMPOTENT_IDS[@]}" != "1" ]]; then
+  echo "Concurrent idempotency failed: requests resolved to ${#IDEMPOTENT_IDS[@]} distinct feedback IDs" >&2
+  exit 1
+fi
+IDEMPOTENT_ID="${IDEMPOTENT_IDS[0]}"
+IDEMPOTENT_ROWS="$(psqlq -c "select count(*) from public.feedbacks where idempotency_key = '${IDEMPOTENCY_KEY}' and id = '${IDEMPOTENT_ID}';")"
+IDEMPOTENT_EVENTS="$(psqlq -c "select count(*) from public.push_outbox where feedback_id = '${IDEMPOTENT_ID}' and event_type = 'feedback_created';")"
+if [[ "$IDEMPOTENT_ROWS" != "1" || "$IDEMPOTENT_EVENTS" != "1" ]]; then
+  echo "Concurrent idempotency created duplicate feedback/outbox rows: feedback=$IDEMPOTENT_ROWS events=$IDEMPOTENT_EVENTS" >&2
+  exit 1
+fi
+
 # Race 20 requests against one rate-limit key; exactly the configured five
 # requests may pass, proving the upsert counter is atomic under concurrency.
 RATE_HASH="$(printf '%s' "concurrent-rate-limit-$RANDOM-$" | sha256sum | awk '{print $1}')"
