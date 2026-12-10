@@ -1,6 +1,6 @@
 # NINH XA SO V1 - Web Push deployment checklist
 
-Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI run 346 passed on commit `f957b5de91fba670edcf29c0384143e913d7587f`: 14 migrations, integration tests, fairness/yield fencing, database-side recipient snapshot and Deno type-check. Subsequent database read-timeout and aggregate-metrics updates are undergoing CI. Live staging/runtime validation remains outstanding.
+Status: implementation draft on feature branch only. Nothing in this folder has been deployed to Supabase or GitHub Pages production. CI run 381 passed on commit `a1d05dd63fdef85e90611e3da7c13283dcd63f4c`: 14 migrations on PostgreSQL fixture, integration tests, dispatcher validators, six Edge Function security invariants and Deno type-check. Live staging/runtime validation remains outstanding. Live staging/runtime validation remains outstanding.
 
 ## Migration order
 
@@ -145,7 +145,7 @@ The feature branch already contains the citizen/admin enable and disable control
 
 ## Cập nhật rà soát tiếp theo
 
-- 10/12/2026: CI run 346 tại commit `f957b5de91fba670edcf29c0384143e913d7587f` hoàn thành **success** cho toàn bộ các bước: JavaScript, static SQL security, fail-closed client, 14 migrations trên PostgreSQL fixture, integration tests, fairness/lease/index checks, database-side recipient snapshot, read-only EXPLAIN ANALYZE xác nhận ba đường truy vấn dùng đúng index và Deno type-check 6 Edge Functions. Các thay đổi read-timeout/metrics mới hơn đang chờ CI. Đây không phải xác nhận đã áp dụng migration lên Supabase.
+- 10/12/2026: CI run 346 tại commit `f957b5de91fba670edcf29c0384143e913d7587f` hoàn thành **success** cho toàn bộ các bước: JavaScript, static SQL security, fail-closed client, 14 migrations trên PostgreSQL fixture, integration tests, fairness/lease/index checks, database-side recipient snapshot, read-only EXPLAIN ANALYZE xác nhận ba đường truy vấn dùng đúng index và Deno type-check 6 Edge Functions. Các thay đổi xử lý DB ambiguous mới nhất đã được xác nhận ở CI run 381. Đây không phải xác nhận đã áp dụng migration lên Supabase. Đây không phải xác nhận đã áp dụng migration lên Supabase.
 - 10/12/2026: cập nhật lại mục trạng thái tích hợp client để tránh mâu thuẫn với các phần mô tả sau: UI và lời gọi Edge Function đã có trong mã nguồn, nhưng feature flag vẫn khóa; chưa có thiết bị nào đăng ký push thật.
 - 10/12/2026: năm Edge Functions có giao diện trình duyệt được chuyển sang đọc `NX_ALLOWED_ORIGIN` (giữ fallback production origin); bổ sung CI kiểm tra không dùng wildcard CORS. Staging phải cấu hình đúng origin riêng trước khi test trình duyệt.
 
