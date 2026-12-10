@@ -67,21 +67,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
           psql -v ON_ERROR_STOP=1 -f scripts/fixtures/push-migration-fixture.sql
-          for migration in \
-            supabase/migrations/20261210000000_web_push_tables.sql \
-            supabase/migrations/20261211000000_feedback_push_atomic_rpc.sql \
-            supabase/migrations/20261212000000_announcement_push_events.sql \
-            supabase/migrations/20261213000000_web_push_worker_rpc.sql \
-            supabase/migrations/20261214000000_push_rate_limits.sql \
-            supabase/migrations/20261215000000_secure_rls_admin_uid.sql \
-            supabase/migrations/20261216000000_feedback_resolution_push.sql \
-            supabase/migrations/20261217000000_feedback_edge_only.sql \
-            supabase/migrations/20261218000000_outbox_lease_recovery.sql \
-            supabase/migrations/20261219000000_outbox_delivery_ledger.sql \
-            supabase/migrations/20261220000000_push_retry_after.sql \
-            supabase/migrations/20261221000000_push_fair_chunking.sql \
+          migrations=(
+            supabase/migrations/20261210000000_web_push_tables.sql
+            supabase/migrations/20261211000000_feedback_push_atomic_rpc.sql
+            supabase/migrations/20261212000000_announcement_push_events.sql
+            supabase/migrations/20261213000000_web_push_worker_rpc.sql
+            supabase/migrations/20261214000000_push_rate_limits.sql
+            supabase/migrations/20261215000000_secure_rls_admin_uid.sql
+            supabase/migrations/20261216000000_feedback_resolution_push.sql
+            supabase/migrations/20261217000000_feedback_edge_only.sql
+            supabase/migrations/20261218000000_outbox_lease_recovery.sql
+            supabase/migrations/20261219000000_outbox_delivery_ledger.sql
+            supabase/migrations/20261220000000_push_retry_after.sql
+            supabase/migrations/20261221000000_push_fair_chunking.sql
             supabase/migrations/20261222000000_push_fair_queue_indexes.sql
-          do
+          )
+          for migration in "${migrations[@]}"; do
             echo "Applying $migration"
             psql -v ON_ERROR_STOP=1 -f "$migration"
           done
