@@ -44,7 +44,7 @@ Không tái sử dụng VAPID private key hoặc dispatch secret production. Ghi
 2. Lưu kết quả đầy đủ: policies, RLS flags, table grants, effective privileges, function owner/search_path/ACL, triggers, migration history, schema/sequence privileges và EXECUTE privileges.
 3. Đối chiếu tên policy và schema thực tế với migration; nếu tên policy khác hoặc quyền hiện tại khác giả định, dừng để chỉnh migration, không chạy cưỡng ép.
 4. Xác nhận các bảng phản ánh hiện tại không bị công khai SELECT; đây là cổng riêng tư bắt buộc.
-5. Xác minh Supabase gateway đặt IP client thật ở đâu. Code hiện lấy giá trị cuối `X-Forwarded-For`, fallback `X-Real-IP`; không bật endpoint nếu chưa chứng minh header đó không thể bị caller giả mạo.
+5. Các Edge Function lấy IP từ phần tử đầu tiên của `X-Forwarded-For`, theo hướng dẫn chính thức Supabase về request IP (`Securing your API`). Nếu header thiếu hoặc rỗng, endpoint từ chối theo nguyên tắc fail-closed; không dùng `X-Real-IP` làm fallback. Khi tạo staging, vẫn phải đối chiếu header thực tế qua gateway và log request của project để xác nhận đường đi mạng đúng với tài liệu.
 
 ## 5. Thứ tự migration và deploy
 
@@ -127,3 +127,6 @@ Chỉ đề xuất mở `PUSH_CLIENT_ENABLED` khi:
 - [ ] Có log/giám sát và người chịu trách nhiệm vận hành.
 
 Qua staging không tự động đồng nghĩa được triển khai production. Cần một quyết định phê duyệt riêng trước khi bật cờ, deploy production hoặc thay đổi `main`.
+
+
+Tài liệu tham chiếu: https://supabase.com/docs/guides/api/securing-your-api (mục Request information; Supabase chỉ định phần tử đầu tiên của `X-Forwarded-For` là client IP).
