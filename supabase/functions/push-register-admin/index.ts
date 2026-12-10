@@ -2,7 +2,8 @@
 // Deploy only after staging review. Verifies Supabase JWT and fixed admin UID server-side.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigin = "https://todanphoninhxa-ship-it.github.io";
+// Set NX_ALLOWED_ORIGIN to the exact deployed app origin in each environment.
+const allowedOrigin = Deno.env.get("NX_ALLOWED_ORIGIN") || "https://todanphoninhxa-ship-it.github.io";
 const ADMIN_UID = "96770e00-51d0-494e-91f9-12d2f2dd58fa";
 const corsHeaders = {
   "Access-Control-Allow-Origin": allowedOrigin,
