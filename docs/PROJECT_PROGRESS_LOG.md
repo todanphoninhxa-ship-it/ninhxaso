@@ -279,3 +279,18 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Default privileges của owner `postgres` và `supabase_admin` trong `public` đang cấp quyền mặc định cho anon/authenticated/service_role trên table/sequence/function tương lai. Chưa có bảng ứng dụng nên chưa có quyền truy cập dữ liệu thực tế; baseline cần harden default privileges và cấp quyền tối thiểu theo object.
 - Chưa chạy DDL/migration/seed, chưa deploy Edge Functions, secrets, scheduler hay push; không đọc/ghi production. Exposed schemas setting chưa xác minh qua cấu hình Dashboard.
 - Trạng thái: staging tạo thành công; kiểm tra chỉ đọc ban đầu hoàn tất; chờ xác định baseline schema và hoàn thiện kế hoạch hardening trước triển khai.
+
+
+## 20. TRUY NGUỒN BASELINE SCHEMA V1 — NX-STAGE-002 (10/12/2026)
+
+- Đã tìm thấy nguồn schema nền có thẩm quyền hơn việc suy đoán: metadata catalog đọc trực tiếp từ project production `ninhxaso-v1` (project ref `pvjailftlbtmwbtkxovg`), chỉ truy vấn cấu trúc, policy, grants, trigger; không đọc nội dung phản ánh/thông tin dân cư và không ghi dữ liệu.
+- Đối chiếu mã ứng dụng `index.html` xác nhận V1 hiện sử dụng đúng 5 bảng nền: `announcements`, `feedbacks`, `tasks`, `public_info`, `audit_logs`. Đã thu được tên cột, kiểu dữ liệu, nullable/default, primary key, RLS flags và owner từ catalog production; chi tiết cấu trúc đã đủ để soạn bản baseline riêng cho staging. Không sao chép dữ liệu production.
+- Production hiện báo 5 bảng, tất cả bật RLS, owner `postgres`; chưa có trigger ở 5 bảng tại thời điểm truy vấn. `list_migrations` của project production trả danh sách trống, nên không có lịch sử migration đáng tin cậy để tái sử dụng.
+- Phát hiện bảo mật cần giữ nguyên trong hồ sơ, không được sao chép mù quáng sang staging:
+  1. Policy `Dan xem phan anh` trên `feedbacks` có `USING (true)`, cho phép SELECT công khai qua policy; cần loại bỏ trong baseline staging.
+  2. Các policy quản trị production hiện chỉ kiểm tra `auth.role() = 'authenticated'`, không khóa theo UID admin cố định; không đủ để chứng minh chỉ admin được duyệt mới có quyền.
+  3. `information_schema.role_table_grants` liệt kê grants rộng cho anon/authenticated trên các bảng; RLS vẫn là lớp kiểm soát nhưng baseline staging cần thu hẹp grants tối thiểu, không bê nguyên grants hiện tại.
+  4. `audit_logs` policy hiện cũng chỉ xác thực role, chưa giới hạn UID.
+- Preview hardening SQL trong repo đã có phương án policy theo UID admin cố định `96770e00-51d0-494e-91f9-12d2f2dd58fa`, giữ public read announcements đã publish, public read public_info, public insert feedback có giới hạn độ dài; bỏ public read feedback. Tuy nhiên đây là draft và cần kiểm thử độc lập, không tự động xem là đã nghiệm thu.
+- Không thay đổi production; không đọc nội dung bảng; không chạy DDL trên staging. Bước tiếp theo: tạo migration baseline staging-only từ catalog schema đã xác minh, với policy/grants hardening; review phụ thuộc với 15 migration push hiện có; bổ sung validator/CI trước khi apply.
+- Trạng thái NX-STAGE-002: **đã xác định được schema nền V1 từ catalog production và tìm ra các policy/grants cần harden**; baseline migration chưa được tạo hoặc áp dụng.
