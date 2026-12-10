@@ -127,7 +127,7 @@ requireText(retryAfter, /p_retry_after_seconds < 0[\s\S]*?p_retry_after_seconds 
 requireText(fairChunking, /lease_expirations integer not null default 0/i, "worker lease expirations are tracked separately from delivery failures");
 requireText(fairChunking, /last_yielded_at timestamptz/i, "yielded events retain a fairness scheduling timestamp");
 requireText(fairChunking, /p_exclude_ids bigint\[\] default/i, "claim RPC can exclude events already yielded in the current invocation");
-requireText(fairChunking, /order by o\.last_yielded_at asc nulls first/i, "unstarted events receive priority over events already yielded");
+requireText(fairChunking, /order by coalesce\(o\.last_yielded_at, o\.created_at\) asc/i, "round-robin scheduling moves yielded events behind older waiting work");
 requireText(fairChunking, /nx_yield_push_outbox/i, "worker can release a lease without recording a delivery failure");
 requireText(fairChunking, /attempts = v_next_attempt/i, "delivery failure count increments only when completion fails");
 requireText(fairChunking, /lease_expirations = o\.lease_expirations \+ 1/i, "expired worker leases have an independent recovery counter");
