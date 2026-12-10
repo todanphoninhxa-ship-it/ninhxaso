@@ -253,16 +253,9 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Rà soát sâu hơn cổng staging sau khi sắp đúng thứ tự migration: preflight hiện tại xác nhận lịch sử migration và liệt kê function/ACL, nhưng chưa có truy vấn hậu kiểm độc lập chứng minh các thành phần idempotency thực sự tồn tại sau khi migration 16.01 được áp dụng.
 - Đã thêm script chỉ đọc `supabase/diagnostics/20261210_feedback_idempotency_postflight.sql`, kiểm tra bốn điều kiện: cột UUID `feedbacks.idempotency_key`; unique partial index `feedbacks_idempotency_key_uidx`; RPC đúng 5 tham số với EXECUTE chỉ dành cho service_role; overload 4 tham số cũ không còn.
 - Đã thêm static guards trong `scripts/validate-push-sql.mjs` để giữ postflight read-only và ngăn bỏ sót từng điều kiện. Đã cập nhật staging runbook và deployment checklist: phải chạy postflight, cả bốn kết quả true, rồi mới deploy `feedback-create`.
-- Không thay đổi migration SQL, schema, handler hoặc production; chỉ bổ sung kiểm tra hậu triển khai trên staging. Đang chờ CI xác nhận.
+- Không thay đổi migration SQL, schema, handler hoặc production; chỉ bổ sung kiểm tra hậu triển khai trên staging.
 
 
-- Cập nhật mốc CI hiện hành trong các tài liệu staging/security/design theo run 437; làm rõ thứ tự migration bằng version timestamp thay vì cách gọi dễ nhầm “migration 18–23”. Run 437, ID `48470959996`, commit `84ffbbd685840fd3c1e8eb98af0e6df768d02112`: **success** toàn bộ, bao gồm thực thi postflight fail-closed trên PostgreSQL.
+- GitHub Actions run 436, ID `48470753754`, commit `afdffe2f06d7b70cd495e3e8e9e11cbc3b7e4600`: **success**. CI đã thực thi postflight SQL với assertion fail-closed trên PostgreSQL; toàn bộ các bước còn lại cũng đạt.
+- Cập nhật mốc CI hiện hành trong các tài liệu staging/security/design theo run 439; làm rõ thứ tự migration bằng version timestamp thay vì cách gọi dễ nhầm “migration 18–23”. GitHub Actions run 439, ID `48471228936`, commit `4effd5f1cf154eeb059a200314d4e17e7a2d1667`: **success** toàn bộ, bao gồm thực thi postflight fail-closed trên PostgreSQL.
 - Tình trạng cuối lượt: NX-PUSH-017/018, NX-STAGE-001A/001B và NX-DOC-001 đã đạt trong phạm vi source/CI. NX-STAGE-001 đến NX-STAGE-009 vẫn chờ môi trường Supabase staging riêng, quyền kết nối, backup và nghiệm thu runtime; không được coi CI là staging, không deploy production.
-
-
-## 18. ĐỒNG NHẤT KIỂM TRA UUID IDEMPOTENCY Ở CLIENT VÀ EDGE FUNCTION — NX-PUSH-019
-
-- Rà soát luồng gửi phản ánh từ `index.html` đến `feedback-create`: Edge Function đã kiểm tra UUID theo đúng cấu trúc UUID có version/variant; client chỉ kiểm tra chuỗi 36 ký tự gồm hex và dấu gạch ngang. Nếu localStorage chứa giá trị 36 ký tự sai cấu trúc, client sẽ tái sử dụng request ID đó và server từ chối lặp lại, khiến yêu cầu hợp lệ không thể tiến tiếp cho đến khi fingerprint thay đổi hoặc dữ liệu lưu cục bộ được làm mới.
-- Đã thay kiểm tra lỏng ở client bằng cùng một regex UUID chặt như Edge Function; thêm static validator buộc hai nơi dùng cùng mẫu để tránh lệch chuẩn về sau.
-- Không thay đổi cách tạo request ID (`crypto.randomUUID()`), fingerprint, dữ liệu lưu localStorage, RPC, migration hoặc nội dung phản ánh. Chỉ làm chặt kiểm tra dữ liệu request ID đã lưu.
-- Trạng thái NX-PUSH-019: sửa trên feature branch; đang chờ CI kiểm tra JavaScript và static validators. Chưa triển khai production/staging.

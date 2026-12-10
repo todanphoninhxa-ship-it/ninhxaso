@@ -3,7 +3,7 @@
 Ngày rà soát: 10/12/2026  
 Nhánh: `feature/audit-push-notifications-2026-12-10`  
 Trạng thái: **Đánh giá kỹ thuật sơ bộ — chưa phải xác nhận đạt tải**  
-CI mới nhất: run 437 thành công trên commit `84ffbbd`; xác nhận 15 migration, idempotency postflight fail-closed và toàn bộ bộ kiểm thử mã nguồn/PostgreSQL fixture, không phải kiểm thử tải Supabase thật.
+CI mới nhất: run 439 thành công trên commit `4effd5f`; xác nhận 15 migration, idempotency postflight fail-closed và toàn bộ bộ kiểm thử mã nguồn/PostgreSQL fixture, không phải kiểm thử tải Supabase thật.
 
 ## 1. Kết luận điều hành
 
