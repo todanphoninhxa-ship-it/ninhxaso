@@ -1,0 +1,25 @@
+import fs from "node:fs";
+
+const functions = [
+  "feedback-create",
+  "push-register-citizen",
+  "push-register-admin",
+  "push-unregister-citizen",
+  "push-unregister-admin",
+];
+
+for (const name of functions) {
+  const path = `supabase/functions/${name}/index.ts`;
+  const source = fs.readFileSync(path, "utf8");
+  if (!source.includes('Deno.env.get("NX_ALLOWED_ORIGIN")')) {
+    throw new Error(`CORS origin must be environment-configurable: ${path}`);
+  }
+  if (!source.includes('"https://todanphoninhxa-ship-it.github.io"')) {
+    throw new Error(`Production origin fallback is missing: ${path}`);
+  }
+  if (/Access-Control-Allow-Origin["']?\\s*[:,=]\\s*["']\\*["']/.test(source)) {
+    throw new Error(`Wildcard CORS origin is forbidden: ${path}`);
+  }
+}
+
+console.log("Edge Function CORS origin checks passed. Configure NX_ALLOWED_ORIGIN separately for staging and production.");
