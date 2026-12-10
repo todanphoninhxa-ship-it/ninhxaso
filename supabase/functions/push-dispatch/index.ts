@@ -9,6 +9,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 const ADMIN_UID = "96770e00-51d0-494e-91f9-12d2f2dd58fa";
 const DELIVERY_PAGE_SIZE = 500;
+const DB_READ_TIMEOUT_MS = 8_000;
 const MAX_DELIVERIES_PER_SLICE = 25;
 const MAX_SLICE_MS = 45_000;
 const MAX_INVOCATION_MS = 90_000;
@@ -140,7 +141,8 @@ async function skipPendingDeliveries(
       .eq("status", "pending")
       .gt("id", lastDeliveryId)
       .order("id", { ascending: true })
-      .range(0, DELIVERY_PAGE_SIZE - 1);
+      .range(0, DELIVERY_PAGE_SIZE - 1)
+      .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
 
     if (error) throw new Error("Could not load pending deliveries to skip");
     const rows = (data || []) as Array<{ id: number }>;
@@ -229,7 +231,8 @@ Deno.serve(async (req: Request) => {
       const { data: outboxState, error: outboxStateError } = await supabase.from("push_outbox")
         .select("recipients_snapshotted_at")
         .eq("id", job.id)
-        .maybeSingle();
+        .maybeSingle()
+        .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
       if (outboxStateError || !outboxState) throw new Error("Outbox event state unavailable");
       const recipientsSnapshotted = Boolean(outboxState.recipients_snapshotted_at);
 
@@ -314,7 +317,8 @@ Deno.serve(async (req: Request) => {
           .eq("status", "pending")
           .gt("id", lastDeliveryId)
           .order("id", { ascending: true })
-          .range(0, DELIVERY_PAGE_SIZE - 1);
+          .range(0, DELIVERY_PAGE_SIZE - 1)
+          .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
         if (deliveryError) throw new Error("Could not load pending recipient delivery page");
 
         const pendingDeliveries = (deliveries || []) as DeliveryRow[];
@@ -328,6 +332,7 @@ Deno.serve(async (req: Request) => {
           ? await supabase.from("push_subscriptions")
             .select("id, endpoint, p256dh, auth_key, is_active")
             .in("id", subscriptionIds)
+            .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS))
           : { data: [], error: null };
         if (subscriptionsResult.error) throw new Error("Could not load snapshotted subscriptions");
 
@@ -428,7 +433,8 @@ Deno.serve(async (req: Request) => {
       const { count: pendingCount, error: pendingCountError } = await supabase.from("push_outbox_deliveries")
         .select("id", { count: "exact", head: true })
         .eq("event_id", job.id)
-        .eq("status", "pending");
+        .eq("status", "pending")
+        .abortSignal(AbortSignal.timeout(DB_READ_TIMEOUT_MS));
       if (pendingCountError) throw new Error("Could not verify pending delivery count");
       if ((pendingCount || 0) > 0 || errors.length > 0) {
         throw new Error(`${pendingCount || 0} recipient deliveries remain pending: ${errors.join(", ")}`);
