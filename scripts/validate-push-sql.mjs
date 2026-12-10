@@ -183,4 +183,15 @@ requireText(runtimeAudit, /prior_error/i, "runtime audit preserves original dead
 const runtimeAuditSql = runtimeAudit.split("\n").map((line) => line.replace(/--.*/, "")).join("\n");
 forbidText(runtimeAuditSql, /^\s*(insert|update|delete|truncate|alter|create|drop|grant|revoke)\b/im, "runtime audit must remain read-only");
 
+const testIntegration = fs.readFileSync("scripts/tests/push-migrations-integration.sql", "utf8");
+
+requireText(diagnostics, /has_function_privilege\('anon',\s*p\.oid,\s*'EXECUTE'\)/i, "read-only preflight checks effective anonymous RPC execution");
+requireText(diagnostics, /has_function_privilege\('authenticated',\s*p\.oid,\s*'EXECUTE'\)/i, "read-only preflight checks effective authenticated RPC execution");
+requireText(diagnostics, /has_table_privilege\('authenticated',\s*to_regclass/i, "read-only preflight checks effective authenticated table access");
+requireText(read("20261210000000_web_push_tables.sql"), /revoke all on function public\.nx_validate_feedback_push_link\(\) from public, anon, authenticated/i, "trigger validation function is not directly executable by clients");
+requireText(read("20261210000000_web_push_tables.sql"), /revoke all on function public\.nx_enqueue_feedback_created\(\) from public, anon, authenticated/i, "feedback trigger function is not directly executable by clients");
+requireText(read("20261210000000_web_push_tables.sql"), /revoke all on function public\.nx_enqueue_feedback_replied\(\) from public, anon, authenticated/i, "feedback reply trigger function is not directly executable by clients");
+requireText(announcement, /revoke all on function public\.nx_enqueue_announcement_published\(\) from public, anon, authenticated/i, "announcement trigger function is not directly executable by clients");
+requireText(testIntegration, /effective_acl_test/i, "integration suite checks effective table and RPC privileges");
+
 console.log("Push SQL static checks passed. This is text/structure validation only; it does not parse SQL or execute migrations.");
