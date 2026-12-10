@@ -8,7 +8,7 @@ Trạng thái: **Đánh giá kỹ thuật sơ bộ — chưa phải xác nhận 
 
 - Quy mô tổng cộng 3.000–5.000 nhân khẩu tự nó không phải tải dữ liệu lớn đối với PostgreSQL/Supabase nếu schema, chỉ mục, truy vấn và phân trang được thiết kế đúng.
 - Không thể suy ra 5.000 nhân khẩu = 5.000 người dùng đồng thời. Phải đo riêng số tài khoản, số thiết bị đăng ký push, số phiên đồng thời, lưu lượng đọc/ghi và đỉnh gửi phản ánh/thông báo.
-- Bộ gửi push hiện có outbox, phân trang 500, lease, retry và delivery ledger. Đây là nền tảng tốt, nhưng đường gửi hiện vẫn tuần tự từng thiết bị và thực hiện nhiều round-trip tới database cho từng thiết bị. Chưa có kiểm thử tải Supabase thật.
+- Bộ gửi push hiện có outbox, phân trang 500, lease, retry và delivery ledger. Fan-out tuần tự từng thiết bị, chia lát tối đa 25 recipient/45 giây, invocation tối đa 90 giây; vẫn có nhiều round-trip tới database cho từng thiết bị. Chưa có kiểm thử tải Supabase thật.
 - Quan trọng hơn: nhánh hiện tại có dấu hiệu được thiết kế cho **một TDP / một đơn vị quản trị** (UID quản trị cố định; chưa có bằng chứng tenant_id xuyên suốt dữ liệu và chính sách RLS). Không được triển khai cho nhiều TDP độc lập chỉ bằng cách tăng giới hạn người nhận. Cần hoàn thiện mô hình đa TDP và kiểm thử cách ly dữ liệu trước.
 - Giới hạn snapshot người nhận hiện tại là 10.000 subscription IDs/sự kiện. Đây là giới hạn kỹ thuật, không phải cam kết hiệu năng. Cách truyền và lưu snapshot hiện cần được đánh giá lại khi tăng quy mô.
 
@@ -31,7 +31,7 @@ Không dùng tổng nhân khẩu làm đại diện cho concurrency hoặc số 
 
 ### Đã có
 - Push event được đưa vào outbox thay vì gửi đồng bộ trong thao tác nghiệp vụ.
-- Worker claim theo lô tối đa 50 job/lần gọi RPC; dispatcher hiện claim 20 job/lần.
+- RPC claim hỗ trợ tối đa 50 job/lần, nhưng dispatcher chủ động claim từng event (`p_limit = 1`) ngay trước khi xử lý; mỗi invocation xử lý tối đa 20 lượt claim và bị chặn thêm bởi ngân sách thời gian 90 giây.
 - Subscription và delivery ledger đọc theo trang 500.
 - Lease token, lease renewal, retry/backoff và dead-letter.
 - Recipient snapshot bất biến; ledger lưu trạng thái từng thiết bị.
