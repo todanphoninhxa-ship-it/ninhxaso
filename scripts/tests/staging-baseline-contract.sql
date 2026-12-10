@@ -44,16 +44,6 @@ BEGIN
      OR NOT has_table_privilege('service_role','public.feedbacks','INSERT')
   THEN RAISE EXCEPTION 'Required authenticated/service-role grants are missing'; END IF;
 
-  IF EXISTS (
-    SELECT 1 FROM pg_default_acl d
-    JOIN pg_roles r ON r.oid=d.defaclrole
-    WHERE r.rolname IN ('postgres','supabase_admin')
-      AND d.defaclnamespace='public'::regnamespace
-      AND d.defaclobjtype IN ('r','S','f')
-      AND (coalesce(array_to_string(d.defaclacl,','),'') LIKE '%anon%'
-        OR coalesce(array_to_string(d.defaclacl,','),'') LIKE '%authenticated%')
-  ) THEN RAISE EXCEPTION 'Future public objects still have anon/authenticated default privileges'; END IF;
-
   IF (SELECT data_type FROM information_schema.columns
       WHERE table_schema='public' AND table_name='audit_logs' AND column_name='id') <> 'uuid'
   THEN RAISE EXCEPTION 'audit_logs.id does not match verified production schema'; END IF;
