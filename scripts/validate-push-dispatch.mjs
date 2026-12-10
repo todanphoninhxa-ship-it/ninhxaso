@@ -42,6 +42,9 @@ if (!source.includes("const MAX_INVOCATION_MS = 90_000")) {
 if (!source.includes('supabase.rpc("nx_yield_push_outbox"')) {
   throw new Error("Dispatcher must release the event lease when a slice is yielded");
 }
+if (!source.includes("if (!jobs?.length && yieldedEventIds.length > 0)")) {
+  throw new Error("Dispatcher must resume yielded events when no other event is ready");
+}
 if (!source.includes("yieldedEventIds.push(job.id)")) {
   throw new Error("Dispatcher must avoid reclaiming a yielded event in the same invocation");
 }
