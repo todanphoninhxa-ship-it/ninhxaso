@@ -171,3 +171,19 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - **Kế hoạch tiếp theo duy nhất:** thiết kế một bộ kiểm thử dispatcher fault-injection dùng provider giả lập để kiểm tra (a) accept rồi làm mất response, (b) request treo qua thời điểm lease hết hạn và worker cũ bị fencing; xác nhận số lần gửi/attempt, pending/delivered và retry. Chỉ sửa runtime nếu kiểm thử chứng minh có lỗi; nếu chỉ xác nhận khả năng gửi trùng at-least-once thì ghi nhận giới hạn và kiểm tra mitigation, không tuyên bố exactly-once.
 - **Bằng chứng CI hiện tại:** GitHub Actions run 410, ID `48465593346`, commit `3b057ed7134d3fd9126d242cf72310da9879ae37`, success (19 bước); run 411, ID `48465819292`, commit `3e848d1159c7192c25c15a422f0dbc89255be505`, success. Run 411 kiểm tra lại commit cập nhật sổ; không phải bằng chứng provider thật.
 - **Trạng thái NX-PUSH-016:** rà soát phạm vi test hoàn tất; chưa sửa code; khoảng trống provider/lease-in-flight được ghi nhận để xử lý một lần theo bộ fault-injection chuyên biệt.
+
+
+## 12. SỬA BIỂU TƯỢNG THÔNG BÁO VÀ MỞ DEEP LINK KHI OFFLINE — NX-PUSH-016
+
+- Phát hiện Service Worker dùng manifest.json làm icon và badge của Notification. Đây là JSON manifest, không phải tài nguyên ảnh; đã thay bằng notification-icon.svg và notification-badge.svg.
+- Đã thêm hai SVG vào cache assets của Service Worker để biểu tượng vẫn sẵn có khi thiết bị offline.
+- Đã tăng cache version từ ninhxaso-v1.5 lên ninhxaso-v1.6 để trình duyệt cài PWA nhận Service Worker và asset mới.
+- Đã bổ sung navigation fallback: URL deep link có query string (tab=feedback, tab=news, section=admin-feedback) được phục vụ từ cached index.html khi cache không có URL có query; query vẫn giữ trên URL để app điều hướng sau khi khởi tạo.
+- Đã bổ sung static guard cho ảnh notification và offline app-shell fallback; workflow có bước node --check sw.js.
+- CI run 413 thất bại ở bước kiểm tra inline JavaScript do biểu thức regex trong workflow bị escape kép khi thêm bước mới; đã sửa regex về dạng chuẩn.
+- GitHub Actions run 414, ID 48466370984, commit 55a0f01c70ce98d919cea2e01481cd97804e6589: **success**, đủ 20 bước, bao gồm kiểm tra inline JS, Service Worker JS, SQL/static checks, PostgreSQL integration, dispatcher, sáu Edge Function security invariants, Retry-After unit tests và Deno type-check.
+- Trạng thái NX-PUSH-016: đã sửa trên feature branch + CI đạt. Hành vi notification icon/deep-link trên iOS/Android thật vẫn chờ staging; không coi CI là kiểm thử thiết bị.
+
+### Việc tiếp theo sau NX-PUSH-016
+
+**NX-PUSH-017 — Đối chiếu event → người nhận → nội dung → tag → URL:** kiểm tra từng loại feedback_created, feedback_replied, feedback_resolved và announcement_published; bảo đảm payload phản ánh không chứa nội dung riêng tư, recipient đúng nhóm, URL đích khớp applyNotificationDeepLink và tag ổn định. Bổ sung static guards cho các liên kết này, sau đó mới chuyển sang cổng staging NX-STAGE-001.
