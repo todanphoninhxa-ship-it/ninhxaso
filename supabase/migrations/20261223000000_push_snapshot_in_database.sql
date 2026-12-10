@@ -1,5 +1,5 @@
 -- NINH XA SO V1 - Snapshot push recipients inside PostgreSQL
--- Avoid materializing thousands of subscription rows and UUIDs in Edge Function memory.
+-- Keep the Edge Function memory bounded and cap candidate materialization at 10,001 rows.
 begin;
 
 create or replace function public.nx_snapshot_push_recipients_from_db(
@@ -15,6 +15,7 @@ declare
   v_snapshot_at timestamptz;
   v_event_type text;
   v_feedback_id uuid;
+  v_candidate_count integer;
   v_recipient_count integer;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then
@@ -47,37 +48,88 @@ begin
     return coalesce(v_recipient_count, 0);
   end if;
 
+  -- Each branch materializes at most 10,001 candidate IDs in one SQL statement.
+  -- Counting and insertion share one MVCC statement snapshot, so a concurrent
+  -- registration cannot slip between a separate count and insert.
   if v_event_type = 'feedback_created' then
-    insert into public.push_outbox_deliveries(event_id, subscription_id)
-    select p_id, ps.id
-    from public.push_subscriptions ps
-    where ps.is_active = true
-      and ps.audience = 'admin'
-      and ps.admin_user_id = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid
-    on conflict (event_id, subscription_id) do nothing;
+    with candidates as materialized (
+      select ps.id
+      from public.push_subscriptions ps
+      where ps.is_active = true
+        and ps.audience = 'admin'
+        and ps.admin_user_id = '96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid
+      order by ps.id
+      limit 10001
+    ),
+    candidate_count as (
+      select count(*)::integer as total from candidates
+    ),
+    inserted as (
+      insert into public.push_outbox_deliveries(event_id, subscription_id)
+      select p_id, candidates.id
+      from candidates
+      cross join candidate_count
+      where candidate_count.total <= 10000
+      on conflict (event_id, subscription_id) do nothing
+      returning 1
+    )
+    select candidate_count.total, (select count(*)::integer from inserted)
+    into v_candidate_count, v_recipient_count
+    from candidate_count;
   elsif v_event_type = 'announcement_published' then
-    insert into public.push_outbox_deliveries(event_id, subscription_id)
-    select p_id, ps.id
-    from public.push_subscriptions ps
-    where ps.is_active = true and ps.audience = 'citizen'
-    on conflict (event_id, subscription_id) do nothing;
+    with candidates as materialized (
+      select ps.id
+      from public.push_subscriptions ps
+      where ps.is_active = true and ps.audience = 'citizen'
+      order by ps.id
+      limit 10001
+    ),
+    candidate_count as (
+      select count(*)::integer as total from candidates
+    ),
+    inserted as (
+      insert into public.push_outbox_deliveries(event_id, subscription_id)
+      select p_id, candidates.id
+      from candidates
+      cross join candidate_count
+      where candidate_count.total <= 10000
+      on conflict (event_id, subscription_id) do nothing
+      returning 1
+    )
+    select candidate_count.total, (select count(*)::integer from inserted)
+    into v_candidate_count, v_recipient_count
+    from candidate_count;
   elsif v_event_type in ('feedback_replied', 'feedback_resolved') then
-    insert into public.push_outbox_deliveries(event_id, subscription_id)
-    select p_id, ps.id
-    from public.feedback_push_links fpl
-    join public.push_subscriptions ps on ps.id = fpl.subscription_id
-    where fpl.feedback_id = v_feedback_id
-      and ps.is_active = true
-      and ps.audience = 'citizen'
-    on conflict (event_id, subscription_id) do nothing;
+    with candidates as materialized (
+      select ps.id
+      from public.feedback_push_links fpl
+      join public.push_subscriptions ps on ps.id = fpl.subscription_id
+      where fpl.feedback_id = v_feedback_id
+        and ps.is_active = true
+        and ps.audience = 'citizen'
+      order by ps.id
+      limit 10001
+    ),
+    candidate_count as (
+      select count(*)::integer as total from candidates
+    ),
+    inserted as (
+      insert into public.push_outbox_deliveries(event_id, subscription_id)
+      select p_id, candidates.id
+      from candidates
+      cross join candidate_count
+      where candidate_count.total <= 10000
+      on conflict (event_id, subscription_id) do nothing
+      returning 1
+    )
+    select candidate_count.total, (select count(*)::integer from inserted)
+    into v_candidate_count, v_recipient_count
+    from candidate_count;
   else
     raise exception 'Unsupported push event type for recipient snapshot';
   end if;
 
-  -- The row count comes from the same INSERT snapshot, so concurrent device
-  -- registrations cannot bypass the safety ceiling between count and insert.
-  get diagnostics v_recipient_count = row_count;
-  if v_recipient_count > 10000 then
+  if v_candidate_count > 10000 then
     raise exception 'Recipient snapshot exceeds the 10000-device safety limit';
   end if;
 
