@@ -2,7 +2,7 @@
 
 Cập nhật: 10/12/2026  
 Nhánh: `feature/audit-push-notifications-2026-12-10`  
-Commit đã kiểm tra: `5eaa05c0fbfc7def62b0c7cfa7e4cfdbfa211147`  
+Commit đã kiểm tra gần nhất: `b7ca800426fbc37024ff0773dbbf2a831deb81a8` (CI run 388 success); bản sửa preflight mới nhất: `4dcdda74e05c9cf615d8dd405f175387b811674c` (đang chờ CI).  
 Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằng chứng kiểm tra tương ứng. Kiểm thử CI không được diễn giải thành nghiệm thu staging hoặc production.
 
 ## 1. ĐÃ HOÀN THÀNH – ĐẠT TRONG PHẠM VI CI / MÃ NGUỒN
@@ -12,12 +12,12 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 | NX-PUSH-001 | Bộ kiểm tra CI cho NINH XÁ SỐ V1 | GitHub Actions run 387, run ID `48459810508`, commit `5eaa05c`, conclusion `success` | Tất cả bước của job validate đều hoàn tất thành công. |
 | NX-PUSH-002 | Kiểm tra JavaScript ứng dụng inline | Run 387, step “Check inline application JavaScript” success | Kiểm tra tĩnh/CI, không thay thế kiểm thử giao diện trên thiết bị. |
 | NX-PUSH-003 | Kiểm tra tĩnh SQL migration và cấu hình fail-closed/CORS | Run 387: các step SQL migrations, Web Push client, Edge Function CORS đều success | Xác nhận các invariant trong mã nguồn được kiểm tra. |
-| NX-PUSH-004 | Chạy bộ 14 migration và integration SQL trên PostgreSQL CI | Run 381, step “Execute Web Push migrations against PostgreSQL” success | PostgreSQL CI fixture; không phải Supabase staging/production. |
-| NX-PUSH-005 | Kiểm tra dispatcher, lease/fairness và giới hạn fan-out | Run 381, step “Validate lease-safe push dispatcher” success | Validator mã nguồn; chưa đo tải trên hạ tầng thật. |
-| NX-PUSH-006 | Kiểm tra 6 Edge Function security invariants | Run 381, step “Validate six Edge Function security invariants” success | Kiểm tra tĩnh; chưa xác minh JWT/RLS/gateway trên Supabase thật. |
-| NX-PUSH-007 | Deno type-check cho Supabase Edge Functions | Run 381, step “Type-check Supabase Edge Functions” success | Xác nhận kiểu biên dịch; chưa chứng minh runtime provider tương thích. |
+| NX-PUSH-004 | Chạy bộ 14 migration và integration SQL trên PostgreSQL CI | Run 387, step “Execute Web Push migrations against PostgreSQL” success | PostgreSQL CI fixture; không phải Supabase staging/production. |
+| NX-PUSH-005 | Kiểm tra dispatcher, lease/fairness và giới hạn fan-out | Run 387, step “Validate lease-safe push dispatcher” success | Validator mã nguồn; chưa đo tải trên hạ tầng thật. |
+| NX-PUSH-006 | Kiểm tra 6 Edge Function security invariants | Run 387, step “Validate six Edge Function security invariants” success | Kiểm tra tĩnh; chưa xác minh JWT/RLS/gateway trên Supabase thật. |
+| NX-PUSH-007 | Deno type-check cho Supabase Edge Functions | Run 387, step “Type-check Supabase Edge Functions” success | Xác nhận kiểu biên dịch; chưa chứng minh runtime provider tương thích. |
 | NX-PUSH-008 | Bổ sung xử lý kết quả DB không xác định do lỗi mạng/timeout | Commit `a1d05dd`; validator dispatcher và Deno type-check ở run 387 đạt | Lỗi transport có thể xảy ra sau commit được coi là ambiguous; tránh tăng failure budget sai và dựa vào lease recovery. |
-| NX-PUSH-009 | Bảo toàn nguyên nhân lỗi qua các lớp bọc lỗi DB | Commit `a1d05dd`; static validator run 381 đạt | Giúp nhận diện lỗi mạng/timeout ở lớp xử lý ngoài. |
+| NX-PUSH-009 | Bảo toàn nguyên nhân lỗi qua các lớp bọc lỗi DB | Commit `a1d05dd`; static validator run 387 đạt | Giúp nhận diện lỗi mạng/timeout ở lớp xử lý ngoài. |
 | NX-PUSH-010 | Bổ sung test giới hạn snapshot 10.001 recipient và dọn fixture | Integration SQL test chạy trong run 387 thành công | Kiểm tra từ chối vượt giới hạn 10.000, không ghi snapshot/delivery một phần trong PostgreSQL CI fixture. |
 | NX-PUSH-011 | Cập nhật tài liệu staging, checklist triển khai và scale readiness | Commit trên feature branch; nội dung được rà soát cùng runbook | Tài liệu đã phản ánh migration 23, giới hạn snapshot và timeout DB; không đồng nghĩa đã triển khai. |
 
@@ -56,4 +56,12 @@ Nguyên tắc: chỉ đánh dấu **ĐÃ HOÀN THÀNH – ĐẠT** khi có bằn
 - Đối chiếu branch với `main`: ahead 468, behind 0. Không merge/deploy production.
 - Rà soát lại các luồng lease/yield/resume, retry, snapshot 10.000 recipient, xử lý DB ambiguous, kiểm tra endpoint và log: trong phạm vi mã nguồn đã đọc, chưa xác định được lỗi code mới cần sửa. Đây không phải tuyên bố không còn lỗi.
 - Việc chưa hoàn tất vẫn là toàn bộ NX-STAGE-001 đến NX-STAGE-009 ở mục 2; các mục này là cổng xác minh staging/runtime, không được tự động coi là lỗi code đã khắc phục.
+
+
+## 6. PHÁT HIỆN VÀ KHẮC PHỤC TRONG VÒNG RÀ SOÁT TIẾP THEO
+
+- Phát hiện thiếu sót trong tài liệu kiểm tra staging chỉ đọc `supabase/diagnostics/20261210_push_security_preflight.sql`: danh sách hàm đặc quyền chưa bao gồm `nx_snapshot_push_recipients_from_db` và `nx_yield_push_outbox`; danh sách migration lịch sử mới dừng ở migration 19, bỏ sót migration 20–23.
+- Đã sửa trên feature branch tại commit `4dcdda74e05c9cf615d8dd405f175387b811674c`: bổ sung hai RPC mới và các migration 20–23 vào các truy vấn preflight. Script vẫn chỉ SELECT, không thay đổi schema hoặc dữ liệu.
+- Trạng thái: **Đã sửa trên nhánh – chờ CI mới**. Chưa chạy script trên Supabase staging; chưa đánh dấu staging đạt.
+- CI run 388 tại commit `b7ca800426fbc37024ff0773dbbf2a831deb81a8` đã success toàn bộ 27 bước. Run 388 diễn ra trước bản sửa preflight ở commit `4dcdda74`, vì vậy không dùng run 388 làm bằng chứng kiểm tra commit mới.
 
