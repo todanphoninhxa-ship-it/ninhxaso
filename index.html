@@ -1924,7 +1924,7 @@ async function saveNewAdminPassword() {
       if (!t) return alert('Không tìm thấy công việc.');
       window.nxTaskDetailAttachments = [];
       window.nxTaskAttachmentUrls = {};
-      openModal('Chi tiết công việc', '<div class="card"><span class="badge">' + esc(t.status || 'Chưa bắt đầu') + '</span><div class="card-title">' + esc(t.title) + '</div><div class="card-meta">Phụ trách: ' + esc(t.assignee || 'Chưa phân công') + '</div><div class="card-meta">Hạn: ' + formatTaskDate(t.deadline) + '</div>' + (t.description ? '<div class="task-detail-line">' + esc(t.description) + '</div>' : '') + '<div class="section-header"><h3>Kết quả thực hiện</h3></div><div class="card-body">' + esc(t.result || 'Chưa cập nhật kết quả.') + '</div></div><div class="section-header"><h3>Tài liệu và hình ảnh đính kèm</h3></div><div id="taskEvidenceList"><p class="card-meta">Đang tải minh chứng...</p></div><div class="section-header"><h3>Lịch sử công việc</h3></div><div id="taskHistoryList"><p class="card-meta">Đang tải lịch sử...</p></div>');
+      openModal('Chi tiết công việc', '<div class="card"><span class="badge">' + esc(t.status || 'Chưa bắt đầu') + '</span><div class="card-title">' + esc(t.title) + '</div><div class="card-meta">Phụ trách: ' + esc(t.assignee || 'Chưa phân công') + '</div><div class="card-meta">Hạn: ' + formatTaskDate(t.deadline) + '</div>' + (t.description ? '<div class="task-detail-line">' + esc(t.description) + '</div>' : '') + '<div class="section-header"><h3>Kết quả thực hiện</h3></div><div class="card-body">' + esc(t.result || 'Chưa cập nhật kết quả.') + '</div></div><div class="section-header"><h3>Tài liệu và hình ảnh đính kèm</h3></div><div id="taskEvidenceList"><p class="card-meta">Đang tải tài liệu và hình ảnh...</p></div><div class="section-header"><h3>Lịch sử công việc</h3></div><div id="taskHistoryList"><p class="card-meta">Đang tải lịch sử...</p></div>');
       const [eventResult, attachmentResult] = await Promise.all([
         sb.from('task_events').select('*').eq('task_id', id).order('created_at', { ascending: false }).limit(50),
         sb.from('task_attachments').select('*').eq('task_id', id).order('created_at', { ascending: false })
@@ -1935,7 +1935,7 @@ async function saveNewAdminPassword() {
       if (eventResult.error) history.innerHTML = '<p class="card-meta">Chưa tải được lịch sử: ' + esc(eventResult.error.message) + '</p>';
       else history.innerHTML = (eventResult.data || []).map(ev => '<div class="task-history-item"><strong>' + esc(ev.summary) + '</strong><div class="card-meta">' + new Date(ev.created_at).toLocaleString('vi-VN') + '</div></div>').join('') || '<p class="card-meta">Chưa có sự kiện lịch sử.</p>';
       if (attachmentResult.error) {
-        evidence.innerHTML = '<p class="card-meta">Chưa tải được minh chứng: ' + esc(attachmentResult.error.message) + '</p>';
+        evidence.innerHTML = '<p class="card-meta">Chưa tải được tài liệu và hình ảnh: ' + esc(attachmentResult.error.message) + '</p>';
         return;
       }
       const rows = attachmentResult.data || [];
