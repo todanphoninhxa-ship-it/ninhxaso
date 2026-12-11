@@ -642,6 +642,14 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     .task-history-item{border-left:2px solid #C9DDF8;padding:2px 0 10px 11px;margin:0 0 8px 4px}
     .task-history-item:last-child{padding-bottom:0}
 
+
+    .admin-management-objective{position:relative;overflow:hidden;margin:0 0 13px;padding:13px 15px 14px;border:1px solid #C8DDF8;border-left:4px solid #E8BE61;border-radius:15px;background:linear-gradient(110deg,#F0F6FF 0%,#FFFFFF 72%);box-shadow:0 3px 10px rgba(18,53,104,.07)}
+    .admin-management-objective:after{content:"";position:absolute;width:92px;height:92px;right:-28px;top:-42px;border:1px solid rgba(40,117,213,.16);border-radius:50%;box-shadow:0 0 0 12px rgba(40,117,213,.035),0 0 0 25px rgba(40,117,213,.025);pointer-events:none}
+    .admin-objective-kicker{position:relative;z-index:1;margin-bottom:6px;color:#8A641C;font-size:10px;font-weight:900;letter-spacing:1.15px}
+    .admin-management-objective h3{position:relative;z-index:1;color:#123568;font-size:16px;line-height:1.25;font-weight:950;letter-spacing:.55px}
+    .admin-management-objective p{position:relative;z-index:1;margin-top:4px;color:#315987;font-size:12px;line-height:1.45;font-weight:750}
+    @media(max-width:380px){.admin-management-objective{padding:12px 12px}.admin-management-objective h3{font-size:15px}.admin-management-objective p{font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -788,6 +796,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <div class="admin-status"><span class="admin-status-dot"></span><span id="adminEmailLabel">Khu vực quản trị</span></div>
         </div>
       </div>
+      <section class="admin-management-objective" aria-label="Mục tiêu quản lý Ninh Xá Số">
+        <div class="admin-objective-kicker">MỤC TIÊU QUẢN LÝ</div>
+        <h3>MỘT HỆ THỐNG</h3>
+        <p>Nhiều nghiệp vụ – Dữ liệu liên thông – Có lịch sử truy vết</p>
+      </section>
       <div class="stats-grid" style="display:none" aria-hidden="true">
         <div class="stat-box"><span>📋 Nhiệm vụ</span><strong id="statTasks">0</strong></div>
         <div class="stat-box"><span>💬 Phản ánh chờ</span><strong id="statFeedback">0</strong></div>
