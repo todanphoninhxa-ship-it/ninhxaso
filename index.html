@@ -1584,7 +1584,12 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       };
       if (!pages.home || !pages.feedback || !pages.tasks || !pages.announcements) return;
       const target = pages[page] ? page : 'home';
-      Object.entries(pages).forEach(([key, el]) => el.classList.toggle('active', key === target));
+      Object.entries(pages).forEach(([key, el]) => {
+        const isTarget = key === target;
+        el.classList.toggle('active', isTarget);
+        // NX-FIX-ADMIN-WORKSPACE-001: đặt display inline để trạng thái trang không phụ thuộc CSS cascade.
+        el.style.display = isTarget ? 'block' : 'none';
+      });
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (target === 'feedback') { showAdminFeedbackSection('active'); loadAdminFeedbackRequests(); }
       if (target === 'tasks') renderAdminTaskPage();
