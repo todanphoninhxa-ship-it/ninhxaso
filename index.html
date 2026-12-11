@@ -1660,7 +1660,7 @@ async function saveNewAdminPassword() {
         const preview = taskCanPreviewImage(mime) ? URL.createObjectURL(file) : '';
         if (preview) window.nxTaskPreviewUrls.push(preview);
         return '<div class="task-file-row">' +
-          (preview ? '<img class="task-file-thumb" src="' + esc(preview) + '" alt="Xem trước ảnh minh chứng"/>' : '<div class="task-file-thumb" style="display:grid;place-items:center;font-size:20px;">📄</div>') +
+          (preview ? '<img class="task-file-thumb" src="' + esc(preview) + '" alt="Xem trước hình ảnh đính kèm"/>' : '<div class="task-file-thumb" style="display:grid;place-items:center;font-size:20px;">📄</div>') +
           '<div class="task-file-info"><strong>' + esc(file.name) + '</strong><small>' + taskFileSize(file.size) + '</small></div>' +
           '<button type="button" class="btn btn-outline btn-sm" onclick="removeTaskPendingFile(\'' + key + '\',' + index + ')">Bỏ</button></div>';
       }).join('');
@@ -1670,7 +1670,7 @@ async function saveNewAdminPassword() {
       if (!target) return;
       const rows = window.nxTaskEditAttachments || [];
       if (!rows.length) {
-        target.innerHTML = '<p class="card-meta">Công việc chưa có tệp minh chứng đang sử dụng.</p>';
+        target.innerHTML = '<p class="card-meta">Công việc chưa có tài liệu đính kèm đang sử dụng.</p>';
         return;
       }
       target.innerHTML = rows.map(row => {
@@ -1702,7 +1702,7 @@ async function saveNewAdminPassword() {
       });
       if (uploadError) {
         await sb.from('task_attachments').update({ status: 'upload_failed' }).eq('id', meta.id);
-        await logTaskEvent(taskId, 'attachment_upload_failed', 'Tải tệp minh chứng thất bại: ' + file.name, null, { attachment_id: meta.id, file_name: file.name });
+        await logTaskEvent(taskId, 'attachment_upload_failed', 'Tải tài liệu đính kèm thất bại: ' + file.name, null, { attachment_id: meta.id, file_name: file.name });
         throw new Error(file.name + ': ' + uploadError.message);
       }
       const { error: finalizeError } = await sb.from('task_attachments').update({
@@ -1712,7 +1712,7 @@ async function saveNewAdminPassword() {
         await logTaskEvent(taskId, 'attachment_upload_pending', 'Tệp đã tải lên nhưng chưa cập nhật được trạng thái: ' + file.name, null, { attachment_id: meta.id, storage_path: path });
         throw new Error(file.name + ': tệp đã tải lên nhưng trạng thái chưa xác nhận được.');
       }
-      const logged = await logTaskEvent(taskId, 'attachment_added', 'Thêm tệp minh chứng: ' + file.name, null, {
+      const logged = await logTaskEvent(taskId, 'attachment_added', 'Thêm tài liệu đính kèm: ' + file.name, null, {
         attachment_id: meta.id, file_name: file.name, mime_type: mime, file_size: file.size
       });
       if (!logged) throw new Error(file.name + ': tệp đã tải lên nhưng chưa ghi được lịch sử kiểm toán.');
@@ -1749,11 +1749,11 @@ async function saveNewAdminPassword() {
       const row = (window.nxTaskEditAttachments || []).find(item => item.id === id);
       const detailRow = window.nxTaskDetailAttachments?.find(item => item.id === id);
       const file = row || detailRow;
-      if (!url || !file) return alert('Không mở được tệp minh chứng. Anh vui lòng tải lại chi tiết công việc.');
+      if (!url || !file) return alert('Không mở được tài liệu đính kèm. Anh vui lòng tải lại chi tiết công việc.');
       if (taskCanPreviewImage(file.mime_type)) {
-        openModal('Ảnh minh chứng', '<img src="' + esc(url) + '" alt="Ảnh minh chứng công việc" style="width:100%;height:auto;border-radius:10px;"/>');
+        openModal('Hình ảnh đính kèm', '<img src="' + esc(url) + '" alt="Hình ảnh đính kèm công việc" style="width:100%;height:auto;border-radius:10px;"/>');
       } else {
-        openModal('Tệp minh chứng', '<div class="notice-box">' + esc(file.original_name) + '</div><a class="btn btn-primary btn-block" href="' + esc(url) + '" target="_blank" rel="noopener">Mở / tải tệp</a>');
+        openModal('Tài liệu đính kèm', '<div class="notice-box">' + esc(file.original_name) + '</div><a class="btn btn-primary btn-block" href="' + esc(url) + '" target="_blank" rel="noopener">Mở / tải tệp</a>');
       }
     }
 
@@ -1765,7 +1765,7 @@ async function saveNewAdminPassword() {
         <div class="form-group"><label>Nội dung / yêu cầu thực hiện</label><textarea id="taskDescription" class="form-control" maxlength="3000" placeholder="Mô tả việc cần làm, yêu cầu hoặc địa điểm thực hiện"></textarea></div>
         <div class="form-group"><label>Phụ trách</label><input id="taskAssignee" class="form-control" maxlength="160" value="Ban điều hành TDP"/></div>
         <div class="form-group"><label>Hạn hoàn thành</label><input id="taskDeadline" class="form-control" type="date"/></div>
-        <div class="task-attachment-panel"><strong>Ảnh / tệp minh chứng hiện trạng</strong><input id="taskFiles" class="task-file-input" type="file" accept="${TASK_ATTACHMENT_ACCEPT}" multiple onchange="onTaskFilesSelected('create',this.files)"/><div class="task-file-help">Ảnh JPEG, PNG, WEBP; tệp PDF, Word, Excel. Tối đa 10 MB mỗi tệp. Tệp được lưu riêng tư.</div><div id="taskPendingFiles" class="task-file-list"></div></div>
+        <div class="task-attachment-panel"><strong>Tài liệu và hình ảnh đính kèm hiện trạng</strong><input id="taskFiles" class="task-file-input" type="file" accept="${TASK_ATTACHMENT_ACCEPT}" multiple onchange="onTaskFilesSelected('create',this.files)"/><div class="task-file-help">Ảnh JPEG, PNG, WEBP; tệp PDF, Word, Excel. Tối đa 10 MB mỗi tệp. Tệp được lưu riêng tư.</div><div id="taskPendingFiles" class="task-file-list"></div></div>
         <button class="btn btn-primary btn-block" onclick="addTask()">Giao việc</button>
       `);
     }
@@ -1808,7 +1808,7 @@ async function saveNewAdminPassword() {
       clearTaskFilePreviews();
       const { data: attachments, error: attachmentError } = await sb.from('task_attachments')
         .select('*').eq('task_id', id).eq('status', 'active').order('created_at', { ascending: true });
-      if (attachmentError) return alert('Không tải được tệp minh chứng: ' + attachmentError.message);
+      if (attachmentError) return alert('Không tải được tài liệu đính kèm: ' + attachmentError.message);
       window.nxTaskEditAttachments = attachments || [];
       window.nxTaskRemoveAttachmentIds = [];
       openModal('Chỉnh sửa công việc', `
@@ -1816,8 +1816,8 @@ async function saveNewAdminPassword() {
         <div class="form-group"><label>Nội dung / yêu cầu</label><textarea id="taskEditDescription" class="form-control" maxlength="3000">${esc(t.description || '')}</textarea></div>
         <div class="form-group"><label>Phụ trách</label><input id="taskEditAssignee" class="form-control" maxlength="160" value="${esc(t.assignee || '')}"/></div>
         <div class="form-group"><label>Hạn hoàn thành</label><input id="taskEditDeadline" class="form-control" type="date" value="${/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(t.deadline || '') ? t.deadline : ''}"/></div>
-        <div class="task-attachment-panel"><strong>Tệp minh chứng đang sử dụng</strong><div id="taskEditExistingAttachments" class="task-file-list"></div><div class="task-file-help">Bấm “Gỡ khi lưu” để bỏ tệp khỏi nội dung hiện tại. Tệp cũ vẫn được giữ trong kho minh chứng nội bộ.</div></div>
-        <div class="task-attachment-panel"><strong>Thêm ảnh / tệp minh chứng</strong><input id="taskEditFiles" class="task-file-input" type="file" accept="${TASK_ATTACHMENT_ACCEPT}" multiple onchange="onTaskFilesSelected('edit',this.files)"/><div class="task-file-help">Tối đa 10 MB mỗi tệp. Ảnh được xem trước trước khi lưu.</div><div id="taskEditPendingFiles" class="task-file-list"></div></div>
+        <div class="task-attachment-panel"><strong>Tài liệu và hình ảnh đính kèm đang sử dụng</strong><div id="taskEditExistingAttachments" class="task-file-list"></div><div class="task-file-help">Bấm “Gỡ khi lưu” để bỏ tệp khỏi nội dung hiện tại. Tệp cũ vẫn được giữ trong kho tài liệu đính kèm nội bộ.</div></div>
+        <div class="task-attachment-panel"><strong>Thêm tài liệu và hình ảnh đính kèm</strong><input id="taskEditFiles" class="task-file-input" type="file" accept="${TASK_ATTACHMENT_ACCEPT}" multiple onchange="onTaskFilesSelected('edit',this.files)"/><div class="task-file-help">Tối đa 10 MB mỗi tệp. Ảnh được xem trước trước khi lưu.</div><div id="taskEditPendingFiles" class="task-file-list"></div></div>
         <button class="btn btn-primary btn-block" onclick="saveTaskEdit('${id}')">Lưu thay đổi</button>
       `);
       renderTaskExistingAttachments();
@@ -1924,7 +1924,7 @@ async function saveNewAdminPassword() {
       if (!t) return alert('Không tìm thấy công việc.');
       window.nxTaskDetailAttachments = [];
       window.nxTaskAttachmentUrls = {};
-      openModal('Chi tiết công việc', '<div class="card"><span class="badge">' + esc(t.status || 'Chưa bắt đầu') + '</span><div class="card-title">' + esc(t.title) + '</div><div class="card-meta">Phụ trách: ' + esc(t.assignee || 'Chưa phân công') + '</div><div class="card-meta">Hạn: ' + formatTaskDate(t.deadline) + '</div>' + (t.description ? '<div class="task-detail-line">' + esc(t.description) + '</div>' : '') + '<div class="section-header"><h3>Kết quả thực hiện</h3></div><div class="card-body">' + esc(t.result || 'Chưa cập nhật kết quả.') + '</div></div><div class="section-header"><h3>Ảnh / tệp minh chứng</h3></div><div id="taskEvidenceList"><p class="card-meta">Đang tải minh chứng...</p></div><div class="section-header"><h3>Lịch sử công việc</h3></div><div id="taskHistoryList"><p class="card-meta">Đang tải lịch sử...</p></div>');
+      openModal('Chi tiết công việc', '<div class="card"><span class="badge">' + esc(t.status || 'Chưa bắt đầu') + '</span><div class="card-title">' + esc(t.title) + '</div><div class="card-meta">Phụ trách: ' + esc(t.assignee || 'Chưa phân công') + '</div><div class="card-meta">Hạn: ' + formatTaskDate(t.deadline) + '</div>' + (t.description ? '<div class="task-detail-line">' + esc(t.description) + '</div>' : '') + '<div class="section-header"><h3>Kết quả thực hiện</h3></div><div class="card-body">' + esc(t.result || 'Chưa cập nhật kết quả.') + '</div></div><div class="section-header"><h3>Tài liệu và hình ảnh đính kèm</h3></div><div id="taskEvidenceList"><p class="card-meta">Đang tải minh chứng...</p></div><div class="section-header"><h3>Lịch sử công việc</h3></div><div id="taskHistoryList"><p class="card-meta">Đang tải lịch sử...</p></div>');
       const [eventResult, attachmentResult] = await Promise.all([
         sb.from('task_events').select('*').eq('task_id', id).order('created_at', { ascending: false }).limit(50),
         sb.from('task_attachments').select('*').eq('task_id', id).order('created_at', { ascending: false })
@@ -1950,12 +1950,12 @@ async function saveNewAdminPassword() {
           }
         }
         const label = row.status === 'active' ? 'Đang sử dụng'
-          : row.status === 'removed' ? 'Đã gỡ · lưu trong kho minh chứng'
+          : row.status === 'removed' ? 'Đã gỡ · lưu trong kho tài liệu đính kèm'
           : row.status === 'pending' ? 'Đang chờ xác nhận tải lên' : 'Tải lên chưa thành công';
         return '<div class="task-file-row"><div class="task-file-thumb" style="display:grid;place-items:center;font-size:20px;">' + (row.mime_type.startsWith('image/') ? '🖼️' : '📄') + '</div><div class="task-file-info"><strong>' + esc(row.original_name) + '</strong><small>' + taskFileSize(Number(row.file_size)) + ' · ' + new Date(row.created_at).toLocaleString('vi-VN') + '</small><div class="task-evidence-status">' + label + '</div></div>' +
           (url ? '<button type="button" class="btn btn-outline btn-sm" onclick="openTaskAttachmentPreview(\'' + row.id + '\')">Xem tệp</button>' : '') + '</div>';
       }));
-      evidence.innerHTML = rendered.join('') || '<p class="card-meta">Chưa có ảnh hoặc tệp minh chứng.</p>';
+      evidence.innerHTML = rendered.join('') || '<p class="card-meta">Chưa có ảnh hoặc tài liệu đính kèm.</p>';
     }
     async function savePublicInfo(k) {
       if (!requireAdmin()) return;
