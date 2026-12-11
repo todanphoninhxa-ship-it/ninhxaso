@@ -185,6 +185,18 @@
     @media(max-width:360px){#citizenArea>#tab-home>.grid-menu{gap:6px}#citizenArea .menu-card{min-height:120px;padding:8px 3px}#citizenArea .menu-icon{width:47px;height:47px;flex-basis:47px;font-size:23px}#adminArea .menu-card{padding:7px 5px;gap:5px}#adminArea .menu-icon{width:35px;height:35px;flex-basis:35px;font-size:19px}}
 
   
+/* Tăng độ rõ icon: nét viền dày hơn, kích thước hiển thị lớn hơn */ 
+.menu-icon svg{width:30px;height:30px;stroke-width:2.45}
+#adminArea .menu-icon svg{width:82%;height:82%;stroke-width:2.45}
+.nav-item span.icon svg{width:25px;height:25px;stroke-width:2.35}
+.welcome-symbol svg,.admin-profile-icon svg{stroke-width:2.35}
+#citizenArea .citizen-action-icon svg,#citizenArea .citizen-info-icon svg,#citizenArea .citizen-utility-icon svg{width:30px;height:30px;stroke-width:2.7}
+#citizenArea .citizen-info-icon svg *{stroke-width:2.7}
+#citizenArea .citizen-info-card.citizen-finance-card{min-height:82px;padding:15px 16px;gap:14px;border:1.5px solid #D5E3F5;border-left:4px solid #D5A63D;border-radius:17px;background:linear-gradient(110deg,#FFF9E9,#FFFFFF);box-shadow:0 4px 12px rgba(18,53,104,.09)}
+#citizenArea .citizen-info-card.citizen-finance-card .citizen-info-icon{width:54px;height:54px;flex-basis:54px;border-radius:15px}
+#citizenArea .citizen-info-card.citizen-finance-card .citizen-info-icon svg{width:38px;height:38px}
+#citizenArea .citizen-info-card.citizen-finance-card strong{font-size:16px;line-height:1.3}
+#citizenArea .citizen-info-card.citizen-finance-card small{font-size:12px;line-height:1.4}
 /* Hiệu chỉnh vòng 2: biểu tượng vector đồng bộ và thẻ khẩu hiệu thuôn đáy */
 .menu-icon svg,.welcome-symbol svg,.admin-profile-icon svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #citizenArea .menu-icon{border:1px solid rgba(255,255,255,.32);box-shadow:inset 0 1px 2px rgba(255,255,255,.24),0 2px 5px rgba(9,54,119,.12)}
@@ -680,11 +692,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     @media(max-width:380px){.admin-management-objective{padding:12px 12px}.admin-objective-slogan{grid-template-columns:1fr;gap:4px}.admin-objective-slogan span{font-size:12px}#adminArea .admin-profile-copy>.admin-profile-slogan{font-size:10.5px;line-height:1.4}}
 
 
-    .app-update-panel{display:none;margin:4px auto 8px;padding:7px 10px;max-width:520px;border:1px solid #E7CB83;border-radius:12px;background:#FFFBEB}
-    .app-update-panel.available{display:block}
-    .app-update-panel button{width:100%;min-height:44px;justify-content:center}
-    .app-update-status{display:none;margin-top:5px;color:#315987;font-size:13px;line-height:1.4;text-align:center}
-    .app-update-status.available{display:block;color:#854D0E;font-weight:800}
+    .app-update-panel{display:block;margin:10px 0 14px;padding:12px 13px;max-width:100%;border:1.5px solid #E7CB83;border-left:4px solid #D5A63D;border-radius:15px;background:linear-gradient(110deg,#FFFBEB,#FFFFFF);box-shadow:0 3px 10px rgba(18,53,104,.07)}
+    .app-update-panel.available{border-color:#D5A63D;background:linear-gradient(110deg,#FFF4CF,#FFFCF2)}
+    .app-update-panel button{width:100%;min-height:46px;justify-content:center;font-size:14px;font-weight:850}
+    .app-update-status{display:block;margin-top:7px;color:#315987;font-size:12px;line-height:1.45;text-align:center}
+    .app-update-status.available{color:#854D0E;font-weight:850}
 
     .work-draft-recovery{display:none;margin:0 0 12px;padding:10px 12px;border:1px solid #F3D28B;border-radius:12px;background:#FFFBEB;color:#854D0E;font-size:11.5px;line-height:1.45}
     .work-draft-recovery strong{display:block;margin-bottom:3px}
@@ -828,14 +840,14 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     </div>
   </header>
   <div id="syncBar" class="sync-bar">⏳ Đang kết nối máy chủ dữ liệu TDP Ninh Xá...</div>
-  <section class="app-update-panel" aria-label="Cập nhật ứng dụng">
-    <button id="appUpdateButton" class="btn btn-primary btn-block" type="button" onclick="handleAppUpdateClick()">Cập nhật ứng dụng</button>
-    <p id="appUpdateStatus" class="app-update-status" aria-live="polite">Ứng dụng sẽ thông báo khi có phiên bản mới.</p>
-  </section>
   <div id="workDraftRecoveryBar" class="work-draft-recovery" role="status"><strong>Có bản nháp đang chờ khôi phục</strong><span id="workDraftRecoveryText">Mở lại đúng biểu mẫu để tiếp tục công việc.</span><br><button class="btn btn-outline btn-sm" type="button" onclick="clearWorkDraft()">Xóa bản nháp này</button></div>
 
   <main class="container">
     <div id="citizenArea">
+      <section class="app-update-panel" aria-label="Cập nhật ứng dụng">
+        <button id="appUpdateButton" class="btn btn-primary btn-block" type="button" onclick="handleAppUpdateClick()">Kiểm tra bản cập nhật</button>
+        <p id="appUpdateStatus" class="app-update-status" aria-live="polite">Ứng dụng sẽ tự kiểm tra phiên bản mới khi có kết nối Internet.</p>
+      </section>
       <section id="tab-home" class="tab-page active">
         <section class="hero-panel" aria-label="Giới thiệu NINH XÁ SỐ">
           <div class="hero-slogan">
@@ -887,7 +899,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <button type="button" class="citizen-utility-card" onclick="openDetailModal('events')"><span class="citizen-utility-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="7" y="10" width="34" height="31" rx="5" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5"/><path d="M7 19h34" stroke="#1672D2" stroke-width="3"/><path d="M16 6v9M32 6v9" stroke="#1672D2" stroke-width="3" stroke-linecap="round"/><rect x="14" y="25" width="7" height="6" rx="1.5" fill="#F7C95C"/><rect x="26" y="25" width="7" height="6" rx="1.5" fill="#8BBBF1"/></svg></span><strong>Lịch hoạt động</strong><small>Xem lịch do BĐH công bố</small></button>
           <button type="button" class="citizen-utility-card" onclick="openDetailModal('contacts')"><span class="citizen-utility-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 8c-3 1-5 5-4 9 3 11 12 20 23 23 4 1 8-1 9-4l-7-7-6 4c-5-2-9-6-11-11l4-6z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linejoin="round"/><path d="M29 9c5 1 9 5 10 10" fill="none" stroke="#E7B744" stroke-width="3" stroke-linecap="round"/></svg></span><strong>Liên hệ BĐH</strong><small>Gọi điện khi có số công khai</small></button>
         </section>
-        <button type="button" class="citizen-info-card" onclick="openDetailModal('finance')"><span class="citizen-info-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M11 7h20l8 8v26H11z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linejoin="round"/><path d="M31 7v9h8M17 23h16M17 29h12" stroke="#1672D2" stroke-width="2.5" stroke-linecap="round"/><circle cx="33" cy="35" r="8" fill="#F7C95C" stroke="#B77A13" stroke-width="1.5"/><path d="M30 35h6M33 31v8" stroke="#8A5A0A" stroke-width="1.8" stroke-linecap="round"/></svg></span><span><strong>Công khai tài chính</strong><small>Chỉ xem báo cáo đã được duyệt</small></span><span class="citizen-action-arrow">›</span></button>
+        <button type="button" class="citizen-info-card citizen-finance-card" onclick="openDetailModal('finance')"><span class="citizen-info-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M11 7h20l8 8v26H11z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linejoin="round"/><path d="M31 7v9h8M17 23h16M17 29h12" stroke="#1672D2" stroke-width="2.5" stroke-linecap="round"/><circle cx="33" cy="35" r="8" fill="#F7C95C" stroke="#B77A13" stroke-width="1.5"/><path d="M30 35h6M33 31v8" stroke="#8A5A0A" stroke-width="1.8" stroke-linecap="round"/></svg></span><span><strong>Công khai tài chính</strong><small>Chỉ xem báo cáo đã được duyệt</small></span><span class="citizen-action-arrow">›</span></button>
       </section>
       <section id="tab-news" class="tab-page">
         <div class="section-header"><h3>Tin tức & Thông báo</h3></div>
@@ -2880,7 +2892,7 @@ async function saveNewAdminPassword() {
         : 'Ứng dụng sẽ thông báo khi có phiên bản mới.');
       status.classList.toggle('available', !!available);
       const panel=button.closest('.app-update-panel');if(panel)panel.classList.toggle('available',!!available);
-      button.textContent = 'Cập nhật ứng dụng';
+      button.textContent = available ? 'Cập nhật ứng dụng' : 'Kiểm tra bản cập nhật';
       button.dataset.updateAvailable = available ? 'true' : 'false';
     }
     function detectWaitingAppUpdate(registration) {
@@ -2914,7 +2926,10 @@ async function saveNewAdminPassword() {
       return nxAppSwRegistration;
     }
     async function checkForAppUpdate() {
-      if (!navigator.onLine) return false;
+      if (!navigator.onLine) {
+        renderAppUpdateState(false, 'Đang ngoại tuyến. Kết nối Internet để kiểm tra phiên bản mới.');
+        return false;
+      }
       try {
         await registerLatestAppWorker();
         await nxAppSwRegistration.update();
@@ -2926,9 +2941,12 @@ async function saveNewAdminPassword() {
             installing.addEventListener('statechange', done);
           });
         }
-        return detectWaitingAppUpdate(nxAppSwRegistration);
+        const available = detectWaitingAppUpdate(nxAppSwRegistration);
+        if (!available) renderAppUpdateState(false, 'Ứng dụng đang ở phiên bản mới nhất. Khi có bản mới, thông báo sẽ xuất hiện tại đây.');
+        return available;
       } catch (error) {
         nxAppUpdateCheckFailed = true;
+        renderAppUpdateState(false, 'Chưa kiểm tra được phiên bản mới. Vui lòng thử lại khi có mạng.');
         console.warn('Chưa kiểm tra được phiên bản mới:', error);
         return false;
       }
