@@ -716,6 +716,10 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     </div>
   </header>
   <div id="syncBar" class="sync-bar">⏳ Đang kết nối máy chủ dữ liệu TDP Ninh Xá...</div>
+  <section class="app-update-panel" aria-label="Cập nhật ứng dụng">
+    <button id="appUpdateButton" class="btn btn-primary btn-block" type="button" onclick="handleAppUpdateClick()">Cập nhật ứng dụng</button>
+    <p id="appUpdateStatus" class="app-update-status" aria-live="polite">Ứng dụng sẽ thông báo khi có phiên bản mới.</p>
+  </section>
   <div id="workDraftRecoveryBar" class="work-draft-recovery" role="status"><strong>Có bản nháp đang chờ khôi phục</strong><span id="workDraftRecoveryText">Mở lại đúng biểu mẫu để tiếp tục công việc.</span><br><button class="btn btn-outline btn-sm" type="button" onclick="clearWorkDraft()">Xóa bản nháp này</button></div>
 
   <main class="container">
@@ -755,10 +759,6 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 </svg></div>
             <div><h2>Xin kính chào bà con nhân dân!</h2><p>Kết nối thông tin – Chung tay xây dựng Tổ dân phố văn minh.</p></div>
           </div>
-        </section>
-        <section class="app-update-panel" aria-label="Cập nhật ứng dụng">
-          <button id="appUpdateButton" class="btn btn-primary btn-block" type="button" onclick="handleAppUpdateClick()">Cập nhật ứng dụng</button>
-          <p id="appUpdateStatus" class="app-update-status" aria-live="polite">Ứng dụng sẽ thông báo khi có phiên bản mới.</p>
         </section>
         <div class="grid-menu">
           <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8.5h22v16H5z"/><path d="M5 12h22M10 5v7m12-7v7M10 17h5m-5 4h12"/></svg></div><div class="menu-info"><h3>Thông báo</h3><p>Cập nhật tin tức</p></div></button>
