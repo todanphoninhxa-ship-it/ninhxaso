@@ -1776,10 +1776,10 @@ async function saveNewAdminPassword() {
     function shiftAnnouncementMonth(n){const d=new Date(window.nxAnnouncementCalendarYear,window.nxAnnouncementCalendarMonth+n,1);window.nxAnnouncementCalendarMonth=d.getMonth();window.nxAnnouncementCalendarYear=d.getFullYear();renderAnnouncementManager();}
     function renderAnnouncementCalendar(rows){
       const el=document.getElementById('announcementCalendar');if(!el)return;const y=window.nxAnnouncementCalendarYear,m=window.nxAnnouncementCalendarMonth,first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),map={};
-      rows.forEach(a=>{const d=new Date(a.starts_at||a.published_at||a.created_at);if(!Number.isNaN(d.getTime())&&d.getFullYear()===y&&d.getMonth()===m)(map[d.getDate()]||=[]).push(a);});
+      rows.forEach(a=>{const dateValue=a.starts_at||a.published_at;if(!dateValue)return;const d=new Date(dateValue);if(!Number.isNaN(d.getTime())&&d.getFullYear()===y&&d.getMonth()===m)(map[d.getDate()]||=[]).push(a);});
       let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><button class="btn btn-outline btn-sm" onclick="shiftAnnouncementMonth(-1)">‹ Tháng trước</button><strong>'+String(m+1).padStart(2,'0')+'/'+y+'</strong><button class="btn btn-outline btn-sm" onclick="shiftAnnouncementMonth(1)">Tháng sau ›</button></div><div class="nx-calendar-grid"><div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div>T7</div><div>CN</div>';
       for(let i=0;i<offset;i++)h+='<div></div>';for(let d=1;d<=days;d++){const items=map[d]||[];h+='<div class="nx-calendar-day"><strong>'+d+'</strong>'+items.slice(0,3).map(a=>'<button class="nx-calendar-event" onclick="openAnnouncementHistory(\''+a.id+'\')">'+esc(a.title)+'</button>').join('')+(items.length>3?'<small>+'+(items.length-3)+'</small>':'')+'</div>';}
-      el.innerHTML=h+'</div><p class="card-meta">Ngày được xác định theo lịch bắt đầu đăng; nếu không có thì dùng ngày đăng/ngày tạo. Chọn nội dung để xem lịch sử.</p></div>';
+      el.innerHTML=h+'</div><p class="card-meta">Lịch hiển thị theo ngày đã lên lịch hoặc ngày đăng thực tế. Bản nháp chưa có lịch đăng sẽ không được xếp vào một ngày chỉ dựa trên ngày tạo. Chọn nội dung để xem lịch sử.</p></div>';
     }
     window.nxAnnouncementSection = 'active';
     function openAnnouncementManager() {
