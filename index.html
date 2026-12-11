@@ -843,7 +843,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       <div id="adminHomePage" class="admin-workspace-page active">
       <div class="admin-feature-bar"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="14" width="7" height="7" rx="1" fill="currentColor"/></svg></span>CÁC CHỨC NĂNG ĐIỀU HÀNH<svg class="digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false"><g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/><path d="M180 56v98M131 105h98M145 70l70 70M215 70l-70 70M180 39v-17h-36M180 171v17h36M114 105H82V82H55M246 105h32v23h27M134 59l-20-20H88M226 59l20-20h26M134 151l-20 20H88M226 151l20 20h26M55 82h-15M307 128h14"/></g><g fill="#FFE39A"><circle cx="40" cy="82" r="3"/><circle cx="321" cy="128" r="3"/><circle cx="70" cy="39" r="2.7"/><circle cx="290" cy="39" r="2.7"/><circle cx="70" cy="171" r="2.7"/><circle cx="290" cy="171" r="2.7"/><circle cx="180" cy="22" r="3"/><circle cx="216" cy="188" r="3"/></g><g fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".98"><rect x="163" y="78" width="34" height="54" rx="6"/><path d="M173 86h14M174 122h12"/><circle cx="180" cy="105" r="7"/><path d="M180 98v14M173 105h14M163 91h-12v-9h-13M197 91h12v-9h13M163 119h-12v9h-13M197 119h12v9h13"/></g></svg></div>
       <div class="grid-menu admin-menu-grid">
-        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 8h8M8 12h5M15.5 16.5l2 2 4-4"/></svg></div><div class="menu-info"><h3>Đăng Thông báo</h3><p>Cập nhật bảng tin TDP</p></div></button>
+        <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 8h8M8 12h5M15.5 16.5l2 2 4-4"/></svg></div><div class="menu-info"><h3>Thông báo và tin tức</h3><p>Quản lý, đăng tải và lưu trữ thông tin TDP</p></div></button>
         <button class="menu-card" onclick="showAdminWorkspace('tasks')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="m8 9 1.5 1.5L12 8M14 10h3M8 15l1.5 1.5L12 14M14 16h3"/></svg></div><div class="menu-info"><h3>Điều hành việc</h3><p>Giao việc & theo dõi</p></div></button>
         <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4M16 15h1"/><path d="M8 3v4M16 3v4"/></svg></div><div class="menu-info"><h3>Thu phí VS & Quỹ</h3><p>Số tổng hợp theo xóm</p></div></button>
         <button class="menu-card" onclick="openAdminModal('pccc')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5.5c0 4.7-3.2 7.8-8 9.5-4.8-1.7-8-4.8-8-9.5V6l8-3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></div><div class="menu-info"><h3>PCCC & An toàn</h3><p>Tuyên truyền an toàn</p></div></button>
@@ -864,23 +864,33 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <button class="admin-back-btn" onclick="showAdminWorkspace('home')">‹ Trang chủ</button>
           <div><h2>Thông báo và Tin tức</h2><p>Quản lý nội dung công khai, lịch đăng và lịch sử thông báo của Tổ dân phố.</p></div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px;">
-          <button class="btn btn-primary" type="button" onclick="openAnnouncementEditor()">＋ Tạo thông báo</button>
-          <button class="btn btn-outline" type="button" onclick="syncAllData().then(renderAnnouncementManager)">Tải lại</button>
+        <div class="admin-task-tabs" role="tablist" aria-label="Khu vực thông báo và tin tức">
+          <button id="adminAnnouncementActiveTab" class="admin-task-tab active" role="tab" aria-selected="true" onclick="showAdminAnnouncementSection('active')">Đang quản lý</button>
+          <button id="adminAnnouncementArchiveTab" class="admin-task-tab" role="tab" aria-selected="false" onclick="showAdminAnnouncementSection('archive')">Kho lưu trữ</button>
         </div>
-        <div class="form-group">
-          <label for="announcementFilter">Lọc theo trạng thái</label>
-          <select id="announcementFilter" class="form-control" onchange="window.nxAnnouncementFilter=this.value;renderAnnouncementManager()">
-            <option value="all">Tất cả</option>
-            <option value="published">Đang hiển thị</option>
-            <option value="scheduled">Đã lên lịch</option>
-            <option value="draft">Bản nháp</option>
-            <option value="expired">Đã hết hạn</option>
-            <option value="withdrawn">Đã thu hồi</option>
-            <option value="archived">Kho lưu trữ</option>
-          </select>
+        <div id="adminAnnouncementActiveView">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px;">
+            <button class="btn btn-primary" type="button" onclick="openAnnouncementEditor()">＋ Tạo thông báo</button>
+            <button class="btn btn-outline" type="button" onclick="syncAllData().then(renderAnnouncementManager)">Tải lại</button>
+          </div>
+          <div class="form-group">
+            <label for="announcementFilter">Lọc theo trạng thái</label>
+            <select id="announcementFilter" class="form-control" onchange="window.nxAnnouncementFilter=this.value;renderAnnouncementManager()">
+              <option value="all">Tất cả</option>
+              <option value="published">Đang hiển thị</option>
+              <option value="scheduled">Đã lên lịch</option>
+              <option value="draft">Bản nháp</option>
+              <option value="expired">Đã hết hạn</option>
+              <option value="withdrawn">Đã thu hồi</option>
+            </select>
+          </div>
+          <div id="announcementManagerList"></div>
         </div>
-        <div id="announcementManagerList"></div>
+        <div id="adminAnnouncementArchiveView" hidden>
+          <div class="card" style="margin-top:10px;"><div class="card-title">Kho lưu trữ thông báo và tin tức</div><div class="card-body">Nội dung đã lưu trữ được giữ nguyên cùng lịch sử chỉnh sửa. Anh có thể xem lại hoặc khôi phục; hệ thống không xóa vĩnh viễn thông báo đã từng công khai.</div></div>
+          <div style="display:flex;justify-content:flex-end;margin:8px 0;"><button class="btn btn-outline btn-sm" type="button" onclick="syncAllData().then(renderAnnouncementManager)">Tải lại kho lưu trữ</button></div>
+          <div id="announcementArchiveList"></div>
+        </div>
       </div>
       <div id="adminFeedbackPage" class="admin-workspace-page">
         <div class="admin-page-heading">
@@ -1669,35 +1679,65 @@ async function saveNewAdminPassword() {
     }
     
     window.nxAnnouncementFilter = 'all';
+    window.nxAnnouncementSection = 'active';
     function openAnnouncementManager() {
       if (!requireAdmin()) return;
       window.nxAnnouncementFilter = 'all';
+      window.nxAnnouncementSection = 'active';
       showAdminWorkspace('announcements');
       renderAnnouncementManager();
     }
+    function showAdminAnnouncementSection(section) {
+      if (!requireAdmin()) return;
+      window.nxAnnouncementSection = section === 'archive' ? 'archive' : 'active';
+      window.nxAnnouncementFilter = 'all';
+      const active = document.getElementById('adminAnnouncementActiveView');
+      const archive = document.getElementById('adminAnnouncementArchiveView');
+      const activeTab = document.getElementById('adminAnnouncementActiveTab');
+      const archiveTab = document.getElementById('adminAnnouncementArchiveTab');
+      if (!active || !archive || !activeTab || !archiveTab) return;
+      const showArchive = window.nxAnnouncementSection === 'archive';
+      active.hidden = showArchive;
+      archive.hidden = !showArchive;
+      activeTab.classList.toggle('active', !showArchive);
+      archiveTab.classList.toggle('active', showArchive);
+      activeTab.setAttribute('aria-selected', String(!showArchive));
+      archiveTab.setAttribute('aria-selected', String(showArchive));
+      renderAnnouncementManager();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     function renderAnnouncementManager() {
       if (!requireAdmin()) return;
-      const target = document.getElementById('announcementManagerList');
+      const archived = window.nxAnnouncementSection === 'archive';
+      const target = document.getElementById(archived ? 'announcementArchiveList' : 'announcementManagerList');
       if (!target) return;
       const filter = window.nxAnnouncementFilter || 'all';
-      const rows = (state.news || []).filter(a => filter === 'all' || announcementEffectiveStatus(a) === filter);
+      const rows = (state.news || []).filter(a => {
+        const status = announcementEffectiveStatus(a);
+        return archived ? status === 'archived' : status !== 'archived' && (filter === 'all' || status === filter);
+      });
       const counts = {published:0,scheduled:0,draft:0,expired:0,withdrawn:0,archived:0};
       (state.news || []).forEach(a => counts[announcementEffectiveStatus(a)]++);
-      const labels = {published:'Đang hiển thị',scheduled:'Đã lên lịch',draft:'Bản nháp',expired:'Đã hết hạn',withdrawn:'Đã thu hồi',archived:'Kho lưu trữ'};
+      const labels = {published:'Đang hiển thị',scheduled:'Đã lên lịch',draft:'Bản nháp',expired:'Đã hết hạn',withdrawn:'Đã thu hồi',archived:'Đã lưu trữ'};
       const countLine = Object.keys(labels).map(k => labels[k]+': '+counts[k]).join(' · ');
-      target.innerHTML = '<div class="card-meta" style="margin-bottom:10px;">'+countLine+'</div>' + (rows.map(a => {
+      target.innerHTML = '<div class="card-meta" style="margin-bottom:10px;">'+(archived ? 'Số nội dung đã lưu trữ: '+counts.archived : countLine)+'</div>' + (rows.map(a => {
         const status = announcementEffectiveStatus(a);
         const safeId = a.id;
         const time = (a.starts_at ? 'Bắt đầu: '+new Date(a.starts_at).toLocaleString('vi-VN') : 'Đăng ngay') + (a.ends_at ? ' · Kết thúc: '+new Date(a.ends_at).toLocaleString('vi-VN') : ' · Không hết hạn');
-        let actions = '<button class="btn btn-outline btn-sm" onclick="openAnnouncementEditor(\''+safeId+'\')">Chỉnh sửa</button><button class="btn btn-outline btn-sm" onclick="openAnnouncementHistory(\''+safeId+'\')">Lịch sử</button>';
-        if (status === 'published') actions += '<button class="btn btn-outline btn-sm" onclick="toggleAnnouncementPin(\''+safeId+'\')">'+(a.is_pinned?'Bỏ ghim':'Ghim')+'</button><button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'withdraw\')">Thu hồi</button><button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'archive\')">Lưu trữ</button>';
-        else if (status === 'scheduled') actions += '<button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'withdraw\')">Thu hồi lịch đăng</button><button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'archive\')">Lưu trữ</button>';
-        else if (status === 'draft' || status === 'expired') actions += '<button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'archive\')">Lưu trữ</button>';
-        else if (status === 'archived') actions += '<button class="btn btn-primary btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'restore\')">Khôi phục</button>';
+        let actions = archived
+          ? '<button class="btn btn-outline btn-sm" onclick="openAnnouncementHistory(\''+safeId+'\')">Lịch sử</button><button class="btn btn-primary btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'restore\')">Khôi phục</button>'
+          : '<button class="btn btn-outline btn-sm" onclick="openAnnouncementEditor(\''+safeId+'\')">Chỉnh sửa</button><button class="btn btn-outline btn-sm" onclick="openAnnouncementHistory(\''+safeId+'\')">Lịch sử</button>';
+        if (!archived && status === 'published') actions += '<button class="btn btn-outline btn-sm" onclick="toggleAnnouncementPin(\''+safeId+'\')">'+(a.is_pinned?'Bỏ ghim':'Ghim')+'</button><button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'withdraw\')">Thu hồi</button><button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'archive\')">Lưu trữ</button>';
+        else if (!archived && status === 'scheduled') actions += '<button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'withdraw\')">Thu hồi lịch đăng</button><button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'archive\')">Lưu trữ</button>';
+        else if (!archived && (status === 'draft' || status === 'expired')) actions += '<button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'archive\')">Lưu trữ</button>';
         return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span class="badge">'+labels[status]+'</span>'+(a.is_pinned?'<span class="badge warning">★ Đã ghim</span>':'')+'</div><div class="card-title">'+esc(a.title)+'</div><div class="card-meta">'+esc(a.category)+' · '+time+'</div><div class="card-body">'+esc((a.content||'').slice(0,500))+(a.content && a.content.length>500?'…':'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">'+actions+'</div></div>';
-      }).join('') || '<p class="card-meta">Không có thông báo trong mục này.</p>');
+      }).join('') || '<p class="card-meta">'+(archived?'Kho lưu trữ chưa có thông báo.':'Chưa có thông báo nào trong danh sách đang quản lý.')+'</p>');
       const select = document.getElementById('announcementFilter');
       if (select) select.value = filter;
+      const activeTab = document.getElementById('adminAnnouncementActiveTab');
+      const archiveTab = document.getElementById('adminAnnouncementArchiveTab');
+      if (activeTab) activeTab.textContent = 'Đang quản lý ('+(state.news || []).filter(a => announcementEffectiveStatus(a) !== 'archived').length+')';
+      if (archiveTab) archiveTab.textContent = 'Kho lưu trữ ('+counts.archived+')';
     }
     function openAnnouncementEditor(id) {
       if (!requireAdmin()) return;
