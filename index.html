@@ -1257,8 +1257,12 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       if (isAdmin()) return switchRole('admin');
       openModal('Khu vực quản trị', `
         <div class="notice-box">Anh/chị cần đăng nhập bằng tài khoản quản trị để thực hiện thao tác này.</div>
-        <p class="card-body" style="margin-bottom:14px;">Nếu anh/chị là người dân, có thể bấm Đóng để quay lại sử dụng các chức năng dành cho người dân.</p>
-        <button type="button" class="btn btn-primary btn-block" onclick="closeModal(); openAdminLoginForm();">Đóng</button>
+        <p class="card-body" style="margin-bottom:14px;">Nếu anh/chị là người dân, có thể bấm Đóng để quay về Trang chủ và tiếp tục sử dụng các chức năng dành cho người dân.</p>
+        <p class="card-body" style="margin-bottom:14px;">Nếu anh/chị là quản lý của hệ thống, vui lòng bấm <strong>Tiếp tục</strong> để chuyển đến phần đăng nhập.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" style="flex:1;min-width:110px;" onclick="closeModal(); switchRole('citizen'); switchTab('home');">Đóng</button>
+          <button type="button" class="btn btn-primary" style="flex:1;min-width:110px;" onclick="closeModal(); openAdminLoginForm();">Tiếp tục</button>
+        </div>
       `);
     }
     function openAdminLoginForm() {
