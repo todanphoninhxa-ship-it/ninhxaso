@@ -716,7 +716,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <div class="card-meta">Nhập mã truy cập riêng được cấp sau khi gửi phản ánh. Mã này khác với mã phản ánh và cần được lưu giữ cẩn thận.</div>
           <div class="form-group" style="margin-top:10px;">
             <label for="citizenFeedbackAccessCode">Mã truy cập riêng</label>
-            <input id="citizenFeedbackAccessCode" class="form-control" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nhập mã truy cập 64 ký tự"/>
+            <input id="citizenFeedbackAccessCode" class="form-control" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nhập mã truy cập 32 ký tự"/>
           </div>
           <button class="btn btn-primary btn-block" onclick="lookupCitizenFeedback()">Tra cứu phản ánh</button>
           <div id="citizenFeedbackResult" style="margin-top:12px;"></div>
@@ -1279,7 +1279,7 @@ async function saveNewAdminPassword() {
     }
     async function lookupCitizenFeedback() {
       const code = (document.getElementById('citizenFeedbackAccessCode').value||'').trim().toLowerCase();
-      if (!/^[0-9a-f]{64}$/.test(code)) return alert('Mã truy cập phải gồm 64 ký tự.');
+      if (!/^[0-9a-f]{32}$/.test(code)) return alert('Mã truy cập phải gồm 32 ký tự.');
       try {
         const data = await feedbackPortal({ action:'citizen_get', accessCode:code });
         localStorage.setItem('nx_feedback_last_access_code', code);
