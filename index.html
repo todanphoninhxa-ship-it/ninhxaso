@@ -2607,14 +2607,16 @@ async function saveNewAdminPassword() {
     }
     async function saveWorkDraftNow() {
       if (!isAdmin() || nxWorkDraftRestoring) return;
-      const fields = collectWorkDraftFields();
-      if (!Object.keys(fields).length) return;
+      const fieldValues = collectWorkDraftFields();
+      if (!Object.keys(fieldValues).length) return;
+      const hasUnstoredFiles = !!document.querySelector('#modalBody input[type="file"]');
+      const fields = { ...fieldValues, __nx_meta: { has_unstored_files: hasUnstoredFiles } };
       const record = {
         device_id: getWorkDraftDeviceId(),
         draft_title: document.getElementById('modalTitle')?.textContent || 'Công việc đang làm dở',
-        field_signature: workDraftSignature(fields), fields,
+        field_signature: workDraftSignature(fieldValues), fields,
         updated_at: new Date().toISOString(), cleared: false,
-        has_unstored_files: !!document.querySelector('#modalBody input[type="file"]')
+        has_unstored_files: hasUnstoredFiles
       };
       try {
         await putLocalWorkDraft(record);
@@ -2658,7 +2660,7 @@ async function saveNewAdminPassword() {
         const localTime = local && !local.cleared ? new Date(local.updated_at || 0).getTime() : 0;
         const remoteTime = remote ? new Date(remote.updated_at || 0).getTime() : 0;
         if (remote && remoteTime > localTime) {
-          nxPendingWorkDraft = { ...remote, has_unstored_files: false, source_device_id: remote.device_id };
+          nxPendingWorkDraft = { ...remote, has_unstored_files: !!remote.fields?.__nx_meta?.has_unstored_files, source_device_id: remote.device_id };
           await putLocalWorkDraft({ ...nxPendingWorkDraft, device_id: getWorkDraftDeviceId() });
         } else if (local && !local.cleared) {
           nxPendingWorkDraft = local;
@@ -2697,6 +2699,7 @@ async function saveNewAdminPassword() {
     function closeModal() { clearTaskFilePreviews(); window.nxTaskSourceFeedback = null; document.getElementById('appModal').classList.remove('open','announcement-editor-fullscreen','announcement-editor-backdrop'); document.querySelector('#appModal .modal')?.classList.remove('announcement-editor-modal'); }
     let nxAppSwRegistration = null;
     let nxAppUpdateReloading = false;
+    let nxAppUpdateRequested = false;
     function renderAppUpdateState(available, message) {
       const status = document.getElementById('appUpdateStatus');
       const button = document.getElementById('appUpdateButton');
@@ -2770,6 +2773,7 @@ async function saveNewAdminPassword() {
           return;
         }
         renderAppUpdateState(true, 'Đang chuẩn bị cập nhật. Vui lòng chờ trong giây lát...');
+        nxAppUpdateRequested = true;
         waitingWorker.postMessage({ type: 'NX_SKIP_WAITING' });
       } finally {
         if (button) button.disabled = false;
@@ -2793,7 +2797,7 @@ async function saveNewAdminPassword() {
           });
         });
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (nxAppUpdateReloading) return;
+          if (!nxAppUpdateRequested || nxAppUpdateReloading) return;
           nxAppUpdateReloading = true;
           window.location.reload();
         });
