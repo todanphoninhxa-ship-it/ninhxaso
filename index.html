@@ -815,6 +815,8 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         <button class="btn btn-outline btn-sm" onclick="loadAdminFeedbackRequests()">Tải yêu cầu</button>
       </div>
       <div id="adminFeedbackRequests"></div>
+      <div class="section-header" style="margin-top:18px;"><h3>Nhật ký xóa vĩnh viễn</h3><button class="btn btn-outline btn-sm" onclick="loadAdminDeletedEvents()">Xem nhật ký</button></div>
+      <div id="adminFeedbackDeletedEvents"></div>
       <div class="admin-footer-ribbon"><div class="footer-digital-mark"><svg class="digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false">
               <g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/>
@@ -948,8 +950,8 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           + (f.admin_reply?'<div class="notice-box" style="margin-top:8px;">Phản hồi gần nhất: '+esc(f.admin_reply)+'</div>':'')
           + '<div class="card-meta" style="margin-top:8px;">'+(archived?'Đã lưu trữ':'Đang quản lý')+' · Chu kỳ xử lý: '+(f.resolution_cycle||1)+'</div>';
         const actions = archived
-          ? '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="adminRestoreFeedback(\''+f.id+'\')">Khôi phục</button><button class="btn btn-danger btn-sm" onclick="adminDeleteFeedback(\''+f.id+'\')">Xóa vĩnh viễn</button></div>'
-          : '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="openFeedbackReply(\''+f.id+'\')">'+(f.admin_reply?'Thêm phản hồi':'Trả lời')+'</button>'+statusAction+'<button class="btn btn-outline btn-sm" onclick="adminArchiveFeedback(\''+f.id+'\')">Lưu trữ</button></div>';
+          ? '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="adminViewFeedbackHistory(\''+f.id+'\')">Lịch sử</button><button class="btn btn-outline btn-sm" onclick="adminRestoreFeedback(\''+f.id+'\')">Khôi phục</button><button class="btn btn-danger btn-sm" onclick="adminDeleteFeedback(\''+f.id+'\')">Xóa vĩnh viễn</button></div>'
+          : '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="adminViewFeedbackHistory(\''+f.id+'\')">Lịch sử</button><button class="btn btn-outline btn-sm" onclick="openFeedbackReply(\''+f.id+'\')">'+(f.admin_reply?'Thêm phản hồi':'Trả lời')+'</button>'+statusAction+'<button class="btn btn-outline btn-sm" onclick="adminArchiveFeedback(\''+f.id+'\')">Lưu trữ</button></div>';
         return common+actions+'</div>';
       };
       const activeFeedbacks = state.feedbacks.filter(f => f.archive_status !== 'Đã lưu trữ');
@@ -1251,6 +1253,29 @@ async function saveNewAdminPassword() {
       if (reviewReason.trim().length < 5) return alert('Lý do xét duyệt phải có ít nhất 5 ký tự.');
       try { await feedbackPortal({ action:'admin_review_request', feedbackId, requestId, decision, reviewReason }); await syncAllData(); await loadAdminFeedbackRequests(); }
       catch (e) { alert(e.message); }
+    }
+    async function adminViewFeedbackHistory(id) {
+      if (!requireAdmin()) return;
+      try {
+        const data = await feedbackPortal({ action:'admin_history', feedbackId:id });
+        const h = data.history || {};
+        const statuses = (h.statuses||[]).map(x=>'<div class="card-meta">• '+new Date(x.created_at).toLocaleString('vi-VN')+' — '+esc(x.old_status||'Trạng thái ban đầu')+' → '+esc(x.new_status||'')+' / '+esc(x.new_archive_status||'')+(x.reason?' · '+esc(x.reason):'')+'</div>').join('');
+        const edits = (h.edits||[]).map(x=>'<div class="card-meta">• '+new Date(x.created_at).toLocaleString('vi-VN')+' — '+(x.action==='citizen_edit'?'Người gửi chỉnh sửa':'Đính chính được chấp thuận')+'</div><div class="notice-box">Trước: '+esc(x.old_values?.content||'')+'<br/>Sau: '+esc(x.new_values?.content||'')+'</div>').join('');
+        const responses = (h.responses||[]).map(x=>'<div class="notice-box">'+esc(x.response)+'<div class="card-meta">Chu kỳ '+x.cycle_no+' · '+new Date(x.created_at).toLocaleString('vi-VN')+'</div></div>').join('');
+        const requests = (h.requests||[]).map(x=>'<div class="card-meta">• '+(x.request_type==='correction'?'Đính chính':'Thu hồi')+' — '+esc(x.status)+' · '+esc(x.reason)+(x.review_reason?' · Ý kiến: '+esc(x.review_reason):'')+'</div>').join('');
+        const events = (h.events||[]).map(x=>'<div class="card-meta">• '+new Date(x.created_at).toLocaleString('vi-VN')+' — '+esc(x.event_type)+(x.reason?' · '+esc(x.reason):'')+'</div>').join('');
+        openModal('Lịch sử phản ánh', '<div class="card-title">Lịch sử trạng thái</div>'+(statuses||'<p class="card-meta">Chưa có lịch sử.</p>')+'<div class="card-title" style="margin-top:12px;">Lịch sử nội dung</div>'+(edits||'<p class="card-meta">Chưa có chỉnh sửa.</p>')+'<div class="card-title" style="margin-top:12px;">Các phản hồi / kết quả</div>'+(responses||'<p class="card-meta">Chưa có phản hồi.</p>')+'<div class="card-title" style="margin-top:12px;">Yêu cầu đính chính / thu hồi</div>'+(requests||'<p class="card-meta">Chưa có yêu cầu.</p>')+'<div class="card-title" style="margin-top:12px;">Nhật ký thao tác</div>'+(events||'<p class="card-meta">Chưa có thao tác.</p>'));
+      } catch(e) { alert(e.message); }
+    }
+    async function loadAdminDeletedEvents() {
+      if (!requireAdmin()) return;
+      const target=document.getElementById('adminFeedbackDeletedEvents');
+      target.innerHTML='<p class="card-meta">Đang tải nhật ký...</p>';
+      try {
+        const {data,error}=await sb.functions.invoke('feedback-portal',{body:{action:'admin_list_deleted'}});
+        if(error||!data?.success) throw new Error(data?.error||error?.message||'Không tải được nhật ký.');
+        target.innerHTML=(data.events||[]).map(x=>'<div class="card"><div class="card-title">Mã phản ánh: '+esc(x.feedback_id)+'</div><div class="card-meta">'+new Date(x.created_at).toLocaleString('vi-VN')+' · '+esc(x.event_type)+'</div><div class="card-body">Lý do: '+esc(x.reason||'Không có')+'</div><div class="card-meta">Số ảnh: '+(x.details?.attachmentCount||0)+(x.details?.attachmentCleanupPending?' · Còn ảnh cần dọn':'')+'</div></div>').join('')||'<p class="card-meta">Chưa có nhật ký xóa vĩnh viễn.</p>';
+      } catch(e) { target.innerHTML='<p class="card-meta">'+esc(e.message)+'</p>'; }
     }
     async function lookupCitizenFeedback() {
       const code = (document.getElementById('citizenFeedbackAccessCode').value||'').trim().toLowerCase();
