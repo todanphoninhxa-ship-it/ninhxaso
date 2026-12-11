@@ -2527,7 +2527,7 @@ async function saveNewAdminPassword() {
     function getWorkDraftDeviceId() {
       if (nxWorkDraftDeviceId) return nxWorkDraftDeviceId;
       let id = localStorage.getItem('nx_work_draft_device_id');
-      if (!id) { id = crypto.randomUUID(); localStorage.setItem('nx_work_draft_device_id', id); }
+      if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : 'nx-' + Date.now() + '-' + Math.random().toString(36).slice(2)); localStorage.setItem('nx_work_draft_device_id', id); }
       nxWorkDraftDeviceId = id;
       return id;
     }
@@ -2670,12 +2670,18 @@ async function saveNewAdminPassword() {
     async function clearWorkDraft() {
       if (!isAdmin()) return;
       if (!confirm('Xóa bản nháp đang lưu trên thiết bị này và đánh dấu bản nháp đồng bộ là đã bỏ?')) return;
-      const record = { draft_title: 'Bản nháp đã xóa', field_signature: 'cleared', fields: {}, cleared: true, updated_at: new Date().toISOString() };
+      const now = new Date().toISOString();
       try {
         await deleteLocalWorkDraft();
-        await syncWorkDraftToServer(record);
+        if (sb && navigator.onLine) {
+          const { error } = await sb.from('work_drafts').update({
+            fields: {}, field_signature: 'cleared', cleared: true,
+            draft_title: 'Bản nháp đã xóa', updated_at: now
+          }).eq('user_id', ADMIN_UID);
+          if (error) throw error;
+        }
         nxPendingWorkDraft = null; renderWorkDraftRecovery();
-        alert('Đã xóa bản nháp trên thiết bị này.');
+        alert('Đã đánh dấu các bản nháp đã đồng bộ là đã bỏ và xóa bản nháp cục bộ.');
       } catch (error) { alert('Chưa xóa được bản nháp: ' + (error.message || error)); }
     }
     function openModal(t, h) {
