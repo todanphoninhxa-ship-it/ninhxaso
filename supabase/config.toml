@@ -20,3 +20,6 @@ verify_jwt = false
 # Dispatcher authenticates with a high-entropy server-only shared secret.
 [functions.push-dispatch]
 verify_jwt = false
+
+[functions.feedback-portal]
+verify_jwt = false
