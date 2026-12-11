@@ -788,6 +788,17 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       #citizenArea .citizen-action-primary small{font-size:10px}
       #citizenArea .citizen-utility-card{padding:10px;min-height:98px}
     }
+
+/* Bo icon Người dân – đồng bộ bộ nhận diện xanh dương và vàng nhạt; giữ nguyên QR scanner */
+#citizenArea .citizen-action-icon svg,#citizenArea .citizen-utility-icon svg,#citizenArea .citizen-info-icon svg,#citizenArea .citizen-profile-icon svg,#citizenArea .citizen-profile-link>span:first-child svg{width:100%;height:100%;display:block;padding:5px;overflow:visible}
+#citizenArea .citizen-action-icon,#citizenArea .citizen-utility-icon,#citizenArea .citizen-profile-icon,#citizenArea .citizen-profile-link>span:first-child{background:linear-gradient(145deg,#F1F7FF,#DCEBFF);color:#176BC1;border:1px solid #C8DDF8;box-shadow:inset 0 1px 2px rgba(255,255,255,.9),0 2px 5px rgba(18,76,145,.08)}
+#citizenArea .citizen-action-feedback .citizen-action-icon{background:linear-gradient(145deg,#F1F7FF,#DCEBFF);color:#176BC1}
+#citizenArea .citizen-info-icon{background:linear-gradient(145deg,#FFF9E8,#FCE9B7);border:1px solid #F0D58E}
+#citizenArea .citizen-profile-link>span:first-child{padding:3px}
+#citizenArea .citizen-profile-link>span:first-child svg{padding:2px}
+#bottomNav .nav-item span.icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#bottomNav .nav-item:not(.nav-qr-item) span.icon{filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
+#bottomNav .nav-item.active span.icon{color:#FFE08A}
 </style>
 </head>
 <body>
@@ -860,8 +871,8 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         </section>
         <div id="homePinnedNotice"></div>
         <section class="citizen-quick-actions" aria-label="Thao tác chính">
-          <button class="citizen-action-primary" type="button" onclick="switchTab('news')"><span class="citizen-action-icon">▤</span><span><strong>Xem thông báo</strong><small>Thông tin chính thức từ BĐH</small></span><span class="citizen-action-arrow">›</span></button>
-          <button class="citizen-action-primary citizen-action-feedback" type="button" onclick="openFeedbackModal()"><span class="citizen-action-icon">✎</span><span><strong>Gửi phản ánh</strong><small>Gửi ý kiến tới Ban điều hành</small></span><span class="citizen-action-arrow">›</span></button>
+          <button class="citizen-action-primary" type="button" onclick="switchTab('news')"><span class="citizen-action-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="8" y="7" width="32" height="34" rx="5" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5"/><path d="M15 16h18M15 23h18M15 30h12" stroke="#1672D2" stroke-width="2.8" stroke-linecap="round"/><circle cx="35" cy="34" r="7" fill="#F7C95C" stroke="#fff" stroke-width="2"/></svg></span><span><strong>Xem thông báo</strong><small>Thông tin chính thức từ BĐH</small></span><span class="citizen-action-arrow">›</span></button>
+          <button class="citizen-action-primary citizen-action-feedback" type="button" onclick="openFeedbackModal()"><span class="citizen-action-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 10h32v24H22l-9 7v-7H8z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linejoin="round"/><path d="m25 28 12-12 5 5-12 12-7 2z" fill="#F7C95C" stroke="#B77A13" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span><strong>Gửi phản ánh</strong><small>Gửi ý kiến tới Ban điều hành</small></span><span class="citizen-action-arrow">›</span></button>
         </section>
         <div class="section-header">
           <h3>Tin mới từ Ban điều hành</h3>
@@ -870,10 +881,10 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         <div id="homeNewsList"></div>
         <div class="section-header citizen-section-heading"><h3>Tiện ích Tổ dân phố</h3></div>
         <section class="citizen-utility-grid" aria-label="Tiện ích Tổ dân phố">
-          <button type="button" class="citizen-utility-card" onclick="openDetailModal('events')"><span class="citizen-utility-icon">▦</span><strong>Lịch hoạt động</strong><small>Xem lịch do BĐH công bố</small></button>
-          <button type="button" class="citizen-utility-card" onclick="openDetailModal('contacts')"><span class="citizen-utility-icon">☎</span><strong>Liên hệ BĐH</strong><small>Gọi điện khi có số công khai</small></button>
+          <button type="button" class="citizen-utility-card" onclick="openDetailModal('events')"><span class="citizen-utility-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="7" y="10" width="34" height="31" rx="5" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5"/><path d="M7 19h34" stroke="#1672D2" stroke-width="3"/><path d="M16 6v9M32 6v9" stroke="#1672D2" stroke-width="3" stroke-linecap="round"/><rect x="14" y="25" width="7" height="6" rx="1.5" fill="#F7C95C"/><rect x="26" y="25" width="7" height="6" rx="1.5" fill="#8BBBF1"/></svg></span><strong>Lịch hoạt động</strong><small>Xem lịch do BĐH công bố</small></button>
+          <button type="button" class="citizen-utility-card" onclick="openDetailModal('contacts')"><span class="citizen-utility-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 8c-3 1-5 5-4 9 3 11 12 20 23 23 4 1 8-1 9-4l-7-7-6 4c-5-2-9-6-11-11l4-6z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linejoin="round"/><path d="M29 9c5 1 9 5 10 10" fill="none" stroke="#E7B744" stroke-width="3" stroke-linecap="round"/></svg></span><strong>Liên hệ BĐH</strong><small>Gọi điện khi có số công khai</small></button>
         </section>
-        <button type="button" class="citizen-info-card" onclick="openDetailModal('finance')"><span class="citizen-info-icon">₫</span><span><strong>Công khai tài chính</strong><small>Chỉ xem báo cáo đã được duyệt</small></span><span class="citizen-action-arrow">›</span></button>
+        <button type="button" class="citizen-info-card" onclick="openDetailModal('finance')"><span class="citizen-info-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M11 7h20l8 8v26H11z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linejoin="round"/><path d="M31 7v9h8M17 23h16M17 29h12" stroke="#1672D2" stroke-width="2.5" stroke-linecap="round"/><circle cx="33" cy="35" r="8" fill="#F7C95C" stroke="#B77A13" stroke-width="1.5"/><path d="M30 35h6M33 31v8" stroke="#8A5A0A" stroke-width="1.8" stroke-linecap="round"/></svg></span><span><strong>Công khai tài chính</strong><small>Chỉ xem báo cáo đã được duyệt</small></span><span class="citizen-action-arrow">›</span></button>
       </section>
       <section id="tab-news" class="tab-page">
         <div class="section-header"><h3>Tin tức & Thông báo</h3></div>
@@ -899,23 +910,23 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       <section id="tab-profile" class="tab-page">
         <div class="section-header"><h3>Cá nhân & Tùy chọn</h3></div>
         <div class="card citizen-profile-card">
-          <div class="citizen-profile-heading"><span class="citizen-profile-icon">♙</span><div><strong>Thông tin hiển thị</strong><p>Tự nguyện cung cấp, chỉ lưu trên thiết bị này.</p></div></div>
+          <div class="citizen-profile-heading"><span class="citizen-profile-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="15" r="9" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5"/><path d="M8 41c1-9 7-14 16-14s15 5 16 14" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linecap="round"/><circle cx="37" cy="34" r="6" fill="#F7C95C" stroke="#fff" stroke-width="1.5"/></svg></span><div><strong>Thông tin hiển thị</strong><p>Tự nguyện cung cấp, chỉ lưu trên thiết bị này.</p></div></div>
           <div class="notice-box"><strong>Quyền riêng tư:</strong> Không cần cung cấp CCCD hoặc hồ sơ hộ gia đình. Tên và xóm ở đây chỉ lưu trên thiết bị; nếu dùng tên đã lưu khi gửi phản ánh, tên đó sẽ được gửi kèm phản ánh tới Ban điều hành.</div>
           <div class="form-group"><label for="citizenName">Tên hiển thị (không bắt buộc)</label><input type="text" id="citizenName" class="form-control" maxlength="120" placeholder="Ví dụ: Công dân Xóm 11" /></div>
           <div class="form-group"><label for="citizenXom">Khu vực / Xóm (không bắt buộc)</label><select id="citizenXom" class="form-control"><option value="">-- Không cung cấp --</option><option>Xóm 11</option><option>Xóm 12</option><option>Xóm 13</option><option>Xóm 14</option><option>Xóm 15</option><option>Xóm 16</option><option>Xóm 17</option><option>Xóm Tân Lập</option></select></div>
           <button class="btn btn-primary btn-block" onclick="saveCitizenPref()">Lưu tùy chọn hiển thị</button>
         </div>
         <div class="section-header"><h3>Phản ánh của tôi</h3></div>
-        <button class="citizen-profile-link" type="button" onclick="switchTab('feedback')"><span>▤</span><span><strong>Tra cứu phản ánh đã gửi</strong><small>Dùng mã truy cập riêng để xem trạng thái và phản hồi</small></span><b>›</b></button>
+        <button class="citizen-profile-link" type="button" onclick="switchTab('feedback')"><span aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="8" y="6" width="32" height="36" rx="5" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5"/><path d="M15 16h18M15 23h18M15 30h12" stroke="#1672D2" stroke-width="2.5" stroke-linecap="round"/></svg></span><span><strong>Tra cứu phản ánh đã gửi</strong><small>Dùng mã truy cập riêng để xem trạng thái và phản hồi</small></span><b>›</b></button>
         <div class="section-header"><h3>Thông báo trên điện thoại</h3></div>
-        <div class="card"><div class="citizen-profile-heading"><span class="citizen-profile-icon">♧</span><div><strong>Thông báo từ Tổ dân phố</strong><p>Chỉ bật khi tính năng được triển khai chính thức.</p></div></div>
+        <div class="card"><div class="citizen-profile-heading"><span class="citizen-profile-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 6v36M12 13h24M12 35h24" stroke="#1672D2" stroke-width="2.5" stroke-linecap="round"/><circle cx="24" cy="13" r="6" fill="#F7C95C" stroke="#B77A13" stroke-width="1.5"/><circle cx="12" cy="35" r="5" fill="#DCEBFF" stroke="#1672D2" stroke-width="2"/><circle cx="36" cy="35" r="5" fill="#DCEBFF" stroke="#1672D2" stroke-width="2"/></svg></span><div><strong>Thông báo từ Tổ dân phố</strong><p>Chỉ bật khi tính năng được triển khai chính thức.</p></div></div>
           <div class="card-meta">Trạng thái: <span id="citizenPushStatus" class="badge warning">Chưa kích hoạt</span></div>
           <p class="card-body" style="margin:8px 0 0;">Thông báo đẩy tới điện thoại hiện chưa được kích hoạt. Khi tính năng sẵn sàng, Ban điều hành sẽ thông báo và hướng dẫn bà con bật trên thiết bị. Trong thời gian này, bà con vẫn xem được thông báo khi mở ứng dụng.</p>
         </div>
         <div class="section-header"><h3>Trợ giúp & Quyền riêng tư</h3></div>
         <button class="citizen-profile-link" type="button" onclick="openCitizenHelp()"><span>?</span><span><strong>Hướng dẫn sử dụng</strong><small>Cách xem tin, gửi và tra cứu phản ánh</small></span><b>›</b></button>
-        <button class="citizen-profile-link" type="button" onclick="openCitizenPrivacy()"><span>◇</span><span><strong>Quyền riêng tư</strong><small>Nguyên tắc bảo vệ thông tin người dân</small></span><b>›</b></button>
-        <button class="citizen-profile-link" type="button" onclick="openDetailModal('contacts')"><span>☎</span><span><strong>Liên hệ Ban điều hành</strong><small>Thông tin liên hệ được công bố chính thức</small></span><b>›</b></button>
+        <button class="citizen-profile-link" type="button" onclick="openCitizenPrivacy()"><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 5 39 11v11c0 10-6 17-15 21C15 39 9 32 9 22V11z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5"/><path d="m17 24 5 5 10-11" fill="none" stroke="#D29B2E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><strong>Quyền riêng tư</strong><small>Nguyên tắc bảo vệ thông tin người dân</small></span><b>›</b></button>
+        <button class="citizen-profile-link" type="button" onclick="openDetailModal('contacts')"><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 8c-3 1-5 5-4 9 3 11 12 20 23 23 4 1 8-1 9-4l-7-7-6 4c-5-2-9-6-11-11l4-6z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linejoin="round"/></svg></span><span><strong>Liên hệ Ban điều hành</strong><small>Thông tin liên hệ được công bố chính thức</small></span><b>›</b></button>
       </section>
     </div>
 
@@ -1083,11 +1094,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       <g fill="#FFE39A"><circle cx="40" cy="82" r="3"/><circle cx="321" cy="128" r="3"/><circle cx="70" cy="39" r="2.7"/><circle cx="290" cy="39" r="2.7"/><circle cx="70" cy="171" r="2.7"/><circle cx="290" cy="171" r="2.7"/><circle cx="180" cy="22" r="3"/><circle cx="216" cy="188" r="3"/></g>
       <g fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".98"><rect x="163" y="78" width="34" height="54" rx="6"/><path d="M173 86h14M174 122h12"/><circle cx="180" cy="105" r="7"/><path d="M180 98v14M173 105h14M163 91h-12v-9h-13M197 91h12v-9h13M163 119h-12v9h-13M197 119h12v9h13"/></g>
     </svg>
-    <button class="nav-item active" data-tab="home" onclick="switchTab('home')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg></span>Trang chủ</button>
-    <button class="nav-item" data-tab="news" onclick="switchTab('news')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span>Tin tức</button>
+    <button class="nav-item active" data-tab="home" onclick="switchTab('home')"><span class="icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="m5 22 19-16 19 16" fill="none" stroke="#F5C85B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 20v22h28V20M20 42V28h8v14" fill="#DCEBFF" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg></span>Trang chủ</button>
+    <button class="nav-item" data-tab="news" onclick="switchTab('news')"><span class="icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="7" y="6" width="34" height="36" rx="5" fill="#DCEBFF" stroke="currentColor" stroke-width="3"/><path d="M14 16h20M14 23h20M14 30h13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="35" cy="35" r="6" fill="#F5C85B"/></svg></span>Tin tức</button>
     <button class="nav-item nav-qr-item" type="button" onclick="openQrScanner()" aria-label="Quét mã QR" title="Quét mã QR"><span class="qr-fab"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18V10a2 2 0 0 1 2-2h8M30 8h8a2 2 0 0 1 2 2v8M40 30v8a2 2 0 0 1-2 2h-8M18 40h-8a2 2 0 0 1-2-2v-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="15" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="26" y="15" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15" y="26" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M27 27h4v4h-4zM34 27h3v3h-3zM27 34h3v3h-3zM34 34h3v3h-3zM22 8V4m-2 2h4M40 22h4m-2-2v4M26 40v4m-2-2h4M8 26H4m2-2v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></button>
-    <button class="nav-item" data-tab="feedback" onclick="switchTab('feedback')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-4-.9L4 20l1.2-3.4A7 7 0 0 1 4 12c0-4.1 3.6-7 8-7s8 2.4 8 6.5Z"/><path d="M8 11h8M8 14h5"/></svg></span>Phản ánh</button>
-    <button class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Cá nhân</button>
+    <button class="nav-item" data-tab="feedback" onclick="switchTab('feedback')"><span class="icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M7 9h34v25H22l-10 8v-8H7z" fill="#DCEBFF" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M15 18h18M15 25h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="m31 7 5 5" stroke="#F5C85B" stroke-width="3" stroke-linecap="round"/></svg></span>Phản ánh</button>
+    <button class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="icon" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="14" r="9" fill="#DCEBFF" stroke="currentColor" stroke-width="3"/><path d="M7 42c1-10 7-16 17-16s16 6 17 16" fill="#DCEBFF" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="38" cy="35" r="5" fill="#F5C85B"/></svg></span>Cá nhân</button>
   </nav>
 
   <div id="appModal" class="modal-backdrop">
