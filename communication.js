@@ -106,7 +106,7 @@
       if(d.channel!==channel||!Number.isInteger(n)||n<1||typeof d.body!=='string')return;
       if(!byNumber[n]){
         byNumber[n]={version_no:n,body:d.body,status:d.status||'draft',
-          created_at:d.created_at||h.created_at,updated_at:d.updated_at||h.created_at,
+          created_at:h.created_at,updated_at:h.created_at,
           history_id:h.id};
       }
     });
