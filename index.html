@@ -799,6 +799,9 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 #bottomNav .nav-item span.icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 #bottomNav .nav-item:not(.nav-qr-item) span.icon{filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
 #bottomNav .nav-item.active span.icon{color:#FFE08A}
+
+#citizenArea .citizen-empty-state>span svg{width:40px;height:40px;display:inline-block;vertical-align:middle}
+#citizenArea .citizen-empty-state>span{color:#1672D2}
 </style>
 </head>
 <body>
@@ -899,7 +902,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       <section id="tab-feedback" class="tab-page">
         <div class="section-header"><h3>Phản ánh & Kiến nghị</h3></div>
         <div class="citizen-feedback-intro"><strong>Lắng nghe ý kiến của bà con</strong><p>Mỗi phản ánh được gửi riêng tới Ban điều hành. Chỉ người có mã truy cập mới tra cứu được nội dung của mình.</p></div>
-        <button class="citizen-feedback-primary" type="button" onclick="openFeedbackModal()"><span class="citizen-utility-icon">✎</span><span><strong>Gửi phản ánh mới</strong><small>Phản ánh sự việc, góp ý hoặc kiến nghị</small></span><b>›</b></button>
+        <button class="citizen-feedback-primary" type="button" onclick="openFeedbackModal()"><span class="citizen-utility-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 10h32v24H22l-9 7v-7H8z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linejoin="round"/><path d="m25 28 12-12 5 5-12 12-7 2z" fill="#F7C95C" stroke="#B77A13" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span><strong>Gửi phản ánh mới</strong><small>Phản ánh sự việc, góp ý hoặc kiến nghị</small></span><b>›</b></button>
         <div class="card citizen-lookup-card"><div class="card-title">Tra cứu phản ánh của tôi</div><p class="card-meta">Nhập mã truy cập riêng được cấp sau khi gửi. Mã này giúp bảo vệ nội dung phản ánh khỏi người khác.</p>
           <div class="form-group" style="margin-top:12px;"><label for="citizenFeedbackAccessCode">Mã truy cập riêng</label><input id="citizenFeedbackAccessCode" class="form-control" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nhập mã truy cập của anh/chị"/></div>
           <button class="btn btn-primary btn-block" onclick="lookupCitizenFeedback()">Tra cứu phản ánh</button><div id="citizenFeedbackResult" style="margin-top:12px;"></div>
@@ -924,7 +927,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <p class="card-body" style="margin:8px 0 0;">Thông báo đẩy tới điện thoại hiện chưa được kích hoạt. Khi tính năng sẵn sàng, Ban điều hành sẽ thông báo và hướng dẫn bà con bật trên thiết bị. Trong thời gian này, bà con vẫn xem được thông báo khi mở ứng dụng.</p>
         </div>
         <div class="section-header"><h3>Trợ giúp & Quyền riêng tư</h3></div>
-        <button class="citizen-profile-link" type="button" onclick="openCitizenHelp()"><span>?</span><span><strong>Hướng dẫn sử dụng</strong><small>Cách xem tin, gửi và tra cứu phản ánh</small></span><b>›</b></button>
+        <button class="citizen-profile-link" type="button" onclick="openCitizenHelp()"><span aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5"/><path d="M18 18c1-6 12-7 13 0 1 5-7 6-7 11" fill="none" stroke="#1672D2" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="35" r="2" fill="#D29B2E"/></svg></span><span><strong>Hướng dẫn sử dụng</strong><small>Cách xem tin, gửi và tra cứu phản ánh</small></span><b>›</b></button>
         <button class="citizen-profile-link" type="button" onclick="openCitizenPrivacy()"><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 5 39 11v11c0 10-6 17-15 21C15 39 9 32 9 22V11z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5"/><path d="m17 24 5 5 10-11" fill="none" stroke="#D29B2E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><strong>Quyền riêng tư</strong><small>Nguyên tắc bảo vệ thông tin người dân</small></span><b>›</b></button>
         <button class="citizen-profile-link" type="button" onclick="openDetailModal('contacts')"><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 8c-3 1-5 5-4 9 3 11 12 20 23 23 4 1 8-1 9-4l-7-7-6 4c-5-2-9-6-11-11l4-6z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linejoin="round"/></svg></span><span><strong>Liên hệ Ban điều hành</strong><small>Thông tin liên hệ được công bố chính thức</small></span><b>›</b></button>
       </section>
@@ -1285,7 +1288,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       document.querySelectorAll('[data-news-filter]').forEach(btn=>{const active=btn.dataset.newsFilter===filter;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));});
       const filtered=rows.filter(x=>{const c=String(x.category||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();const isNotice=c.includes('thong bao')||c==='tb';return filter==='all'||(filter==='notice'&&isNotice)||(filter==='activity'&&!isNotice);});
       const list=document.getElementById('allNewsList');
-      if(list)list.innerHTML=filtered.map(x=>citizenAnnouncementCard(x,false)).join('')||'<div class="citizen-empty-state"><span>▤</span><strong>'+(filter==='activity'?'Chưa có tin hoạt động':'Chưa có thông tin')+'</strong><p>'+(filter==='activity'?'Khi có tin hoạt động được Ban điều hành công bố, nội dung sẽ xuất hiện tại đây.':'Hiện chưa có nội dung thuộc bộ lọc này.')+'</p></div>';
+      if(list)list.innerHTML=filtered.map(x=>citizenAnnouncementCard(x,false)).join('')||'<div class="citizen-empty-state"><span aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="8" y="6" width="32" height="36" rx="5" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5"/><path d="M15 16h18M15 23h18M15 30h12" stroke="#1672D2" stroke-width="2.5" stroke-linecap="round"/></svg></span><strong>'+(filter==='activity'?'Chưa có tin hoạt động':'Chưa có thông tin')+'</strong><p>'+(filter==='activity'?'Khi có tin hoạt động được Ban điều hành công bố, nội dung sẽ xuất hiện tại đây.':'Hiện chưa có nội dung thuộc bộ lọc này.')+'</p></div>';
     }
     function setCitizenNewsFilter(filter){window.nxCitizenNewsFilter=['notice','activity'].includes(filter)?filter:'all';renderCitizenNews();}
     function openCitizenAnnouncementDetail(id){
@@ -1901,7 +1904,7 @@ async function saveNewAdminPassword() {
       };
       if(t==='finance'){openModal('Công khai tài chính','<div class="notice-box">Hiện chưa có báo cáo tài chính công khai đã được duyệt để hiển thị. Ứng dụng không hiển thị số liệu tạm tính hoặc chưa được phê duyệt.</div>');return;}
       const item=info[t];if(!item)return;const content=String(state.info[item.key]||'').trim();
-      if(!content){openModal(item.title,'<div class="citizen-empty-state"><span>'+(t==='events'?'▦':'☎')+'</span><strong>'+(t==='events'?'Chưa có lịch hoạt động':'Chưa có thông tin liên hệ')+'</strong><p>'+item.empty+'</p></div>');return;}
+      if(!content){openModal(item.title,'<div class="citizen-empty-state"><span aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="7" y="10" width="34" height="31" rx="5" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5"/><path d="M7 19h34M16 6v9M32 6v9" stroke="#1672D2" stroke-width="3" stroke-linecap="round"/><rect x="14" y="25" width="7" height="6" rx="1.5" fill="#F7C95C"/></svg></span><strong>'+(t==='events'?'Chưa có lịch hoạt động':'Chưa có thông tin liên hệ')+'</strong><p>'+item.empty+'</p></div>');return;}
       const note=t==='events'?'Lịch dưới đây là nội dung do Ban điều hành công bố. Vui lòng đối chiếu ngày, giờ và địa điểm trong từng dòng.':'Chỉ sử dụng thông tin liên hệ được công khai. Chạm vào số điện thoại để gọi.';
       openModal(item.title,'<div class="notice-box">'+note+'</div><div class="public-info-list">'+renderPublicInfoLines(content,t)+'</div>');
     }
