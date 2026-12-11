@@ -1188,6 +1188,24 @@ async function saveNewAdminPassword() {
       if (error || !data?.success) throw new Error(data?.error || error?.message || 'Không thực hiện được thao tác.');
       return data;
     }
+    function feedbackHistoryStatusLine(item) {
+      const parts = [];
+      if (item.old_status !== item.new_status) {
+        parts.push('Xử lý: '+(item.old_status || 'Mới tạo')+' → '+(item.new_status || ''));
+      }
+      if (item.old_archive_status !== item.new_archive_status) {
+        parts.push('Lưu trữ: '+(item.old_archive_status || 'Chưa ghi nhận')+' → '+(item.new_archive_status || ''));
+      }
+      if (!parts.length) parts.push('Trạng thái: '+(item.new_status || ''));
+      const actor = item.actor_type === 'admin' ? 'Ban điều hành' : item.actor_type === 'citizen' ? 'Người gửi' : 'Hệ thống';
+      return '<div class="card-meta">• '+new Date(item.created_at).toLocaleString('vi-VN')+' — '+esc(parts.join(' · '))+' · '+actor+(item.reason?' · '+esc(item.reason):'')+'</div>';
+    }
+    function feedbackContentHistoryBlock(item) {
+      const labels = { type:'Loại phản ánh', author:'Tên hiển thị', location:'Địa điểm', content:'Nội dung' };
+      const fields = Object.keys(labels).filter(key => (item.old_values||{})[key] !== (item.new_values||{})[key]);
+      const details = fields.map(key => '<div class="card-meta"><b>'+labels[key]+'</b><br/>Trước: '+esc((item.old_values||{})[key] || '—')+'<br/>Sau: '+esc((item.new_values||{})[key] || '—')+'</div>').join('');
+      return '<div class="card-meta">• '+new Date(item.created_at).toLocaleString('vi-VN')+' — '+(item.action==='citizen_edit'?'Người gửi chỉnh sửa':'Đính chính được chấp thuận')+'</div>'+(details||'<div class="card-meta">Không có trường nội dung thay đổi.</div>');
+    }
     function openFeedbackReply(id) {
       if (!requireAdmin()) return;
       const item = state.feedbacks.find(f => f.id === id);
@@ -1259,8 +1277,8 @@ async function saveNewAdminPassword() {
       try {
         const data = await feedbackPortal({ action:'admin_history', feedbackId:id });
         const h = data.history || {};
-        const statuses = (h.statuses||[]).map(x=>'<div class="card-meta">• '+new Date(x.created_at).toLocaleString('vi-VN')+' — '+esc(x.old_status||'Trạng thái ban đầu')+' → '+esc(x.new_status||'')+' / '+esc(x.new_archive_status||'')+(x.reason?' · '+esc(x.reason):'')+'</div>').join('');
-        const edits = (h.edits||[]).map(x=>'<div class="card-meta">• '+new Date(x.created_at).toLocaleString('vi-VN')+' — '+(x.action==='citizen_edit'?'Người gửi chỉnh sửa':'Đính chính được chấp thuận')+'</div><div class="notice-box">Trước: '+esc(x.old_values?.content||'')+'<br/>Sau: '+esc(x.new_values?.content||'')+'</div>').join('');
+        const statuses = (h.statuses||[]).map(feedbackHistoryStatusLine).join('');
+        const edits = (h.edits||[]).map(feedbackContentHistoryBlock).join('');
         const responses = (h.responses||[]).map(x=>'<div class="notice-box">'+esc(x.response)+'<div class="card-meta">Chu kỳ '+x.cycle_no+' · '+new Date(x.created_at).toLocaleString('vi-VN')+'</div></div>').join('');
         const requests = (h.requests||[]).map(x=>'<div class="card-meta">• '+(x.request_type==='correction'?'Đính chính':'Thu hồi')+' — '+esc(x.status)+' · '+esc(x.reason)+(x.review_reason?' · Ý kiến: '+esc(x.review_reason):'')+'</div>').join('');
         const events = (h.events||[]).map(x=>'<div class="card-meta">• '+new Date(x.created_at).toLocaleString('vi-VN')+' — '+esc(x.event_type)+(x.reason?' · '+esc(x.reason):'')+'</div>').join('');
@@ -1292,9 +1310,9 @@ async function saveNewAdminPassword() {
       const result = document.getElementById('citizenFeedbackResult');
       const attachments = (f.attachments||[]).map((url,i)=>'<a class="btn btn-outline btn-sm" style="margin:5px 5px 0 0;" href="'+esc(url)+'" target="_blank" rel="noopener">Xem ảnh '+(i+1)+'</a>').join('');
       const responses = (data.responses||[]).map(r=>'<div class="notice-box" style="margin-top:7px;">'+esc(r.response)+'<div class="card-meta">Chu kỳ '+r.cycle_no+' · '+new Date(r.created_at).toLocaleString('vi-VN')+'</div></div>').join('');
-      const history = (data.statusHistory||[]).map(h=>'<div class="card-meta">• '+new Date(h.created_at).toLocaleString('vi-VN')+' — '+esc(h.old_status||'')+' → '+esc(h.new_status||'')+(h.reason?' · '+esc(h.reason):'')+'</div>').join('');
+      const history = (data.statusHistory||[]).map(feedbackHistoryStatusLine).join('');
       const requests = (data.requests||[]).map(r=>'<div class="card-meta">• '+(r.request_type==='correction'?'Đính chính':'Thu hồi')+' — '+esc(r.status)+(r.review_reason?' · '+esc(r.review_reason):'')+'</div>').join('');
-      const contentChanges = (data.contentHistory||[]).map(v=>'<div class="card-meta" style="margin-top:6px;">• '+new Date(v.created_at).toLocaleString('vi-VN')+' — '+(v.action==='citizen_edit'?'Người gửi chỉnh sửa':'Ban điều hành chấp thuận đính chính')+'</div><div class="notice-box" style="margin-top:4px;">Trước: '+esc(v.old_values?.content||'')+'<br/>Sau: '+esc(v.new_values?.content||'')+'</div>').join('');
+      const contentChanges = (data.contentHistory||[]).map(feedbackContentHistoryBlock).join('');
       let actions = '';
       if (f.status === 'Chờ xử lý' && !f.citizen_withdrawn_at && f.archive_status !== 'Đã lưu trữ') {
         actions = '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="openCitizenEdit(\''+code+'\')">Chỉnh sửa</button><button class="btn btn-danger btn-sm" onclick="openCitizenWithdraw(\''+code+'\')">Thu hồi</button></div>';
