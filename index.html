@@ -647,11 +647,10 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     .admin-management-objective:after{content:"";position:absolute;width:92px;height:92px;right:-28px;top:-42px;border:1px solid rgba(40,117,213,.16);border-radius:50%;box-shadow:0 0 0 12px rgba(40,117,213,.035),0 0 0 25px rgba(40,117,213,.025);pointer-events:none}
     .admin-objective-kicker{position:relative;z-index:1;margin-bottom:6px;color:#8A641C;font-size:10px;font-weight:900;letter-spacing:1.15px}
     .admin-objective-slogan{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
-    .admin-objective-slogan span{display:block;color:#123568;font-size:13px;line-height:1.35;font-weight:900;letter-spacing:.15px}
-    .admin-objective-slogan span:nth-child(3){color:#075AA8}
-    .admin-objective-slogan span:nth-child(4){color:#8A641C}
-    #adminArea .admin-profile-copy>p{max-width:100%;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
-    @media(max-width:380px){.admin-management-objective{padding:12px 12px}.admin-objective-slogan{grid-template-columns:1fr;gap:4px}.admin-objective-slogan span{font-size:12px}#adminArea .admin-profile-copy>p{font-size:10.5px}}
+    .admin-objective-slogan span{display:block;color:#173B68;font-size:13px;line-height:1.35;font-weight:850;letter-spacing:.1px}
+    #adminArea .admin-profile-copy>.admin-profile-slogan{display:grid;grid-template-columns:1fr;gap:2px;max-width:100%;margin:0;color:#315987;font-size:11px;line-height:1.45;font-weight:650;white-space:normal}
+    #adminArea .admin-profile-copy>.admin-profile-slogan span{display:block;white-space:normal;overflow-wrap:normal}
+    @media(max-width:380px){.admin-management-objective{padding:12px 12px}.admin-objective-slogan{grid-template-columns:1fr;gap:4px}.admin-objective-slogan span{font-size:12px}#adminArea .admin-profile-copy>.admin-profile-slogan{font-size:10.5px;line-height:1.4}}
 
 </style>
 </head>
@@ -795,7 +794,10 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         <div class="admin-profile-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 14.2 16 4.8l12 9.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 13.2v13h17v-13M13 26.2v-8h6v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <div class="admin-profile-copy">
           <h3>TỔ DÂN PHỐ NINH XÁ</h3>
-          <p>Dân chủ trong điều hành – Số hóa trong quản lý – Minh bạch trong thu chi – Nhân dân được thụ hưởng</p>
+          <p class="admin-profile-slogan">
+            <span>Dân chủ trong điều hành – Số hóa trong quản lý</span>
+            <span>Minh bạch trong thu chi – Nhân dân được thụ hưởng</span>
+          </p>
           <div class="admin-status"><span class="admin-status-dot"></span><span id="adminEmailLabel">Khu vực quản trị</span></div>
         </div>
       </div>
