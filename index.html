@@ -2655,13 +2655,17 @@ async function saveNewAdminPassword() {
       try {
         const local = await getLocalWorkDraft().catch(() => null);
         if (local?.cleared) {
-          if (navigator.onLine) {
-            const { error: clearError } = await sb.from('work_drafts').update({ fields: {}, field_signature: 'cleared', cleared: true, draft_title: 'Bản nháp đã xóa', updated_at: local.updated_at }).eq('user_id', ADMIN_UID);
-            if (clearError) throw clearError;
-            await deleteLocalWorkDraft();
-          }
-          nxPendingWorkDraft = null; renderWorkDraftRecovery(); return;
+          nxPendingWorkDraft = null; renderWorkDraftRecovery();
+          if (!navigator.onLine) return;
+          const { error: clearError } = await sb.from('work_drafts').update({ fields: {}, field_signature: 'cleared', cleared: true, draft_title: 'Bản nháp đã xóa', updated_at: local.updated_at }).eq('user_id', ADMIN_UID);
+          if (clearError) throw clearError;
+          await deleteLocalWorkDraft();
+          return;
         }
+        // Luôn ưu tiên bản nháp cục bộ ngay cả khi máy đang ngoại tuyến.
+        nxPendingWorkDraft = local && !local.cleared ? local : null;
+        renderWorkDraftRecovery();
+        if (!navigator.onLine) return;
         const { data, error } = await sb.from('work_drafts').select('device_id,draft_title,field_signature,fields,cleared,updated_at').eq('user_id', ADMIN_UID).eq('cleared', false).order('updated_at', { ascending: false }).limit(20);
         if (error) throw error;
         const remote = (data || []).filter(row => row.fields && typeof row.fields === 'object' && !Array.isArray(row.fields)).sort((a,b) => new Date(b.updated_at) - new Date(a.updated_at))[0] || null;
