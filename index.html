@@ -621,6 +621,15 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
   filter:drop-shadow(0 1px 1px rgba(0,25,70,.22));
 }
 
+    .admin-workspace-page{display:none}
+    .admin-workspace-page.active{display:block}
+    .admin-page-heading{display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+    .admin-page-heading h2{font-size:19px;color:#103D78;line-height:1.25}
+    .admin-page-heading p{font-size:11px;color:#64748b;margin-top:3px}
+    .admin-back-btn{flex:0 0 auto;padding:9px 12px;border:1px solid #C9DDF8;border-radius:10px;background:#fff;color:#0755B5;font-weight:800;font-size:12px}
+    .admin-feedback-tools{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}
+    #adminFeedbackPage .section-header{margin-top:18px}
+
 </style>
 </head>
 <body>
@@ -785,6 +794,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <button class="btn btn-outline btn-sm" onclick="openPushReadinessInfo()">Kiểm tra điều kiện triển khai</button>
         </div>
       </div>
+      <div id="adminHomePage" class="admin-workspace-page active">
       <div class="admin-feature-bar"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1" fill="currentColor"/><rect x="14" y="14" width="7" height="7" rx="1" fill="currentColor"/></svg></span>CÁC CHỨC NĂNG ĐIỀU HÀNH<svg class="digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false"><g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"><circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/><path d="M180 56v98M131 105h98M145 70l70 70M215 70l-70 70M180 39v-17h-36M180 171v17h36M114 105H82V82H55M246 105h32v23h27M134 59l-20-20H88M226 59l20-20h26M134 151l-20 20H88M226 151l20 20h26M55 82h-15M307 128h14"/></g><g fill="#FFE39A"><circle cx="40" cy="82" r="3"/><circle cx="321" cy="128" r="3"/><circle cx="70" cy="39" r="2.7"/><circle cx="290" cy="39" r="2.7"/><circle cx="70" cy="171" r="2.7"/><circle cx="290" cy="171" r="2.7"/><circle cx="180" cy="22" r="3"/><circle cx="216" cy="188" r="3"/></g><g fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".98"><rect x="163" y="78" width="34" height="54" rx="6"/><path d="M173 86h14M174 122h12"/><circle cx="180" cy="105" r="7"/><path d="M180 98v14M173 105h14M163 91h-12v-9h-13M197 91h12v-9h13M163 119h-12v9h-13M197 119h12v9h13"/></g></svg></div>
       <div class="grid-menu admin-menu-grid">
         <button class="menu-card" onclick="openAdminModal('news')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6.8A2.8 2.8 0 0 1 6.8 4h10.4A2.8 2.8 0 0 1 20 6.8V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 8h8M8 12h5M15.5 16.5l2 2 4-4"/></svg></div><div class="menu-info"><h3>Đăng Thông báo</h3><p>Cập nhật bảng tin TDP</p></div></button>
@@ -795,13 +805,21 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M7 2.5v4M17 2.5v4M3 9h18M7 13h3M14 13h3M7 17h3"/></svg></div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật thông tin chung</p></div></button>
         <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17.5" cy="9.5" r="2.3"/><path d="M3.5 20v-1.2A5.5 5.5 0 0 1 9 13.3a5.5 5.5 0 0 1 5.5 5.5V20ZM15 14a4.7 4.7 0 0 1 5.5 4.6v1.2"/></svg></div><div class="menu-info"><h3>Dữ liệu Dân cư</h3><p>Phân hệ V2 độc lập</p></div></button>
         <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14 4l2.4-.1 1.1 2.1 2.1 1.1-.1 2.4 1.2 2-1.2 2 .1 2.4-2.1 1.1-1.1 2.1L14 19.2l-2 1.2-2-1.2-2.4.1-1.1-2.1-2.1-1.1.1-2.4-1.2-2 1.2-2-.1-2.4 2.1-1.1 1.1-2.1L10 4l2-1.2Z"/><circle cx="12" cy="12" r="3.2"/></svg></div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Xuất JSON / Thoát Admin</p></div></button>
+        <button class="menu-card" onclick="showAdminWorkspace('feedback')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-4-.9L4 20l1.2-3.4A7 7 0 0 1 4 12c0-4.1 3.6-7 8-7s8 2.4 8 6.5Z"/><path d="M8 11h8M8 14h5"/></svg></div><div class="menu-info"><h3>Quản lý phản ánh</h3><p>Tiếp nhận, theo dõi và xử lý kiến nghị</p></div><span class="card-chevron" aria-hidden="true">›</span></button>
       </div>
       <div class="section-header">
         <h3>Công việc đang theo dõi</h3>
         <button class="btn btn-primary btn-sm" onclick="openAdminModal('tasks')">+ Thêm việc</button>
       </div>
       <div id="adminTaskList"></div>
-      <div class="section-header" id="adminFeedbackSection" style="margin-top:20px;">
+      </div>
+      <div id="adminFeedbackPage" class="admin-workspace-page">
+        <div class="admin-page-heading">
+          <button class="admin-back-btn" onclick="showAdminWorkspace('home')">‹ Trang chủ</button>
+          <div><h2>Quản lý phản ánh</h2><p>Tiếp nhận, theo dõi và xử lý phản ánh của nhân dân.</p></div>
+        </div>
+        <div class="admin-feedback-tools"><span class="badge">Hồ sơ đang quản lý</span><span class="badge warning">Phản ánh thu hồi vẫn được lưu lịch sử</span></div>
+      <div class="section-header" id="adminFeedbackSection" style="margin-top:12px;">
         <h3>Phản ánh & kiến nghị</h3>
         <span class="card-meta">Chỉ Ban điều hành được xem</span>
       </div>
@@ -831,6 +849,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
                 <path d="M166 91h28v28h-28zM172 85v-8h16v8M172 125v8h16v-8"/><path d="M180 96v18M171 105h18"/>
               </g>
             </svg></div><strong>Ninh Xá</strong><span>Đoàn kết – Văn minh – Phát triển</span></div>
+      </div>
     </div>
   </main>
 
@@ -943,7 +962,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         const images = (Array.isArray(f.image_paths) && f.image_paths.length ? f.image_paths : (f.image_path ? [f.image_path] : []))
           .map((path,index) => '<button class="btn btn-outline btn-sm" style="margin:6px 5px 0 0;" onclick="openFeedbackImage(\''+f.id+'\','+index+')">Xem ảnh '+(index+1)+'</button>').join('');
         const withdrawn = f.citizen_withdrawn_at ? '<div class="notice-box" style="margin-top:8px;">Người gửi đã thu hồi phản ánh.</div>' : '';
-        const common = '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span class="badge warning">'+esc(f.type)+'</span><span class="badge '+(f.status==='Đã xử lý'?'success':'')+'">'+esc(f.status)+'</span></div>'
+        const common = '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span class="badge warning">'+esc(f.type)+'</span><span class="badge '+(f.citizen_withdrawn_at?'warning':(f.status==='Đã xử lý'?'success':''))+'">'+esc(f.citizen_withdrawn_at?'Đã thu hồi':f.status)+'</span></div>'
           + '<div class="card-title">'+esc(f.author||'Người dân Ninh Xá')+'</div><div class="card-meta">'+(f.created_at?new Date(f.created_at).toLocaleString('vi-VN'):'')+'</div>'
           + (f.location?'<div class="card-meta">Địa điểm: '+esc(f.location)+'</div>':'')
           + '<div class="card-body">'+esc(f.content)+'</div>'+images+withdrawn
@@ -971,6 +990,17 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       document.getElementById('citizenName').value = localStorage.getItem('nx_citizen_name') || '';
       document.getElementById('citizenXom').value = localStorage.getItem('nx_citizen_xom') || '';
     }
+    function showAdminWorkspace(page) {
+      if (!requireAdmin()) return;
+      const home = document.getElementById('adminHomePage');
+      const feedback = document.getElementById('adminFeedbackPage');
+      if (!home || !feedback) return;
+      const showFeedback = page === 'feedback';
+      home.classList.toggle('active', !showFeedback);
+      feedback.classList.toggle('active', showFeedback);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (showFeedback) loadAdminFeedbackRequests();
+    }
     function switchTab(t) {
       document.querySelectorAll('.tab-page,.nav-item').forEach(e=>e.classList.remove('active'));
       document.getElementById('tab-'+t).classList.add('active');
@@ -981,7 +1011,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       const tab = params.get('tab');
       const section = params.get('section');
       if (section === 'admin-feedback' && isAdmin()) {
-        document.getElementById('adminFeedbackSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showAdminWorkspace('feedback');
         return;
       }
       if (tab === 'news' || tab === 'feedback') switchTab(tab);
@@ -994,7 +1024,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       document.getElementById('bottomNav').style.display = isA?'none':'flex';
       document.getElementById('btnModeCitizen').classList.toggle('active', !isA);
       document.getElementById('btnModeAdmin').classList.toggle('active', isA);
-      if(isA) { document.getElementById('adminEmailLabel').textContent='Tài khoản: '+state.user.email; syncAllData(); }
+      if(isA) { document.getElementById('adminEmailLabel').textContent='Tài khoản: '+state.user.email; showAdminWorkspace('home'); syncAllData(); }
     }
     function requestAdminAccess() {
   if(isAdmin()) return switchRole('admin');
@@ -1190,7 +1220,9 @@ async function saveNewAdminPassword() {
     }
     function feedbackHistoryStatusLine(item) {
       const parts = [];
-      if (item.old_status !== item.new_status) {
+      const citizenWithdrawal = item.actor_type === 'citizen' && item.reason && item.old_status === item.new_status;
+      if (citizenWithdrawal) parts.push('Người gửi đã thu hồi phản ánh');
+      else if (item.old_status !== item.new_status) {
         parts.push('Xử lý: '+(item.old_status || 'Mới tạo')+' → '+(item.new_status || ''));
       }
       if (item.old_archive_status !== item.new_archive_status) {
@@ -1203,6 +1235,7 @@ async function saveNewAdminPassword() {
     function feedbackContentHistoryBlock(item) {
       const labels = { type:'Loại phản ánh', author:'Tên hiển thị', location:'Địa điểm', content:'Nội dung' };
       const fields = Object.keys(labels).filter(key => (item.old_values||{})[key] !== (item.new_values||{})[key]);
+      if (!fields.length) return '';
       const details = fields.map(key => '<div class="card-meta"><b>'+labels[key]+'</b><br/>Trước: '+esc((item.old_values||{})[key] || '—')+'<br/>Sau: '+esc((item.new_values||{})[key] || '—')+'</div>').join('');
       return '<div class="card-meta">• '+new Date(item.created_at).toLocaleString('vi-VN')+' — '+(item.action==='citizen_edit'?'Người gửi chỉnh sửa':'Đính chính được chấp thuận')+'</div>'+(details||'<div class="card-meta">Không có trường nội dung thay đổi.</div>');
     }
