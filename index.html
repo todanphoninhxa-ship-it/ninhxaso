@@ -2628,7 +2628,7 @@ async function saveNewAdminPassword() {
     function scheduleWorkDraftSave() {
       if (!isAdmin() || nxWorkDraftRestoring) return;
       clearTimeout(nxWorkDraftTimer);
-      nxWorkDraftTimer = setTimeout(saveWorkDraftNow, 650);
+      nxWorkDraftTimer = setTimeout(saveWorkDraftNow, 300);
     }
     function restoreWorkDraftIntoOpenModal() {
       if (!isAdmin() || !nxPendingWorkDraft) return;
@@ -2654,6 +2654,14 @@ async function saveNewAdminPassword() {
       if (!isAdmin() || !sb) return;
       try {
         const local = await getLocalWorkDraft().catch(() => null);
+        if (local?.cleared) {
+          if (navigator.onLine) {
+            const { error: clearError } = await sb.from('work_drafts').update({ fields: {}, field_signature: 'cleared', cleared: true, draft_title: 'Bản nháp đã xóa', updated_at: local.updated_at }).eq('user_id', ADMIN_UID);
+            if (clearError) throw clearError;
+            await deleteLocalWorkDraft();
+          }
+          nxPendingWorkDraft = null; renderWorkDraftRecovery(); return;
+        }
         const { data, error } = await sb.from('work_drafts').select('device_id,draft_title,field_signature,fields,cleared,updated_at').eq('user_id', ADMIN_UID).eq('cleared', false).order('updated_at', { ascending: false }).limit(20);
         if (error) throw error;
         const remote = (data || []).filter(row => row.fields && typeof row.fields === 'object' && !Array.isArray(row.fields)).sort((a,b) => new Date(b.updated_at) - new Date(a.updated_at))[0] || null;
@@ -2673,18 +2681,22 @@ async function saveNewAdminPassword() {
       if (!isAdmin()) return;
       if (!confirm('Xóa bản nháp đang lưu trên thiết bị này và đánh dấu bản nháp đồng bộ là đã bỏ?')) return;
       const now = new Date().toISOString();
+      const tombstone = { draft_title: 'Bản nháp đã xóa', field_signature: 'cleared', fields: {}, cleared: true, updated_at: now };
       try {
-        await deleteLocalWorkDraft();
+        await putLocalWorkDraft(tombstone);
         if (sb && navigator.onLine) {
           const { error } = await sb.from('work_drafts').update({
             fields: {}, field_signature: 'cleared', cleared: true,
             draft_title: 'Bản nháp đã xóa', updated_at: now
           }).eq('user_id', ADMIN_UID);
           if (error) throw error;
+          await deleteLocalWorkDraft();
+          alert('Đã đánh dấu các bản nháp đã đồng bộ là đã bỏ và xóa bản nháp cục bộ.');
+        } else {
+          alert('Đã bỏ bản nháp trên thiết bị này. Khi có mạng, ứng dụng sẽ đồng bộ trạng thái đã bỏ lên máy chủ.');
         }
         nxPendingWorkDraft = null; renderWorkDraftRecovery();
-        alert('Đã đánh dấu các bản nháp đã đồng bộ là đã bỏ và xóa bản nháp cục bộ.');
-      } catch (error) { alert('Chưa xóa được bản nháp: ' + (error.message || error)); }
+      } catch (error) { alert('Chưa xử lý được bản nháp: ' + (error.message || error)); }
     }
     function openModal(t, h) {
       document.getElementById('modalTitle').textContent=t;
@@ -2694,12 +2706,14 @@ async function saveNewAdminPassword() {
         restoreWorkDraftIntoOpenModal();
         document.getElementById('modalBody')?.addEventListener('input', scheduleWorkDraftSave);
         document.getElementById('modalBody')?.addEventListener('change', scheduleWorkDraftSave);
+        document.getElementById('modalBody')?.addEventListener('focusout', scheduleWorkDraftSave);
       }, 0);
     }
     function closeModal() { clearTaskFilePreviews(); window.nxTaskSourceFeedback = null; document.getElementById('appModal').classList.remove('open','announcement-editor-fullscreen','announcement-editor-backdrop'); document.querySelector('#appModal .modal')?.classList.remove('announcement-editor-modal'); }
     let nxAppSwRegistration = null;
     let nxAppUpdateReloading = false;
     let nxAppUpdateRequested = false;
+    let nxAppUpdateCheckFailed = false;
     function renderAppUpdateState(available, message) {
       const status = document.getElementById('appUpdateStatus');
       const button = document.getElementById('appUpdateButton');
@@ -2752,6 +2766,7 @@ async function saveNewAdminPassword() {
         }
         return detectWaitingAppUpdate(nxAppSwRegistration);
       } catch (error) {
+        nxAppUpdateCheckFailed = true;
         console.warn('Chưa kiểm tra được phiên bản mới:', error);
         return false;
       }
@@ -2764,12 +2779,13 @@ async function saveNewAdminPassword() {
           renderAppUpdateState(false, 'Thiết bị chưa hỗ trợ cập nhật tự động. Vui lòng tải lại ứng dụng khi có mạng.');
           return;
         }
+        nxAppUpdateCheckFailed = false;
         if (!nxAppSwRegistration.waiting) await checkForAppUpdate();
         const waitingWorker = nxAppSwRegistration.waiting;
         if (!waitingWorker) {
-          renderAppUpdateState(false, navigator.onLine
-            ? 'Ứng dụng đang ở phiên bản mới nhất.'
-            : 'Đang ngoại tuyến. Kết nối Internet để kiểm tra bản cập nhật.');
+          renderAppUpdateState(false, !navigator.onLine
+            ? 'Đang ngoại tuyến. Kết nối Internet để kiểm tra bản cập nhật.'
+            : nxAppUpdateCheckFailed ? 'Chưa kiểm tra được bản cập nhật. Vui lòng thử lại sau.' : 'Ứng dụng đang ở phiên bản mới nhất.');
           return;
         }
         renderAppUpdateState(true, 'Đang chuẩn bị cập nhật. Vui lòng chờ trong giây lát...');
