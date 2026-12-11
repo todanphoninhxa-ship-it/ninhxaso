@@ -680,6 +680,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     #adminArea .admin-profile-copy>.admin-profile-slogan span{display:block;white-space:normal;overflow-wrap:normal}
     @media(max-width:380px){.admin-management-objective{padding:12px 12px}.admin-objective-slogan{grid-template-columns:1fr;gap:4px}.admin-objective-slogan span{font-size:12px}#adminArea .admin-profile-copy>.admin-profile-slogan{font-size:10.5px;line-height:1.4}}
 
+
+    .app-update-panel{margin:0 0 14px;padding:12px;border:1px solid #C9DDF8;border-radius:14px;background:#fff;box-shadow:0 3px 10px rgba(31,83,150,.07)}
+    .app-update-panel button{width:100%;justify-content:center}
+    .app-update-status{margin-top:7px;color:#315987;font-size:11px;line-height:1.4;text-align:center}
+    .app-update-status.available{color:#92400E;font-weight:800}
 </style>
 </head>
 <body>
@@ -744,6 +749,10 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 </svg></div>
             <div><h2>Xin kính chào bà con nhân dân!</h2><p>Kết nối thông tin – Chung tay xây dựng Tổ dân phố văn minh.</p></div>
           </div>
+        </section>
+        <section class="app-update-panel" aria-label="Cập nhật ứng dụng">
+          <button id="appUpdateButton" class="btn btn-primary btn-block" type="button" onclick="handleAppUpdateClick()">Cập nhật ứng dụng</button>
+          <p id="appUpdateStatus" class="app-update-status" aria-live="polite">Ứng dụng sẽ thông báo khi có phiên bản mới.</p>
         </section>
         <div class="grid-menu">
           <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8.5h22v16H5z"/><path d="M5 12h22M10 5v7m12-7v7M10 17h5m-5 4h12"/></svg></div><div class="menu-info"><h3>Thông báo</h3><p>Cập nhật tin tức</p></div></button>
@@ -2505,13 +2514,89 @@ async function saveNewAdminPassword() {
     }
     function openModal(t, h) { document.getElementById('modalTitle').textContent=t; document.getElementById('modalBody').innerHTML=h; document.getElementById('appModal').classList.add('open'); }
     function closeModal() { clearTaskFilePreviews(); window.nxTaskSourceFeedback = null; document.getElementById('appModal').classList.remove('open','announcement-editor-fullscreen','announcement-editor-backdrop'); document.querySelector('#appModal .modal')?.classList.remove('announcement-editor-modal'); }
-    async function registerAppServiceWorker() {
-      if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+    let nxAppSwRegistration = null;
+    let nxAppUpdateReloading = false;
+    function renderAppUpdateState(available, message) {
+      const status = document.getElementById('appUpdateStatus');
+      const button = document.getElementById('appUpdateButton');
+      if (!status || !button) return;
+      status.textContent = message || (available
+        ? 'Đã có bản cập nhật mới. Vui lòng nhấn Cập nhật để sử dụng phiên bản mới nhất.'
+        : 'Ứng dụng sẽ thông báo khi có phiên bản mới.');
+      status.classList.toggle('available', !!available);
+      button.textContent = available ? 'Cập nhật ứng dụng' : 'Kiểm tra cập nhật';
+      button.dataset.updateAvailable = available ? 'true' : 'false';
+    }
+    function detectWaitingAppUpdate(registration) {
+      if (registration && registration.waiting && navigator.serviceWorker.controller) {
+        renderAppUpdateState(true);
+        return true;
+      }
+      return false;
+    }
+    async function checkForAppUpdate() {
+      if (!nxAppSwRegistration || !navigator.onLine) return false;
       try {
-        // Đăng ký nền tảng nhận push; chưa xin quyền thông báo và chưa đăng ký subscription.
-        await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        await nxAppSwRegistration.update();
+        return detectWaitingAppUpdate(nxAppSwRegistration);
+      } catch (error) {
+        console.warn('Chưa kiểm tra được phiên bản mới:', error);
+        return false;
+      }
+    }
+    async function handleAppUpdateClick() {
+      const button = document.getElementById('appUpdateButton');
+      if (button) button.disabled = true;
+      try {
+        if (!nxAppSwRegistration) {
+          renderAppUpdateState(false, 'Thiết bị chưa hỗ trợ cập nhật tự động. Vui lòng tải lại ứng dụng khi có mạng.');
+          return;
+        }
+        if (!nxAppSwRegistration.waiting) await checkForAppUpdate();
+        const waitingWorker = nxAppSwRegistration.waiting;
+        if (!waitingWorker) {
+          renderAppUpdateState(false, navigator.onLine
+            ? 'Ứng dụng đang ở phiên bản mới nhất.'
+            : 'Đang ngoại tuyến. Kết nối Internet để kiểm tra bản cập nhật.');
+          return;
+        }
+        renderAppUpdateState(true, 'Đang chuẩn bị cập nhật. Vui lòng chờ trong giây lát...');
+        waitingWorker.postMessage({ type: 'NX_SKIP_WAITING' });
+      } finally {
+        if (button) button.disabled = false;
+      }
+    }
+    async function registerAppServiceWorker() {
+      if (!('serviceWorker' in navigator) || !window.isSecureContext) {
+        renderAppUpdateState(false, 'Thiết bị hoặc trình duyệt này chưa hỗ trợ cập nhật tự động.');
+        return;
+      }
+      try {
+        nxAppSwRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        detectWaitingAppUpdate(nxAppSwRegistration);
+        nxAppSwRegistration.addEventListener('updatefound', () => {
+          const installing = nxAppSwRegistration.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+              detectWaitingAppUpdate(nxAppSwRegistration);
+            }
+          });
+        });
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (nxAppUpdateReloading) return;
+          nxAppUpdateReloading = true;
+          window.location.reload();
+        });
+        // Kiểm tra khi mở ứng dụng; các lần sau kiểm tra khi người dùng quay lại.
+        await checkForAppUpdate();
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') checkForAppUpdate();
+        });
+        window.addEventListener('online', () => checkForAppUpdate());
       } catch (e) {
         console.warn('Chưa đăng ký được service worker:', e);
+        renderAppUpdateState(false, 'Chưa kết nối được dịch vụ cập nhật. Vui lòng thử lại khi có mạng.');
       }
     }
     window.addEventListener('DOMContentLoaded', async () => {
