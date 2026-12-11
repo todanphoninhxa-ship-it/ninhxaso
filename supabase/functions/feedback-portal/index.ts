@@ -293,7 +293,7 @@ Deno.serve(async (req: Request) => {
 
   // Citizen access is always gated by the per-feedback secret code, never by the public UUID.
   const accessCode = typeof body.accessCode === "string" ? body.accessCode.trim().toLowerCase() : "";
-  if (!/^[0-9a-f]{64}$/.test(accessCode)) return json({ error: "Mã truy cập không hợp lệ." }, 401);
+  if (!/^[0-9a-f]{32}$/.test(accessCode)) return json({ error: "Mã truy cập không hợp lệ." }, 401);
   const citizenAction = action === "citizen_get" ? "access" :
     action === "citizen_edit" ? "edit" :
     action === "citizen_withdraw" ? "withdraw" :
