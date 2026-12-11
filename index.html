@@ -1886,7 +1886,9 @@ async function saveNewAdminPassword() {
         const details = changed.map(k => {
           const beforeText = String(before[k] ?? '—');
           const afterText = String(after[k] ?? '—');
-          const renderValue = (label,value) => '<div style="margin-top:8px;"><b>'+label+'</b><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:5px 0 0;padding:10px;background:#F5F8FC;border-radius:8px;">'+esc(value)+'</pre></div>';
+          const renderValue = (label,value) => k === 'content'
+            ? '<details style="margin-top:8px;"><summary style="cursor:pointer;font-weight:600;">'+label+' · Xem đầy đủ</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:8px 0 0;padding:10px;background:#F5F8FC;border-radius:8px;">'+esc(value)+'</pre></details>'
+            : '<div style="margin-top:8px;"><b>'+label+'</b><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:5px 0 0;padding:10px;background:#F5F8FC;border-radius:8px;">'+esc(value)+'</pre></div>';
           return '<div class="card-meta" style="margin-top:12px;"><b>'+fieldLabels[k]+'</b>'+renderValue('Trước',beforeText)+renderValue('Sau',afterText)+'</div>';
         }).join('');
         return '<div class="card"><div class="card-title">'+(labels[h.action]||esc(h.action))+'</div><div class="card-meta">'+new Date(h.created_at).toLocaleString('vi-VN')+' · '+(h.actor_type==='system'?'Hệ thống':'Quản trị viên')+'</div>'+(h.reason?'<div class="card-meta">Lý do: '+esc(h.reason)+'</div>':'')+details+'</div>';
