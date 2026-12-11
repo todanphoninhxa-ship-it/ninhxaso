@@ -680,10 +680,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     @media(max-width:380px){.admin-management-objective{padding:12px 12px}.admin-objective-slogan{grid-template-columns:1fr;gap:4px}.admin-objective-slogan span{font-size:12px}#adminArea .admin-profile-copy>.admin-profile-slogan{font-size:10.5px;line-height:1.4}}
 
 
-    .app-update-panel{margin:0 0 14px;padding:12px;border:1px solid #C9DDF8;border-radius:14px;background:#fff;box-shadow:0 3px 10px rgba(31,83,150,.07)}
-    .app-update-panel button{width:100%;justify-content:center}
-    .app-update-status{margin-top:7px;color:#315987;font-size:11px;line-height:1.4;text-align:center}
-    .app-update-status.available{color:#92400E;font-weight:800}
+    .app-update-panel{display:none;margin:4px auto 8px;padding:7px 10px;max-width:520px;border:1px solid #E7CB83;border-radius:12px;background:#FFFBEB}
+    .app-update-panel.available{display:block}
+    .app-update-panel button{width:100%;min-height:44px;justify-content:center}
+    .app-update-status{display:none;margin-top:5px;color:#315987;font-size:13px;line-height:1.4;text-align:center}
+    .app-update-status.available{display:block;color:#854D0E;font-weight:800}
 
     .work-draft-recovery{display:none;margin:0 0 12px;padding:10px 12px;border:1px solid #F3D28B;border-radius:12px;background:#FFFBEB;color:#854D0E;font-size:11.5px;line-height:1.45}
     .work-draft-recovery strong{display:block;margin-bottom:3px}
@@ -745,6 +746,42 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     #citizenArea .citizen-profile-link>span:first-child{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:11px;background:#EDF4FD;color:#145CA9;font-size:18px;font-weight:800}
     #citizenArea .citizen-help-list p{margin:0 0 12px;color:#334B67;font-size:12.5px;line-height:1.55}
     #citizenArea .citizen-public-info-content{white-space:pre-wrap;line-height:1.6}
+    /* Tăng khả năng đọc và thao tác cho người cao tuổi */
+    #citizenArea .section-header h3{font-size:18px}
+    #citizenArea .citizen-action-primary{min-height:68px;padding:15px}
+    #citizenArea .citizen-action-primary strong{font-size:16px}
+    #citizenArea .citizen-action-primary small{font-size:13px}
+    #citizenArea .citizen-pinned-notice{padding:16px}
+    #citizenArea .citizen-pinned-notice strong{font-size:17px;line-height:1.4}
+    #citizenArea .citizen-pinned-notice p{font-size:14px;line-height:1.6}
+    #citizenArea .citizen-pinned-notice button{font-size:14px;min-height:44px}
+    #citizenArea .citizen-news-filters button{min-height:44px;padding:10px 15px;font-size:14px}
+    #citizenArea .citizen-news-card h4{font-size:17px}
+    #citizenArea .citizen-news-card p{font-size:14px;line-height:1.6}
+    #citizenArea .citizen-utility-card{min-height:116px;padding:15px}
+    #citizenArea .citizen-utility-card strong{font-size:15px}
+    #citizenArea .citizen-utility-card small{font-size:12px}
+    #citizenArea .citizen-utility-icon{width:42px;height:42px;font-size:24px}
+    #citizenArea .form-control{min-height:48px;font-size:16px;padding:12px}
+    #citizenArea textarea.form-control{min-height:120px}
+    #citizenArea .btn{min-height:46px;font-size:15px;padding:11px 16px}
+    #citizenArea .citizen-profile-link{min-height:66px;padding:14px}
+    #citizenArea .citizen-profile-link strong{font-size:15px}
+    #citizenArea .citizen-profile-link small{font-size:12px}
+    #citizenArea .citizen-feedback-primary{min-height:70px;padding:15px}
+    #citizenArea .citizen-feedback-primary strong{font-size:16px}
+    #citizenArea .citizen-feedback-primary small{font-size:13px}
+    #citizenArea .card-body{font-size:15px;line-height:1.6}
+    #citizenArea .card-meta{font-size:12px}
+    .citizen-qr-guide{padding:12px;border-radius:12px;background:#EFF6FF;color:#173D6C}
+    .citizen-qr-guide strong{font-size:16px}
+    .citizen-qr-guide p{margin-top:5px;font-size:14px;line-height:1.5}
+    #nxQrReader video{border-radius:12px}
+    .public-info-list{display:grid;gap:9px}
+    .public-info-row{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #DFE8F3;border-radius:12px;background:#fff}
+    .public-info-row>span{flex:0 0 24px;color:#1B65B3;font-size:18px;font-weight:800}
+    .public-info-row p{font-size:15px;line-height:1.55;color:#243F5E;white-space:pre-wrap;overflow-wrap:anywhere}
+    .public-phone-link{color:#075CB5;font-weight:850;text-decoration:underline}
     @media(max-width:360px){
       #citizenArea .citizen-action-primary{padding:11px;gap:9px}
       #citizenArea .citizen-action-primary strong{font-size:12.5px}
@@ -821,30 +858,30 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
             <div><h2>Xin kính chào bà con nhân dân!</h2><p>Kết nối thông tin – Chung tay xây dựng Tổ dân phố văn minh.</p></div>
           </div>
         </section>
+        <div id="homePinnedNotice"></div>
         <section class="citizen-quick-actions" aria-label="Thao tác chính">
           <button class="citizen-action-primary" type="button" onclick="switchTab('news')"><span class="citizen-action-icon">▤</span><span><strong>Xem thông báo</strong><small>Thông tin chính thức từ BĐH</small></span><span class="citizen-action-arrow">›</span></button>
           <button class="citizen-action-primary citizen-action-feedback" type="button" onclick="openFeedbackModal()"><span class="citizen-action-icon">✎</span><span><strong>Gửi phản ánh</strong><small>Gửi ý kiến tới Ban điều hành</small></span><span class="citizen-action-arrow">›</span></button>
         </section>
-        <button type="button" class="citizen-info-card" onclick="openDetailModal('finance')"><span class="citizen-info-icon">₫</span><span><strong>Công khai tài chính</strong><small>Chỉ hiển thị báo cáo đã được duyệt</small></span><span class="citizen-action-arrow">›</span></button>
-        <div class="section-header citizen-section-heading"><h3>Tiện ích Tổ dân phố</h3></div>
-        <section class="citizen-utility-grid" aria-label="Tiện ích Tổ dân phố">
-          <button type="button" class="citizen-utility-card" onclick="openDetailModal('events')"><span class="citizen-utility-icon">▦</span><strong>Lịch hoạt động</strong><small>Lịch được BĐH công bố</small></button>
-          <button type="button" class="citizen-utility-card" onclick="openDetailModal('contacts')"><span class="citizen-utility-icon">☎</span><strong>Liên hệ BĐH</strong><small>Thông tin liên hệ công khai</small></button>
-        </section>
-        <div id="homePinnedNotice"></div>
         <div class="section-header">
           <h3>Tin mới từ Ban điều hành</h3>
           <button class="btn btn-outline btn-sm" onclick="switchTab('news')">Xem tất cả</button>
         </div>
         <div id="homeNewsList"></div>
+        <div class="section-header citizen-section-heading"><h3>Tiện ích Tổ dân phố</h3></div>
+        <section class="citizen-utility-grid" aria-label="Tiện ích Tổ dân phố">
+          <button type="button" class="citizen-utility-card" onclick="openDetailModal('events')"><span class="citizen-utility-icon">▦</span><strong>Lịch hoạt động</strong><small>Xem lịch do BĐH công bố</small></button>
+          <button type="button" class="citizen-utility-card" onclick="openDetailModal('contacts')"><span class="citizen-utility-icon">☎</span><strong>Liên hệ BĐH</strong><small>Gọi điện khi có số công khai</small></button>
+        </section>
+        <button type="button" class="citizen-info-card" onclick="openDetailModal('finance')"><span class="citizen-info-icon">₫</span><span><strong>Công khai tài chính</strong><small>Chỉ xem báo cáo đã được duyệt</small></span><span class="citizen-action-arrow">›</span></button>
       </section>
       <section id="tab-news" class="tab-page">
         <div class="section-header"><h3>Tin tức & Thông báo</h3></div>
         <p class="citizen-news-intro">Thông tin chính thức đã được Ban điều hành công bố tới nhân dân.</p>
         <div class="citizen-news-filters" role="group" aria-label="Lọc tin tức">
-          <button type="button" class="active" data-news-filter="all" onclick="setCitizenNewsFilter('all')">Tất cả</button>
-          <button type="button" data-news-filter="notice" onclick="setCitizenNewsFilter('notice')">Thông báo</button>
-          <button type="button" data-news-filter="activity" onclick="setCitizenNewsFilter('activity')">Tin hoạt động</button>
+          <button type="button" class="active" data-news-filter="all" aria-pressed="true" onclick="setCitizenNewsFilter('all')">Tất cả</button>
+          <button type="button" data-news-filter="notice" aria-pressed="false" onclick="setCitizenNewsFilter('notice')">Thông báo</button>
+          <button type="button" data-news-filter="activity" aria-pressed="false" onclick="setCitizenNewsFilter('activity')">Hoạt động & tin khác</button>
         </div><div id="allNewsList"></div>
       </section>
 
@@ -863,7 +900,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         <div class="section-header"><h3>Cá nhân & Tùy chọn</h3></div>
         <div class="card citizen-profile-card">
           <div class="citizen-profile-heading"><span class="citizen-profile-icon">♙</span><div><strong>Thông tin hiển thị</strong><p>Tự nguyện cung cấp, chỉ lưu trên thiết bị này.</p></div></div>
-          <div class="notice-box"><strong>Quyền riêng tư:</strong> NINH XÁ SỐ V1 không yêu cầu số CCCD hoặc hồ sơ hộ gia đình.</div>
+          <div class="notice-box"><strong>Quyền riêng tư:</strong> Không cần cung cấp CCCD hoặc hồ sơ hộ gia đình. Tên và xóm ở đây chỉ lưu trên thiết bị; nếu dùng tên đã lưu khi gửi phản ánh, tên đó sẽ được gửi kèm phản ánh tới Ban điều hành.</div>
           <div class="form-group"><label for="citizenName">Tên hiển thị (không bắt buộc)</label><input type="text" id="citizenName" class="form-control" maxlength="120" placeholder="Ví dụ: Công dân Xóm 11" /></div>
           <div class="form-group"><label for="citizenXom">Khu vực / Xóm (không bắt buộc)</label><select id="citizenXom" class="form-control"><option value="">-- Không cung cấp --</option><option>Xóm 11</option><option>Xóm 12</option><option>Xóm 13</option><option>Xóm 14</option><option>Xóm 15</option><option>Xóm 16</option><option>Xóm 17</option><option>Xóm Tân Lập</option></select></div>
           <button class="btn btn-primary btn-block" onclick="saveCitizenPref()">Lưu tùy chọn hiển thị</button>
@@ -873,9 +910,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         <div class="section-header"><h3>Thông báo trên điện thoại</h3></div>
         <div class="card"><div class="citizen-profile-heading"><span class="citizen-profile-icon">♧</span><div><strong>Thông báo từ Tổ dân phố</strong><p>Chỉ bật khi tính năng được triển khai chính thức.</p></div></div>
           <div class="card-meta">Trạng thái: <span id="citizenPushStatus" class="badge warning">Chưa kích hoạt</span></div>
-          <p class="card-body" style="margin:8px 0 10px;">Hiện tại hệ thống chưa bật gửi thông báo đẩy tới điện thoại. Các nút bật/tắt vẫn được khóa để tránh đăng ký nhầm.</p>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;"><button id="citizenPushEnableBtn" class="btn btn-primary" onclick="enableCitizenPush()" disabled>Bật thông báo</button><button id="citizenPushDisableBtn" class="btn btn-outline" onclick="disableCitizenPush()" disabled>Tắt thông báo</button></div>
-          <button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="openPushReadinessInfo()">Xem trạng thái tính năng</button>
+          <p class="card-body" style="margin:8px 0 0;">Thông báo đẩy tới điện thoại hiện chưa được kích hoạt. Khi tính năng sẵn sàng, Ban điều hành sẽ thông báo và hướng dẫn bà con bật trên thiết bị. Trong thời gian này, bà con vẫn xem được thông báo khi mở ứng dụng.</p>
         </div>
         <div class="section-header"><h3>Trợ giúp & Quyền riêng tư</h3></div>
         <button class="citizen-profile-link" type="button" onclick="openCitizenHelp()"><span>?</span><span><strong>Hướng dẫn sử dụng</strong><small>Cách xem tin, gửi và tra cứu phản ánh</small></span><b>›</b></button>
@@ -1050,7 +1085,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     </svg>
     <button class="nav-item active" data-tab="home" onclick="switchTab('home')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg></span>Trang chủ</button>
     <button class="nav-item" data-tab="news" onclick="switchTab('news')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span>Tin tức</button>
-    <button class="nav-item nav-qr-item" type="button" onclick="openQrDemo()" aria-label="Mã QR"><span class="qr-fab"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18V10a2 2 0 0 1 2-2h8M30 8h8a2 2 0 0 1 2 2v8M40 30v8a2 2 0 0 1-2 2h-8M18 40h-8a2 2 0 0 1-2-2v-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="15" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="26" y="15" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15" y="26" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M27 27h4v4h-4zM34 27h3v3h-3zM27 34h3v3h-3zM34 34h3v3h-3zM22 8V4m-2 2h4M40 22h4m-2-2v4M26 40v4m-2-2h4M8 26H4m2-2v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></button>
+    <button class="nav-item nav-qr-item" type="button" onclick="openQrScanner()" aria-label="Quét mã QR" title="Quét mã QR"><span class="qr-fab"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18V10a2 2 0 0 1 2-2h8M30 8h8a2 2 0 0 1 2 2v8M40 30v8a2 2 0 0 1-2 2h-8M18 40h-8a2 2 0 0 1-2-2v-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="15" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="26" y="15" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="15" y="26" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M27 27h4v4h-4zM34 27h3v3h-3zM27 34h3v3h-3zM34 34h3v3h-3zM22 8V4m-2 2h4M40 22h4m-2-2v4M26 40v4m-2-2h4M8 26H4m2-2v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></button>
     <button class="nav-item" data-tab="feedback" onclick="switchTab('feedback')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-4-.9L4 20l1.2-3.4A7 7 0 0 1 4 12c0-4.1 3.6-7 8-7s8 2.4 8 6.5Z"/><path d="M8 11h8M8 14h5"/></svg></span>Phản ánh</button>
     <button class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Cá nhân</button>
   </nav>
@@ -1237,7 +1272,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       if(home)home.innerHTML=homeRows.map(x=>citizenAnnouncementCard(x,true)).join('')||'<div class="citizen-empty-inline">Chưa có tin mới được công bố.</div>';
       const filter=window.nxCitizenNewsFilter||'all';
       document.querySelectorAll('[data-news-filter]').forEach(btn=>{const active=btn.dataset.newsFilter===filter;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));});
-      const filtered=rows.filter(x=>filter==='all'||(filter==='notice'&&String(x.category||'').toLowerCase().includes('thông báo'))||(filter==='activity'&&String(x.category||'').toLowerCase().includes('hoạt động')));
+      const filtered=rows.filter(x=>{const c=String(x.category||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();const isNotice=c.includes('thong bao')||c==='tb';return filter==='all'||(filter==='notice'&&isNotice)||(filter==='activity'&&!isNotice);});
       const list=document.getElementById('allNewsList');
       if(list)list.innerHTML=filtered.map(x=>citizenAnnouncementCard(x,false)).join('')||'<div class="citizen-empty-state"><span>▤</span><strong>'+(filter==='activity'?'Chưa có tin hoạt động':'Chưa có thông tin')+'</strong><p>'+(filter==='activity'?'Khi có tin hoạt động được Ban điều hành công bố, nội dung sẽ xuất hiện tại đây.':'Hiện chưa có nội dung thuộc bộ lọc này.')+'</p></div>';
     }
@@ -1839,15 +1874,25 @@ async function saveNewAdminPassword() {
       try { await feedbackPortal({ action:'citizen_request', accessCode:code, requestType:type, reason, values }); closeModal(); document.getElementById('citizenFeedbackAccessCode').value=code; await lookupCitizenFeedback(); alert('Đã gửi yêu cầu. Ban điều hành sẽ xem xét và phản hồi trên trang tra cứu này.'); }
       catch(e){alert(e.message);}
     }
+    function renderPublicInfoLines(content,type){
+      return String(content||'').split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean).map(line=>{
+        if(type==='contacts'){
+          const m=line.match(/(?:\\+?84|0)(?:[ .-]?\\d){8,10}/);
+          if(m){const phone=m[0].replace(/[ .-]/g,'');const tel=phone.startsWith('+')?phone:phone.startsWith('0')?phone:'+84'+phone.slice(1);return '<div class="public-info-row"><span>☎</span><p>'+esc(line.slice(0,m.index))+'<a class="public-phone-link" href="tel:'+esc(tel)+'">'+esc(m[0])+'</a>'+esc(line.slice(m.index+m[0].length))+'</p></div>';}
+        }
+        return '<div class="public-info-row"><span>'+(type==='events'?'▦':'•')+'</span><p>'+esc(line)+'</p></div>';
+      }).join('');
+    }
     function openDetailModal(t) {
       const info = {
-        events:{title:'Lịch hoạt động',key:'eventsInfo',empty:'Hiện chưa có lịch hoạt động được Ban điều hành công bố. Khi có lịch chính thức, thông tin sẽ được cập nhật tại đây. Ngày đăng thông báo không được xem là ngày tổ chức sự kiện.'},
-        contacts:{title:'Liên hệ Ban điều hành',key:'contactsInfo',empty:'Thông tin liên hệ công khai của Ban điều hành hiện chưa được cập nhật. Ứng dụng chỉ hiển thị thông tin đã được phép công bố.'}
+        events:{title:'Lịch hoạt động',key:'eventsInfo',empty:'Hiện chưa có lịch hoạt động được Ban điều hành công bố. Ngày đăng thông báo không được xem là ngày tổ chức sự kiện.'},
+        contacts:{title:'Liên hệ Ban điều hành',key:'contactsInfo',empty:'Thông tin liên hệ công khai của Ban điều hành hiện chưa được cập nhật.'}
       };
       if(t==='finance'){openModal('Công khai tài chính','<div class="notice-box">Hiện chưa có báo cáo tài chính công khai đã được duyệt để hiển thị. Ứng dụng không hiển thị số liệu tạm tính hoặc chưa được phê duyệt.</div>');return;}
-      const item=info[t];if(!item)return;
-      const content=String(state.info[item.key]||'').trim();
-      openModal(item.title,content?'<div class="card-body citizen-public-info-content">'+esc(content)+'</div>':'<div class="citizen-empty-state"><span>'+(t==='events'?'▦':'☎')+'</span><strong>'+(t==='events'?'Chưa có lịch hoạt động':'Chưa có thông tin liên hệ')+'</strong><p>'+item.empty+'</p></div>');
+      const item=info[t];if(!item)return;const content=String(state.info[item.key]||'').trim();
+      if(!content){openModal(item.title,'<div class="citizen-empty-state"><span>'+(t==='events'?'▦':'☎')+'</span><strong>'+(t==='events'?'Chưa có lịch hoạt động':'Chưa có thông tin liên hệ')+'</strong><p>'+item.empty+'</p></div>');return;}
+      const note=t==='events'?'Lịch dưới đây là nội dung do Ban điều hành công bố. Vui lòng đối chiếu ngày, giờ và địa điểm trong từng dòng.':'Chỉ sử dụng thông tin liên hệ được công khai. Chạm vào số điện thoại để gọi.';
+      openModal(item.title,'<div class="notice-box">'+note+'</div><div class="public-info-list">'+renderPublicInfoLines(content,t)+'</div>');
     }
     function openCitizenHelp(){openModal('Hướng dẫn sử dụng NINH XÁ SỐ','<div class="citizen-help-list"><p><strong>1. Xem tin tức:</strong> Chọn mục Tin tức để xem thông báo và tin hoạt động đã công bố.</p><p><strong>2. Gửi phản ánh:</strong> Chọn Phản ánh, điền nội dung và gửi tới Ban điều hành.</p><p><strong>3. Tra cứu:</strong> Lưu mã truy cập riêng sau khi gửi để xem tiến độ và phản hồi. Không chia sẻ mã này.</p><p><strong>4. Thông tin cá nhân:</strong> Tên hiển thị và xóm là tùy chọn; không nhập số CCCD hoặc thông tin hộ gia đình.</p></div>');}
     function openCitizenPrivacy(){openModal('Quyền riêng tư và dữ liệu cá nhân','<div class="citizen-help-list"><p>Phản ánh của người dân không được hiển thị công khai.</p><p>Mã truy cập riêng dùng để tra cứu phản ánh của chính người gửi. Người dân cần tự bảo quản mã.</p><p>Tên hiển thị và khu vực sinh sống là tùy chọn, được lưu trên thiết bị hiện tại.</p><p>V1 không yêu cầu số CCCD, không cung cấp chức năng tra cứu hộ dân khác và không công khai danh sách phản ánh cá nhân.</p></div>');}
@@ -2442,7 +2487,26 @@ async function saveNewAdminPassword() {
     }
     function genComms() { document.getElementById('commsOut').value = `📢 THÔNG BÁO TDP NINH XÁ\nKính gửi nhân dân các xóm 11–17 và Tân Lập:\nBan điều hành thông báo: ${document.getElementById('commsTopic').value.trim()||'[CẦN BỔ SUNG]'}.\n- Thời gian, địa điểm: ${document.getElementById('commsTime').value.trim()||'[CẦN BỔ SUNG]'}.\nTrân trọng!`; }
 
-    function openQrDemo(){openModal('Mã QR – chức năng đang hoàn thiện','<div class="notice-box">Nút quét mã QR đã được bố trí theo giao diện đã duyệt. Chức năng mở camera và xử lý mã QR sẽ được tích hợp ở bước chức năng riêng.</div><p class="card-body">Hiện tại ứng dụng chưa thực hiện quét mã QR.</p>');}
+    let nxQrScanner=null,nxQrScriptPromise=null;
+    function loadQrScannerLibrary(){
+      if(window.Html5Qrcode)return Promise.resolve();
+      if(nxQrScriptPromise)return nxQrScriptPromise;
+      nxQrScriptPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';script.async=true;script.onload=()=>window.Html5Qrcode?resolve():reject(new Error('Không tải được bộ đọc QR.'));script.onerror=()=>reject(new Error('Không tải được bộ đọc QR.'));document.head.appendChild(script);});
+      return nxQrScriptPromise;
+    }
+    async function openQrScanner(){
+      openModal('Quét mã QR','<div class="citizen-qr-guide"><strong>Đưa mã QR vào khung hình</strong><p>Chỉ quét mã do Tổ dân phố Ninh Xá phát hành. Ứng dụng kiểm tra đường dẫn trước khi mở.</p></div><div id="nxQrReader" style="width:100%;max-width:420px;margin:12px auto;"></div><div id="nxQrStatus" class="notice-box" aria-live="polite">Đang chuẩn bị camera. Vui lòng cho phép truy cập camera.</div><button type="button" class="btn btn-outline btn-block" onclick="stopQrScanner()">Dừng quét</button>');
+      try{await loadQrScannerLibrary();if(!document.getElementById('nxQrReader'))return;nxQrScanner=new Html5Qrcode('nxQrReader');await nxQrScanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230},aspectRatio:1},onQrDecoded,()=>{});const e=document.getElementById('nxQrStatus');if(e)e.textContent='Camera đang hoạt động. Giữ mã QR trong khung để quét.';}
+      catch(error){const e=document.getElementById('nxQrStatus');if(e)e.textContent='Chưa mở được camera: '+(error.message||error)+'. Kiểm tra quyền camera và kết nối mạng.';}
+    }
+    async function stopQrScanner(){if(!nxQrScanner)return;try{if(nxQrScanner.isScanning)await nxQrScanner.stop();await nxQrScanner.clear();}catch(_){}nxQrScanner=null;const e=document.getElementById('nxQrReader');if(e)e.innerHTML='<p class="card-meta">Đã dừng camera.</p>';}
+    function onQrDecoded(textValue){
+      stopQrScanner();let u;try{u=new URL(textValue,window.location.origin);}catch(_){return showQrMessage('Mã QR không chứa đường dẫn hợp lệ.');}
+      const allowed=[window.location.hostname,'ninhxaso-staging.vercel.app'];
+      if(u.protocol!=='https:'||!allowed.includes(u.hostname))return showQrMessage('Mã này không phải đường dẫn HTTPS thuộc NINH XÁ SỐ. Ứng dụng không tự mở vì lý do an toàn.');
+      showQrMessage('Đã nhận mã QR hợp lệ. Đang mở nội dung trong ứng dụng.');setTimeout(()=>window.location.assign(u.href),500);
+    }
+    function showQrMessage(message){const e=document.getElementById('nxQrStatus');if(e)e.textContent=message;else openModal('Kết quả quét QR','<p class="card-body">'+esc(message)+'</p>');}
     function pushBase64UrlToBytes(value) {
       const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
       const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
@@ -2801,6 +2865,7 @@ async function saveNewAdminPassword() {
         ? 'Đã có bản cập nhật mới. Vui lòng nhấn Cập nhật để sử dụng phiên bản mới nhất.'
         : 'Ứng dụng sẽ thông báo khi có phiên bản mới.');
       status.classList.toggle('available', !!available);
+      const panel=button.closest('.app-update-panel');if(panel)panel.classList.toggle('available',!!available);
       button.textContent = 'Cập nhật ứng dụng';
       button.dataset.updateAvailable = available ? 'true' : 'false';
     }
