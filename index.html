@@ -1010,7 +1010,36 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         bar.className = 'sync-bar offline';
         bar.textContent = '🔴 Lỗi kết nối: ' + (e.message || 'Kiểm tra mạng');
       }
+      if (isAdmin()) {
+        try {
+          const changed = await reconcileAnnouncementLifecycle();
+          if (changed) {
+            const refreshed = await sb.from('announcements').select('*').order('created_at', {ascending:false});
+            if (!refreshed.error) state.news = refreshed.data || [];
+          }
+        } catch (lifecycleError) {
+          console.error('Không đồng bộ được vòng đời thông báo:', lifecycleError);
+        }
+      }
       renderAll();
+    }
+    async function reconcileAnnouncementLifecycle() {
+      if (!requireAdmin()) return false;
+      const now = new Date().toISOString();
+      const expired = await sb.from('announcements')
+        .update({status:'expired',is_published:false,is_pinned:false,updated_by:state.user.id})
+        .in('status',['published','scheduled'])
+        .not('ends_at','is',null)
+        .lte('ends_at',now)
+        .select('id');
+      if (expired.error) throw expired.error;
+      const due = await sb.from('announcements')
+        .update({status:'published',is_published:true,updated_by:state.user.id})
+        .eq('status','scheduled')
+        .lte('starts_at',now)
+        .select('id');
+      if (due.error) throw due.error;
+      return (expired.data || []).length + (due.data || []).length > 0;
     }
     function announcementEffectiveStatus(a) {
       if (a.withdrawn_at || a.status === 'withdrawn') return 'withdrawn';
