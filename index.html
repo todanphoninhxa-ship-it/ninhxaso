@@ -84,6 +84,25 @@
     .nx-calendar-day>strong{display:block;font-size:11px;color:#0B3D83;margin-bottom:3px}
     .nx-calendar-event{display:block;width:100%;margin:2px 0;padding:3px;border:0;border-radius:4px;background:#EAF2FC;color:#17477E;text-align:left;font-size:9px;white-space:normal;overflow-wrap:anywhere}
     .nx-calendar-grid>div:nth-child(-n+7){font-size:10px;font-weight:800;text-align:center;color:#315987}
+
+    /* NINH XÁ SỐ – Soạn tin truyền thông: định dạng bên trong hộp thoại hiện có */
+    #appModal.communication-composer-backdrop{padding:12px}
+    #appModal .modal.communication-composer-modal{display:flex;flex-direction:column;overflow:hidden;width:100%;max-width:680px;max-height:min(88vh,820px);max-height:min(88dvh,820px);padding:18px;border-radius:18px}
+    #appModal .communication-composer-modal #modalBody{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+    .nx-comms-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 12px}
+    .nx-comms-tab{min-width:0;padding:9px 4px;border:1px solid #D9E4F2;border-radius:9px;background:#F5F8FC;color:#315987;font-size:10px;font-weight:800;line-height:1.25}
+    .nx-comms-tab.active{background:#1763B5;border-color:#1763B5;color:#fff}
+    .nx-comms-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}
+    .nx-comms-section-tabs{display:flex;gap:6px;margin:8px 0 12px}
+    .nx-comms-section-tabs button{flex:1}
+    .nx-comms-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 9px}
+    .nx-comms-channel-card{border:1px solid #DCE6F3;border-radius:11px;padding:10px;margin:10px 0;background:#fff}
+    .nx-comms-channel-card h4{margin:0 0 7px;color:#17477E;font-size:13px}
+    .nx-comms-history-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#F5F8FC;border:1px solid #E2E8F0;border-radius:8px;padding:9px;font-size:11px;line-height:1.45;max-height:260px;overflow:auto}
+    .nx-comms-card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+    .nx-comms-muted{font-size:11px;color:#64748B;line-height:1.45}
+    @media(max-width:420px){#appModal .modal.communication-composer-modal{padding:13px}.nx-comms-tab{font-size:9px;padding:8px 2px}.nx-comms-field-grid{grid-template-columns:1fr}}
+
     .notice-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; margin-bottom: 10px; }
   
     /* NINH XÁ SỐ – giao diện đã được duyệt */
@@ -2071,7 +2090,7 @@ async function saveNewAdminPassword() {
       if(m==='news') openAnnouncementManager();
       else if(m==='tasks') openTaskCreateModal();
       else if(m==='finance') { const k='financeSummary'; openModal('Cập nhật thông tin', `<textarea id="infoEditInput" class="form-control" style="min-height:140px;">${esc(state.info[k]||'')}</textarea><button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="savePublicInfo('${k}')">Lưu</button>`); }
-      else if(m==='comms') openModal('Soạn tin truyền thông', `<div class="form-group"><label>Chủ đề</label><input id="commsTopic" class="form-control"/></div><div class="form-group"><label>Thời gian/Địa điểm</label><input id="commsTime" class="form-control"/></div><button class="btn btn-outline btn-block" onclick="genComms()">Tạo mẫu</button><textarea id="commsOut" class="form-control" style="margin-top:8px;min-height:120px;"></textarea><button class="btn btn-primary btn-block" style="margin-top:8px;" onclick="navigator.clipboard.writeText(document.getElementById('commsOut').value);alert('Đã chép!');">Sao chép</button>`);
+      else if(m==='comms') openCommunicationComposer();
       else if(m==='v2notice') openModal('Dữ liệu Dân cư V2', `<div class="notice-box">V1 không lưu số CCCD hay hồ sơ hộ gia đình. Dữ liệu dân cư quản lý tại V2 độc lập.</div>`);
     }
     
@@ -3022,7 +3041,7 @@ async function saveNewAdminPassword() {
         document.getElementById('modalBody')?.addEventListener('focusout', scheduleWorkDraftSave);
       }, 0);
     }
-    function closeModal() { stopQrScanner(); clearTaskFilePreviews(); window.nxTaskSourceFeedback = null; document.getElementById('appModal').classList.remove('open','announcement-editor-fullscreen','announcement-editor-backdrop'); document.querySelector('#appModal .modal')?.classList.remove('announcement-editor-modal'); }
+    function closeModal() { stopQrScanner(); clearTaskFilePreviews(); window.nxTaskSourceFeedback = null; document.getElementById('appModal').classList.remove('open','announcement-editor-fullscreen','announcement-editor-backdrop','communication-composer-backdrop'); document.querySelector('#appModal .modal')?.classList.remove('announcement-editor-modal','communication-composer-modal'); }
     let nxAppSwRegistration = null;
     let nxAppUpdateReloading = false;
     let nxAppUpdateRequested = false;
@@ -3212,5 +3231,6 @@ async function saveNewAdminPassword() {
   }, 60000);
 });
   </script>
+  <script src="./communication.js?v=1"></script>
 </body>
 </html>
