@@ -122,7 +122,7 @@ Deno.serve(async (req: Request) => {
   const tokenBytes = await crypto.subtle.sign(
     "HMAC", tokenKey, new TextEncoder().encode("nx-feedback-access-v1:" + requestId + ":" + feedbackId),
   );
-  const accessCode = Array.from(new Uint8Array(tokenBytes), (b) => b.toString(16).padStart(2, "0")).join("");
+  const accessCode = Array.from(new Uint8Array(tokenBytes).slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
   const accessDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(accessCode));
   const accessHash = Array.from(new Uint8Array(accessDigest), (b) => b.toString(16).padStart(2, "0")).join("");
   const { error: tokenError } = await db.from("feedback_access_tokens").upsert(
