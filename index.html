@@ -685,6 +685,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     .app-update-panel button{width:100%;justify-content:center}
     .app-update-status{margin-top:7px;color:#315987;font-size:11px;line-height:1.4;text-align:center}
     .app-update-status.available{color:#92400E;font-weight:800}
+
+    .work-draft-recovery{display:none;margin:0 0 12px;padding:10px 12px;border:1px solid #F3D28B;border-radius:12px;background:#FFFBEB;color:#854D0E;font-size:11.5px;line-height:1.45}
+    .work-draft-recovery strong{display:block;margin-bottom:3px}
+    .work-draft-recovery button{margin-top:7px}
+    .work-draft-restored{margin:0 0 10px;padding:9px 10px;border:1px solid #BBF7D0;border-radius:9px;background:#F0FDF4;color:#166534;font-size:11.5px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -711,6 +716,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     </div>
   </header>
   <div id="syncBar" class="sync-bar">⏳ Đang kết nối máy chủ dữ liệu TDP Ninh Xá...</div>
+  <div id="workDraftRecoveryBar" class="work-draft-recovery" role="status"><strong>Có bản nháp đang chờ khôi phục</strong><span id="workDraftRecoveryText">Mở lại đúng biểu mẫu để tiếp tục công việc.</span><br><button class="btn btn-outline btn-sm" type="button" onclick="clearWorkDraft()">Xóa bản nháp này</button></div>
 
   <main class="container">
     <div id="citizenArea">
@@ -2512,7 +2518,176 @@ async function saveNewAdminPassword() {
         <p class="card-meta">Khi các điều kiện trên đạt, nút bật/tắt thông báo mới được kích hoạt. Hiện tại chưa có quyền thông báo nào được yêu cầu từ thiết bị.</p>
       `);
     }
-    function openModal(t, h) { document.getElementById('modalTitle').textContent=t; document.getElementById('modalBody').innerHTML=h; document.getElementById('appModal').classList.add('open'); }
+    const NX_WORK_DRAFT_DB = 'ninhxa-work-drafts-v1';
+    const NX_WORK_DRAFT_KEY = 'current-admin-draft';
+    let nxWorkDraftDeviceId = null;
+    let nxPendingWorkDraft = null;
+    let nxWorkDraftTimer = null;
+    let nxWorkDraftRestoring = false;
+    function getWorkDraftDeviceId() {
+      if (nxWorkDraftDeviceId) return nxWorkDraftDeviceId;
+      let id = localStorage.getItem('nx_work_draft_device_id');
+      if (!id) { id = crypto.randomUUID(); localStorage.setItem('nx_work_draft_device_id', id); }
+      nxWorkDraftDeviceId = id;
+      return id;
+    }
+    function openWorkDraftDb() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('Trình duyệt không hỗ trợ lưu bản nháp cục bộ.'));
+        const request = indexedDB.open(NX_WORK_DRAFT_DB, 1);
+        request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains('drafts')) request.result.createObjectStore('drafts', { keyPath: 'id' }); };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Không mở được bộ nhớ bản nháp.'));
+      });
+    }
+    async function putLocalWorkDraft(record) {
+      const db = await openWorkDraftDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('drafts', 'readwrite');
+        tx.objectStore('drafts').put({ ...record, id: NX_WORK_DRAFT_KEY });
+        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
+      });
+      db.close();
+    }
+    async function getLocalWorkDraft() {
+      const db = await openWorkDraftDb();
+      const value = await new Promise((resolve, reject) => {
+        const tx = db.transaction('drafts', 'readonly');
+        const request = tx.objectStore('drafts').get(NX_WORK_DRAFT_KEY);
+        request.onsuccess = () => resolve(request.result || null); request.onerror = () => reject(request.error);
+      });
+      db.close(); return value;
+    }
+    async function deleteLocalWorkDraft() {
+      const db = await openWorkDraftDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction('drafts', 'readwrite');
+        tx.objectStore('drafts').delete(NX_WORK_DRAFT_KEY);
+        tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    }
+    function collectWorkDraftFields() {
+      const controls = [...document.querySelectorAll('#modalBody input, #modalBody textarea, #modalBody select')];
+      const fields = {};
+      controls.forEach((el, index) => {
+        const type = (el.type || el.tagName || 'text').toLowerCase();
+        if (['file','password','hidden','submit','button','reset'].includes(type) || el.disabled) return;
+        const key = el.id || el.name;
+        if (!key || fields[key]) return;
+        const item = { type, value: el.value ?? '' };
+        if (type === 'checkbox' || type === 'radio') item.checked = !!el.checked;
+        if (el.tagName === 'SELECT' && el.multiple) item.selected = [...el.options].filter(o => o.selected).map(o => o.value);
+        fields[key] = item;
+      });
+      return fields;
+    }
+    function workDraftSignature(fields) {
+      return Object.keys(fields).sort().map(key => key + ':' + fields[key].type).join('|').slice(0, 2000);
+    }
+    function renderWorkDraftRecovery() {
+      const bar = document.getElementById('workDraftRecoveryBar');
+      const label = document.getElementById('workDraftRecoveryText');
+      if (!bar || !label) return;
+      const show = isAdmin() && !!nxPendingWorkDraft;
+      bar.style.display = show ? 'block' : 'none';
+      if (show) {
+        const when = nxPendingWorkDraft.updated_at ? new Date(nxPendingWorkDraft.updated_at).toLocaleString('vi-VN') : 'chưa rõ thời điểm';
+        label.textContent = 'Bản nháp “' + (nxPendingWorkDraft.draft_title || 'Công việc đang làm dở') + '”, lưu lúc ' + when + '. Mở lại đúng biểu mẫu để tự khôi phục các trường đã nhập.';
+      }
+    }
+    async function syncWorkDraftToServer(record) {
+      if (!sb || !isAdmin() || !navigator.onLine) return;
+      const { error } = await sb.from('work_drafts').upsert({
+        user_id: ADMIN_UID, device_id: getWorkDraftDeviceId(),
+        draft_title: record.draft_title, field_signature: record.field_signature,
+        fields: record.fields, cleared: !!record.cleared, updated_at: record.updated_at
+      }, { onConflict: 'user_id,device_id' });
+      if (error) console.warn('Chưa đồng bộ được bản nháp:', error.message);
+    }
+    async function saveWorkDraftNow() {
+      if (!isAdmin() || nxWorkDraftRestoring) return;
+      const fields = collectWorkDraftFields();
+      if (!Object.keys(fields).length) return;
+      const record = {
+        device_id: getWorkDraftDeviceId(),
+        draft_title: document.getElementById('modalTitle')?.textContent || 'Công việc đang làm dở',
+        field_signature: workDraftSignature(fields), fields,
+        updated_at: new Date().toISOString(), cleared: false,
+        has_unstored_files: !!document.querySelector('#modalBody input[type="file"]')
+      };
+      try {
+        await putLocalWorkDraft(record);
+        nxPendingWorkDraft = record;
+        renderWorkDraftRecovery();
+        await syncWorkDraftToServer(record);
+      } catch (error) { console.warn('Chưa lưu được bản nháp trên thiết bị:', error); }
+    }
+    function scheduleWorkDraftSave() {
+      if (!isAdmin() || nxWorkDraftRestoring) return;
+      clearTimeout(nxWorkDraftTimer);
+      nxWorkDraftTimer = setTimeout(saveWorkDraftNow, 650);
+    }
+    function restoreWorkDraftIntoOpenModal() {
+      if (!isAdmin() || !nxPendingWorkDraft) return;
+      const controls = [...document.querySelectorAll('#modalBody input, #modalBody textarea, #modalBody select')];
+      const current = collectWorkDraftFields();
+      if (!Object.keys(current).length || workDraftSignature(current) !== nxPendingWorkDraft.field_signature) return;
+      nxWorkDraftRestoring = true;
+      try {
+        controls.forEach(el => {
+          const key = el.id || el.name; const saved = key && nxPendingWorkDraft.fields?.[key];
+          if (!saved || ['file','password','hidden','submit','button','reset'].includes((el.type || '').toLowerCase())) return;
+          if (saved.type === 'checkbox' || saved.type === 'radio') el.checked = !!saved.checked;
+          else if (el.tagName === 'SELECT' && el.multiple) [...el.options].forEach(o => { o.selected = (saved.selected || []).includes(o.value); });
+          else el.value = saved.value ?? '';
+        });
+        const note = document.createElement('div');
+        note.className = 'work-draft-restored';
+        note.textContent = 'Đã khôi phục bản nháp đã lưu. ' + (nxPendingWorkDraft.has_unstored_files ? 'Các tệp đính kèm cần được chọn lại.' : 'Anh có thể tiếp tục chỉnh sửa.');
+        document.getElementById('modalBody')?.prepend(note);
+      } finally { nxWorkDraftRestoring = false; }
+    }
+    async function initializeWorkDrafts() {
+      if (!isAdmin() || !sb) return;
+      try {
+        const local = await getLocalWorkDraft().catch(() => null);
+        const { data, error } = await sb.from('work_drafts').select('device_id,draft_title,field_signature,fields,cleared,updated_at').eq('user_id', ADMIN_UID).eq('cleared', false).order('updated_at', { ascending: false }).limit(20);
+        if (error) throw error;
+        const remote = (data || []).filter(row => row.fields && typeof row.fields === 'object' && !Array.isArray(row.fields)).sort((a,b) => new Date(b.updated_at) - new Date(a.updated_at))[0] || null;
+        const localTime = local && !local.cleared ? new Date(local.updated_at || 0).getTime() : 0;
+        const remoteTime = remote ? new Date(remote.updated_at || 0).getTime() : 0;
+        if (remote && remoteTime > localTime) {
+          nxPendingWorkDraft = { ...remote, has_unstored_files: false, source_device_id: remote.device_id };
+          await putLocalWorkDraft({ ...nxPendingWorkDraft, device_id: getWorkDraftDeviceId() });
+        } else if (local && !local.cleared) {
+          nxPendingWorkDraft = local;
+          if (localTime > remoteTime) await syncWorkDraftToServer(local);
+        }
+        renderWorkDraftRecovery();
+      } catch (error) { console.warn('Chưa tải được bản nháp đã đồng bộ:', error.message || error); }
+    }
+    async function clearWorkDraft() {
+      if (!isAdmin()) return;
+      if (!confirm('Xóa bản nháp đang lưu trên thiết bị này và đánh dấu bản nháp đồng bộ là đã bỏ?')) return;
+      const record = { draft_title: 'Bản nháp đã xóa', field_signature: 'cleared', fields: {}, cleared: true, updated_at: new Date().toISOString() };
+      try {
+        await deleteLocalWorkDraft();
+        await syncWorkDraftToServer(record);
+        nxPendingWorkDraft = null; renderWorkDraftRecovery();
+        alert('Đã xóa bản nháp trên thiết bị này.');
+      } catch (error) { alert('Chưa xóa được bản nháp: ' + (error.message || error)); }
+    }
+    function openModal(t, h) {
+      document.getElementById('modalTitle').textContent=t;
+      document.getElementById('modalBody').innerHTML=h;
+      document.getElementById('appModal').classList.add('open');
+      setTimeout(() => {
+        restoreWorkDraftIntoOpenModal();
+        document.getElementById('modalBody')?.addEventListener('input', scheduleWorkDraftSave);
+        document.getElementById('modalBody')?.addEventListener('change', scheduleWorkDraftSave);
+      }, 0);
+    }
     function closeModal() { clearTaskFilePreviews(); window.nxTaskSourceFeedback = null; document.getElementById('appModal').classList.remove('open','announcement-editor-fullscreen','announcement-editor-backdrop'); document.querySelector('#appModal .modal')?.classList.remove('announcement-editor-modal'); }
     let nxAppSwRegistration = null;
     let nxAppUpdateReloading = false;
@@ -2645,6 +2820,7 @@ async function saveNewAdminPassword() {
   }
 
   await syncAllData();
+  if (isAdmin()) await initializeWorkDrafts();
   renderPushControls();
   applyNotificationDeepLink();
   // Giữ Trang chủ làm màn hình mặc định; chỉ chuyển tab khi người dùng chủ động chọn hoặc mở liên kết sâu hợp lệ.
