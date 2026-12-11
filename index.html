@@ -711,6 +711,16 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <button class="btn btn-primary btn-sm" onclick="openFeedbackModal()">+ Gửi mới</button>
         </div>
         <div id="feedbackList"></div>
+        <div class="card" style="margin-top:14px;">
+          <div class="card-title">Tra cứu và quản lý phản ánh đã gửi</div>
+          <div class="card-meta">Nhập mã truy cập riêng được cấp sau khi gửi phản ánh. Mã này khác với mã phản ánh và cần được lưu giữ cẩn thận.</div>
+          <div class="form-group" style="margin-top:10px;">
+            <label for="citizenFeedbackAccessCode">Mã truy cập riêng</label>
+            <input id="citizenFeedbackAccessCode" class="form-control" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nhập mã truy cập 64 ký tự"/>
+          </div>
+          <button class="btn btn-primary btn-block" onclick="lookupCitizenFeedback()">Tra cứu phản ánh</button>
+          <div id="citizenFeedbackResult" style="margin-top:12px;"></div>
+        </div>
       </section>
 
       <section id="tab-profile" class="tab-page">
@@ -796,6 +806,15 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         <span class="card-meta">Chỉ Ban điều hành được xem</span>
       </div>
       <div id="adminFeedbackList"></div>
+      <div class="section-header" style="margin-top:18px;">
+        <h3>Phản ánh đã lưu trữ</h3>
+      </div>
+      <div id="adminFeedbackArchiveList"></div>
+      <div class="section-header" style="margin-top:18px;">
+        <h3>Yêu cầu đính chính / thu hồi</h3>
+        <button class="btn btn-outline btn-sm" onclick="loadAdminFeedbackRequests()">Tải yêu cầu</button>
+      </div>
+      <div id="adminFeedbackRequests"></div>
       <div class="admin-footer-ribbon"><div class="footer-digital-mark"><svg class="digital-watermark" viewBox="0 0 360 210" aria-hidden="true" focusable="false">
               <g fill="none" stroke="#E8C878" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="180" cy="105" r="66" stroke-dasharray="3 7"/><circle cx="180" cy="105" r="49"/>
@@ -912,10 +931,35 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       const card = (i) => `<div class="card"><span class="badge">${esc(i.category)}</span><div class="card-title">${esc(i.title)}</div><div class="card-meta">${new Date(i.created_at).toLocaleDateString('vi-VN')}</div><div class="card-body">${esc(i.content)}</div></div>`;
       document.getElementById('homeNewsList').innerHTML = state.news.slice(0,2).map(card).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
       document.getElementById('allNewsList').innerHTML = state.news.map(card).join('') || '<p class="card-meta">Chưa có thông báo.</p>';
-      const feedbackCards = state.feedbacks.map(f => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge warning">${esc(f.type)}</span><span class="badge ${f.status==='Đã xử lý'?'success':''}">${esc(f.status||'Chưa xử lý')}</span></div><div class="card-title">${esc(f.author||'Người dân Ninh Xá')}</div><div class="card-meta">${f.created_at ? new Date(f.created_at).toLocaleDateString('vi-VN') : 'Chưa có ngày gửi'}</div>${f.location ? `<div class="card-meta">Địa điểm: ${esc(f.location)}</div>`:''}<div class="card-body">${esc(f.content)}</div>${(Array.isArray(f.image_paths) && f.image_paths.length ? f.image_paths : (f.image_path ? [f.image_path] : [])).map((path,index) => '<button class="btn btn-outline btn-sm" style="margin-top:8px;margin-right:5px;" onclick="openFeedbackImage(\''+f.id+'\','+index+')">Xem ảnh '+(index+1)+'</button>').join('')}${f.admin_reply ? `<div class="notice-box" style="margin-top:8px;">Phản hồi của Ban điều hành: ${esc(f.admin_reply)}</div>`:''}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;"><button class="btn btn-outline btn-sm" onclick="openFeedbackReply('${f.id}')">${f.admin_reply ? 'Sửa phản hồi' : 'Trả lời phản ánh'}</button>${f.status!=='Đã xử lý'? `<button class="btn btn-primary btn-sm" onclick="markFeedbackDone('${f.id}')">Đánh dấu đã xử lý</button>`:''}</div></div>`).join('') || '<p class="card-meta">Chưa có phản ánh nào.</p>';
-      document.getElementById('feedbackList').innerHTML = '<p class="card-meta">Các phản ánh được tiếp nhận và xử lý riêng bởi Ban điều hành. Anh/chị có thể gửi phản ánh mới tại đây.</p>';
+
+      const feedbackCard = (f, archived) => {
+        const statusAction = f.status === 'Chờ xử lý'
+          ? '<button class="btn btn-primary btn-sm" onclick="adminSetFeedbackStatus(\''+f.id+'\',\'Đang xử lý\')">Bắt đầu xử lý</button>'
+          : f.status === 'Đang xử lý'
+            ? '<button class="btn btn-primary btn-sm" onclick="adminSetFeedbackStatus(\''+f.id+'\',\'Đã xử lý\')">Đánh dấu đã xử lý</button>'
+            : '<button class="btn btn-outline btn-sm" onclick="adminSetFeedbackStatus(\''+f.id+'\',\'Đang xử lý\')">Mở lại xử lý</button>';
+        const images = (Array.isArray(f.image_paths) && f.image_paths.length ? f.image_paths : (f.image_path ? [f.image_path] : []))
+          .map((path,index) => '<button class="btn btn-outline btn-sm" style="margin:6px 5px 0 0;" onclick="openFeedbackImage(\''+f.id+'\','+index+')">Xem ảnh '+(index+1)+'</button>').join('');
+        const withdrawn = f.citizen_withdrawn_at ? '<div class="notice-box" style="margin-top:8px;">Người gửi đã thu hồi phản ánh.</div>' : '';
+        const common = '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span class="badge warning">'+esc(f.type)+'</span><span class="badge '+(f.status==='Đã xử lý'?'success':'')+'">'+esc(f.status)+'</span></div>'
+          + '<div class="card-title">'+esc(f.author||'Người dân Ninh Xá')+'</div><div class="card-meta">'+(f.created_at?new Date(f.created_at).toLocaleString('vi-VN'):'')+'</div>'
+          + (f.location?'<div class="card-meta">Địa điểm: '+esc(f.location)+'</div>':'')
+          + '<div class="card-body">'+esc(f.content)+'</div>'+images+withdrawn
+          + (f.admin_reply?'<div class="notice-box" style="margin-top:8px;">Phản hồi gần nhất: '+esc(f.admin_reply)+'</div>':'')
+          + '<div class="card-meta" style="margin-top:8px;">'+(archived?'Đã lưu trữ':'Đang quản lý')+' · Chu kỳ xử lý: '+(f.resolution_cycle||1)+'</div>';
+        const actions = archived
+          ? '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="adminRestoreFeedback(\''+f.id+'\')">Khôi phục</button><button class="btn btn-danger btn-sm" onclick="adminDeleteFeedback(\''+f.id+'\')">Xóa vĩnh viễn</button></div>'
+          : '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="openFeedbackReply(\''+f.id+'\')">'+(f.admin_reply?'Thêm phản hồi':'Trả lời')+'</button>'+statusAction+'<button class="btn btn-outline btn-sm" onclick="adminArchiveFeedback(\''+f.id+'\')">Lưu trữ</button></div>';
+        return common+actions+'</div>';
+      };
+      const activeFeedbacks = state.feedbacks.filter(f => f.archive_status !== 'Đã lưu trữ');
+      const archivedFeedbacks = state.feedbacks.filter(f => f.archive_status === 'Đã lưu trữ');
+      const feedbackCards = activeFeedbacks.map(f => feedbackCard(f,false)).join('') || '<p class="card-meta">Chưa có phản ánh đang quản lý.</p>';
+      document.getElementById('feedbackList').innerHTML = '<p class="card-meta">Phản ánh được tiếp nhận và xử lý bởi Ban điều hành. Dùng mã truy cập riêng để theo dõi, chỉnh sửa hoặc gửi yêu cầu liên quan đến phản ánh đã gửi.</p>';
       const adminFeedbackList = document.getElementById('adminFeedbackList');
       if (adminFeedbackList) adminFeedbackList.innerHTML = isAdmin() ? feedbackCards : '';
+      const archiveList = document.getElementById('adminFeedbackArchiveList');
+      if (archiveList) archiveList.innerHTML = isAdmin() ? (archivedFeedbacks.map(f => feedbackCard(f,true)).join('') || '<p class="card-meta">Kho lưu trữ chưa có phản ánh.</p>') : '';
       document.getElementById('adminTaskList').innerHTML = state.tasks.map(t => `<div class="card"><div style="display:flex;justify-content:space-between;"><span class="badge">${esc(t.status)}</span><span class="card-meta">Hạn: ${esc(t.deadline)}</span></div><div class="card-title">${esc(t.title)}</div><div class="card-meta">Phụ trách: ${esc(t.assignee)}</div><div style="margin-top:8px;display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="cycleTaskStatus('${t.id}','${esc(t.status)}')">Đổi trạng thái</button><button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">Xóa</button></div></div>`).join('');
       document.getElementById('statTasks').textContent = String(state.tasks.length).padStart(2,'0');
       document.getElementById('statFeedback').textContent = String(state.feedbacks.filter(f=>f.status!=='Đã xử lý').length).padStart(2,'0');
@@ -1115,10 +1159,13 @@ async function saveNewAdminPassword() {
         if (error || !data?.success) { alert('Chưa xác nhận được phản ánh đã gửi. ' + (data?.error || error?.message || 'Vui lòng giữ nguyên nội dung và thử lại.')); return; }
         const savedPending = JSON.parse(localStorage.getItem(pendingKey) || 'null');
         if (savedPending?.requestId === requestId) localStorage.removeItem(pendingKey);
+        localStorage.setItem('nx_feedback_last_access_code', data.accessCode);
+        localStorage.setItem('nx_feedback_access_' + data.feedbackId, data.accessCode);
         closeModal(); switchTab('feedback');
+        document.getElementById('citizenFeedbackAccessCode').value = data.accessCode;
         let refreshed = true; try { await syncAllData(); } catch { refreshed = false; }
-        const imageNotice = files.length && data.imageUploadedCount !== files.length ? ' Phản ánh đã gửi nhưng một số ảnh chưa tải lên được.' : '';
-        alert((refreshed ? 'Đã gửi thành công!' : 'Đã gửi thành công. Danh sách chưa tải lại được, vui lòng mở lại sau.') + imageNotice);
+        const imageNotice = files.length && data.imageUploadedCount !== files.length ? ' Một số ảnh chưa tải lên được.' : '';
+        openModal('Đã tiếp nhận phản ánh', '<div class="notice-box">Hệ thống đã tiếp nhận phản ánh của anh/chị.'+(refreshed?'':' Danh sách chưa tải lại được, vui lòng mở lại sau.')+esc(imageNotice)+'</div><div class="card-title" style="margin-top:12px;">Mã truy cập riêng</div><div class="card-body" style="word-break:break-all;font-weight:700;letter-spacing:1px;">'+esc(data.accessCode)+'</div><div class="card-meta">Mã này chỉ hiển thị khi gửi thành công. Anh/chị hãy lưu lại để tra cứu, chỉnh sửa hoặc gửi yêu cầu sau này. Không chia sẻ mã này cho người khác.</div><button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="navigator.clipboard.writeText(\''+data.accessCode+'\').then(()=>alert(\'Đã sao chép mã truy cập.\')).catch(()=>alert(\'Anh/chị vui lòng nhấn giữ để sao chép mã.\'))">Sao chép mã truy cập</button><button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="closeModal();lookupCitizenFeedback()">Tra cứu phản ánh ngay</button>');
       } catch (error) { alert('Chưa xác nhận được phản ánh đã gửi. ' + (error.message || 'Vui lòng giữ nguyên nội dung và thử lại.')); }
       finally { window.nxFeedbackSubmitting = false; if (button?.isConnected) button.disabled = false; }
     }
@@ -1132,29 +1179,129 @@ async function saveNewAdminPassword() {
       if (error || !data?.signedUrl) return alert('Không mở được ảnh. Vui lòng kiểm tra quyền truy cập.');
       openModal('Ảnh đính kèm phản ánh', `<img src="${esc(data.signedUrl)}" alt="Ảnh phản ánh" style="width:100%;height:auto;border-radius:10px;"/>`);
     }
+    async function feedbackPortal(body) {
+      const { data, error } = await sb.functions.invoke('feedback-portal', { body });
+      if (error || !data?.success) throw new Error(data?.error || error?.message || 'Không thực hiện được thao tác.');
+      return data;
+    }
     function openFeedbackReply(id) {
       if (!requireAdmin()) return;
       const item = state.feedbacks.find(f => f.id === id);
       if (!item) return alert('Không tìm thấy phản ánh cần trả lời.');
-      openModal('Trả lời phản ánh', `<div class="card-meta" style="margin-bottom:8px;">Người gửi: ${esc(item.author || 'Người dân Ninh Xá')}</div>${item.location ? `<div class="card-meta">Địa điểm: ${esc(item.location)}</div>`:''}<div class="card-body" style="margin-bottom:10px;">${esc(item.content)}</div><div class="form-group"><label>Nội dung trả lời của Ban điều hành</label><textarea id="feedbackReplyText" class="form-control" maxlength="2000" style="min-height:120px;" placeholder="Nhập nội dung phản hồi...">${esc(item.admin_reply || '')}</textarea></div><button class="btn btn-primary btn-block" onclick="saveFeedbackReply('${id}')">Lưu phản hồi</button>`);
+      openModal('Phản hồi của Ban điều hành', '<div class="card-meta">Người gửi: '+esc(item.author||'Người dân Ninh Xá')+'</div><div class="card-body" style="margin:8px 0;">'+esc(item.content)+'</div><div class="form-group"><label>Nội dung phản hồi</label><textarea id="feedbackReplyText" class="form-control" maxlength="2000" style="min-height:120px;" placeholder="Nhập kết quả hoặc nội dung phản hồi...">'+esc(item.admin_reply||'')+'</textarea></div><button class="btn btn-primary btn-block" onclick="saveFeedbackReply(\''+id+'\')">Lưu phản hồi</button>');
     }
     async function saveFeedbackReply(id) {
-      if (!requireAdmin('Không đủ quyền thực hiện thao tác này.')) return;
-      const reply = document.getElementById('feedbackReplyText').value.trim();
-      if (reply.length < 2 || reply.length > 2000) return alert('Nội dung phản hồi phải từ 2 đến 2.000 ký tự.');
-      const { error } = await sb.from('feedbacks').update({ admin_reply: reply }).eq('id', id);
-      if (error) return alert('Không lưu được phản hồi: ' + error.message);
-      await logAudit('TRA_LOI_PHAN_ANH', id);
-      closeModal();
-      await syncAllData();
-      alert('Đã lưu phản hồi. Hiện tại nội dung được lưu trong hệ thống; thông báo đến đúng người gửi sẽ được bổ sung sau khi hoàn thiện định danh người nhận.');
-    }
-    async function markFeedbackDone(id) {
       if (!requireAdmin()) return;
-      const { error } = await sb.from('feedbacks').update({ status:'Đã xử lý' }).eq('id', id);
-      if (error) return alert('Không cập nhật được phản ánh: ' + error.message);
-      await logAudit('XU_LY_PHAN_ANH', id);
-      await syncAllData();
+      const response = document.getElementById('feedbackReplyText').value.trim();
+      if (response.length < 2 || response.length > 2000) return alert('Nội dung phản hồi phải từ 2 đến 2.000 ký tự.');
+      try { await feedbackPortal({ action:'admin_reply', feedbackId:id, response }); closeModal(); await syncAllData(); alert('Đã lưu phản hồi và lịch sử kết quả xử lý.'); }
+      catch (e) { alert(e.message); }
+    }
+    async function adminSetFeedbackStatus(id, status) {
+      if (!requireAdmin()) return;
+      const reason = prompt('Lý do chuyển trạng thái (có thể để trống):') || '';
+      try { await feedbackPortal({ action:'admin_status', feedbackId:id, status, reason }); await syncAllData(); }
+      catch (e) { alert(e.message); }
+    }
+    async function adminArchiveFeedback(id) {
+      if (!requireAdmin()) return;
+      const reason = prompt('Lý do lưu trữ phản ánh:') || '';
+      try { await feedbackPortal({ action:'admin_archive', feedbackId:id, reason }); await syncAllData(); }
+      catch (e) { alert(e.message); }
+    }
+    async function adminRestoreFeedback(id) {
+      if (!requireAdmin()) return;
+      const reason = prompt('Lý do khôi phục phản ánh:') || '';
+      try { await feedbackPortal({ action:'admin_restore', feedbackId:id, reason }); await syncAllData(); }
+      catch (e) { alert(e.message); }
+    }
+    async function adminDeleteFeedback(id) {
+      if (!requireAdmin()) return;
+      if (!confirm('XÓA VĨNH VIỄN phản ánh này cùng nội dung, lịch sử và ảnh đính kèm? Thao tác không thể khôi phục.')) return;
+      const reason = prompt('Nhập lý do xóa vĩnh viễn (ít nhất 5 ký tự):') || '';
+      if (reason.trim().length < 5) return alert('Cần nhập lý do xóa từ 5 ký tự trở lên.');
+      try {
+        const result = await feedbackPortal({ action:'admin_delete', feedbackId:id, reason });
+        await syncAllData();
+        alert(result.attachmentCleanupPending ? 'Đã xóa dữ liệu phản ánh; cần kiểm tra dọn ảnh đính kèm còn sót.' : 'Đã xóa vĩnh viễn phản ánh và ảnh đính kèm.');
+      } catch (e) { alert(e.message); }
+    }
+    async function loadAdminFeedbackRequests() {
+      if (!requireAdmin()) return;
+      const target = document.getElementById('adminFeedbackRequests');
+      target.innerHTML = '<p class="card-meta">Đang tải yêu cầu...</p>';
+      try {
+        const { data, error } = await sb.functions.invoke('feedback-portal', { body:{ action:'admin_list_requests' } });
+        if (error || !data?.success) throw new Error(data?.error || error?.message || 'Không tải được yêu cầu.');
+        const requests = data.requests || [];
+        target.innerHTML = requests.map(r => {
+          const feedback = state.feedbacks.find(f => f.id === r.feedback_id);
+          const title = feedback ? esc(feedback.author||'Người dân Ninh Xá')+' · '+esc(feedback.type) : 'Phản ánh đã xóa hoặc không còn trong danh sách';
+          const proposed = r.proposed_values ? '<div class="card-body">Nội dung đề nghị: '+esc(JSON.stringify(r.proposed_values))+'</div>' : '';
+          const actions = r.status === 'Chờ xem xét' ? '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="adminReviewFeedbackRequest(\''+r.feedback_id+'\',\''+r.id+'\',\'approve\')">Chấp thuận</button><button class="btn btn-outline btn-sm" onclick="adminReviewFeedbackRequest(\''+r.feedback_id+'\',\''+r.id+'\',\'reject\')">Từ chối</button></div>' : '';
+          return '<div class="card"><div class="card-title">'+title+'</div><div class="card-meta">'+(r.request_type==='correction'?'Yêu cầu đính chính':'Yêu cầu thu hồi')+' · '+new Date(r.requested_at).toLocaleString('vi-VN')+'</div><div class="card-body">Lý do: '+esc(r.reason)+'</div>'+proposed+'<span class="badge">'+esc(r.status)+'</span>'+(r.review_reason?'<div class="card-meta">Ý kiến xét duyệt: '+esc(r.review_reason)+'</div>':'')+actions+'</div>';
+        }).join('') || '<p class="card-meta">Chưa có yêu cầu nào.</p>';
+      } catch (e) { target.innerHTML = '<p class="card-meta">'+esc(e.message)+'</p>'; }
+    }
+    async function adminReviewFeedbackRequest(feedbackId, requestId, decision) {
+      if (!requireAdmin()) return;
+      const reviewReason = prompt(decision==='approve'?'Lý do chấp thuận':'Lý do từ chối') || '';
+      if (reviewReason.trim().length < 5) return alert('Lý do xét duyệt phải có ít nhất 5 ký tự.');
+      try { await feedbackPortal({ action:'admin_review_request', feedbackId, requestId, decision, reviewReason }); await syncAllData(); await loadAdminFeedbackRequests(); }
+      catch (e) { alert(e.message); }
+    }
+    async function lookupCitizenFeedback() {
+      const code = (document.getElementById('citizenFeedbackAccessCode').value||'').trim().toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(code)) return alert('Mã truy cập phải gồm 64 ký tự.');
+      try {
+        const data = await feedbackPortal({ action:'citizen_get', accessCode:code });
+        localStorage.setItem('nx_feedback_last_access_code', code);
+        renderCitizenFeedback(data, code);
+      } catch (e) { document.getElementById('citizenFeedbackResult').innerHTML = '<div class="notice-box">'+esc(e.message)+'</div>'; }
+    }
+    function renderCitizenFeedback(data, code) {
+      const f = data.feedback;
+      const result = document.getElementById('citizenFeedbackResult');
+      const attachments = (f.attachments||[]).map((url,i)=>'<a class="btn btn-outline btn-sm" style="margin:5px 5px 0 0;" href="'+esc(url)+'" target="_blank" rel="noopener">Xem ảnh '+(i+1)+'</a>').join('');
+      const responses = (data.responses||[]).map(r=>'<div class="notice-box" style="margin-top:7px;">'+esc(r.response)+'<div class="card-meta">Chu kỳ '+r.cycle_no+' · '+new Date(r.created_at).toLocaleString('vi-VN')+'</div></div>').join('');
+      const history = (data.statusHistory||[]).map(h=>'<div class="card-meta">• '+new Date(h.created_at).toLocaleString('vi-VN')+' — '+esc(h.old_status||'')+' → '+esc(h.new_status||'')+(h.reason?' · '+esc(h.reason):'')+'</div>').join('');
+      const requests = (data.requests||[]).map(r=>'<div class="card-meta">• '+(r.request_type==='correction'?'Đính chính':'Thu hồi')+' — '+esc(r.status)+(r.review_reason?' · '+esc(r.review_reason):'')+'</div>').join('');
+      let actions = '';
+      if (f.status === 'Chờ xử lý' && !f.citizen_withdrawn_at && f.archive_status !== 'Đã lưu trữ') {
+        actions = '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="openCitizenEdit(\''+code+'\','+JSON.stringify(f).replace(/</g,'\\u003c')+')">Chỉnh sửa</button><button class="btn btn-danger btn-sm" onclick="openCitizenWithdraw(\''+code+'\')">Thu hồi</button></div>';
+      } else if (!f.citizen_withdrawn_at && f.archive_status !== 'Đã lưu trữ') {
+        actions = '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="openCitizenRequest(\''+code+'\',\'correction\','+JSON.stringify(f).replace(/</g,'\\u003c')+')">Yêu cầu đính chính</button><button class="btn btn-outline btn-sm" onclick="openCitizenRequest(\''+code+'\',\'withdrawal\')">Yêu cầu thu hồi</button></div>';
+      }
+      result.innerHTML = '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span class="badge">'+esc(f.type)+'</span><span class="badge">'+esc(f.status)+'</span></div><div class="card-title">'+esc(f.author||'Người dân Ninh Xá')+'</div><div class="card-meta">Mã phản ánh: '+esc(f.id)+' · '+new Date(f.created_at).toLocaleString('vi-VN')+'</div>'+(f.location?'<div class="card-meta">Địa điểm: '+esc(f.location)+'</div>':'')+'<div class="card-body">'+esc(f.content)+'</div>'+attachments+(f.citizen_withdrawn_at?'<div class="notice-box">Phản ánh đã được ghi nhận là đã thu hồi.</div>':'')+(f.archive_status==='Đã lưu trữ'?'<div class="notice-box">Phản ánh đã được lưu trữ.</div>':'')+'<div class="card-title" style="margin-top:12px;">Phản hồi của Ban điều hành</div>'+(responses||'<p class="card-meta">Chưa có phản hồi.</p>')+'<div class="card-title" style="margin-top:12px;">Lịch sử xử lý</div>'+(history||'<p class="card-meta">Chưa có thay đổi trạng thái.</p>')+'<div class="card-title" style="margin-top:12px;">Yêu cầu của người gửi</div>'+(requests||'<p class="card-meta">Chưa có yêu cầu.</p>')+actions+'</div>';
+    }
+    function openCitizenEdit(code, feedback) {
+      openModal('Chỉnh sửa phản ánh', '<div class="form-group"><label>Loại phản ánh</label><input id="citEditType" class="form-control" maxlength="100" value="'+esc(feedback.type)+'"/></div><div class="form-group"><label>Tên hiển thị</label><input id="citEditAuthor" class="form-control" maxlength="120" value="'+esc(feedback.author||'')+'"/></div><div class="form-group"><label>Địa điểm</label><input id="citEditLocation" class="form-control" maxlength="250" value="'+esc(feedback.location||'')+'"/></div><div class="form-group"><label>Nội dung</label><textarea id="citEditContent" class="form-control" maxlength="2000">'+esc(feedback.content)+'</textarea></div><button class="btn btn-primary btn-block" onclick="saveCitizenEdit(\''+code+'\')">Lưu chỉnh sửa</button>');
+    }
+    async function saveCitizenEdit(code) {
+      const values = { type:document.getElementById('citEditType').value, author:document.getElementById('citEditAuthor').value, location:document.getElementById('citEditLocation').value, content:document.getElementById('citEditContent').value };
+      try { await feedbackPortal({ action:'citizen_edit', accessCode:code, values }); closeModal(); document.getElementById('citizenFeedbackAccessCode').value=code; await lookupCitizenFeedback(); alert('Đã lưu chỉnh sửa. Nội dung trước đó vẫn được giữ trong lịch sử.'); }
+      catch (e) { alert(e.message); }
+    }
+    function openCitizenWithdraw(code) {
+      openModal('Thu hồi phản ánh', '<div class="form-group"><label>Lý do thu hồi</label><textarea id="citizenWithdrawReason" class="form-control" maxlength="1000" placeholder="Nêu lý do thu hồi..."></textarea></div><button class="btn btn-danger btn-block" onclick="submitCitizenWithdraw(\''+code+'\')">Xác nhận thu hồi</button>');
+    }
+    async function submitCitizenWithdraw(code) {
+      const reason=document.getElementById('citizenWithdrawReason').value.trim();
+      if(reason.length<5)return alert('Lý do thu hồi phải có ít nhất 5 ký tự.');
+      try { await feedbackPortal({ action:'citizen_withdraw', accessCode:code, reason }); closeModal(); document.getElementById('citizenFeedbackAccessCode').value=code; await lookupCitizenFeedback(); }
+      catch(e){alert(e.message);}
+    }
+    function openCitizenRequest(code, type, feedback) {
+      const fields = type==='correction' ? '<div class="form-group"><label>Loại phản ánh</label><input id="citReqType" class="form-control" maxlength="100" value="'+esc(feedback.type)+'"/></div><div class="form-group"><label>Tên hiển thị</label><input id="citReqAuthor" class="form-control" maxlength="120" value="'+esc(feedback.author||'')+'"/></div><div class="form-group"><label>Địa điểm</label><input id="citReqLocation" class="form-control" maxlength="250" value="'+esc(feedback.location||'')+'"/></div><div class="form-group"><label>Nội dung đề nghị sửa</label><textarea id="citReqContent" class="form-control" maxlength="2000">'+esc(feedback.content)+'</textarea></div>' : '';
+      openModal(type==='correction'?'Yêu cầu đính chính':'Yêu cầu thu hồi', fields+'<div class="form-group"><label>Lý do yêu cầu</label><textarea id="citReqReason" class="form-control" maxlength="1000" placeholder="Nêu rõ lý do..."></textarea></div><button class="btn btn-primary btn-block" onclick="submitCitizenRequest(\''+code+'\',\''+type+'\')">Gửi yêu cầu Ban điều hành</button>');
+    }
+    async function submitCitizenRequest(code, type) {
+      const reason=document.getElementById('citReqReason').value.trim();
+      if(reason.length<5)return alert('Lý do yêu cầu phải có ít nhất 5 ký tự.');
+      let values;
+      if(type==='correction') values={type:document.getElementById('citReqType').value,author:document.getElementById('citReqAuthor').value,location:document.getElementById('citReqLocation').value,content:document.getElementById('citReqContent').value};
+      try { await feedbackPortal({ action:'citizen_request', accessCode:code, requestType:type, reason, values }); closeModal(); document.getElementById('citizenFeedbackAccessCode').value=code; await lookupCitizenFeedback(); alert('Đã gửi yêu cầu. Ban điều hành sẽ xem xét và phản hồi trên trang tra cứu này.'); }
+      catch(e){alert(e.message);}
     }
     function openDetailModal(t) {
       const m = { finance:['Công khai Tài chính','financeSummary'], events:['Lịch Hoạt động','eventsInfo'], contacts:['Danh bạ BĐH','contactsInfo'] };
