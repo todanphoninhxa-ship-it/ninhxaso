@@ -2852,7 +2852,7 @@ async function saveNewAdminPassword() {
         document.getElementById('modalBody')?.addEventListener('focusout', scheduleWorkDraftSave);
       }, 0);
     }
-    function closeModal() { clearTaskFilePreviews(); window.nxTaskSourceFeedback = null; document.getElementById('appModal').classList.remove('open','announcement-editor-fullscreen','announcement-editor-backdrop'); document.querySelector('#appModal .modal')?.classList.remove('announcement-editor-modal'); }
+    function closeModal() { stopQrScanner(); clearTaskFilePreviews(); window.nxTaskSourceFeedback = null; document.getElementById('appModal').classList.remove('open','announcement-editor-fullscreen','announcement-editor-backdrop'); document.querySelector('#appModal .modal')?.classList.remove('announcement-editor-modal'); }
     let nxAppSwRegistration = null;
     let nxAppUpdateReloading = false;
     let nxAppUpdateRequested = false;
