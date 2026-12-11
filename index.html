@@ -1141,9 +1141,20 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       const parsed = new Date(value + ':00+07:00');
       return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
     }
+    function formatAnnouncementDateTime(value) {
+      if (!value) return '';
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    }
     function renderAll() {
       const visibleNews = sortAnnouncementsForDisplay((state.news || []).filter(a => announcementEffectiveStatus(a) === 'published' && a.is_published === true));
-      const card = (i) => '<div class="card">' + (i.is_pinned ? '<span class="badge warning">★ Thông báo ghim</span>' : '') + '<span class="badge">' + esc(i.category) + '</span><div class="card-title">' + esc(i.title) + '</div><div class="card-meta">' + new Date(i.created_at).toLocaleDateString('vi-VN') + '</div><div class="card-body">' + esc(i.content) + '</div></div>';
+      const card = (i) => {
+        const publishedTime = formatAnnouncementDateTime(i.published_at || i.starts_at || i.created_at);
+        const editedTime = i.content_edited_at ? formatAnnouncementDateTime(i.content_edited_at) : '';
+        const timeMeta = '<div class="card-meta">Đăng lúc: ' + esc(publishedTime) + '</div>'
+          + (editedTime ? '<div class="card-meta"><strong>Đã chỉnh sửa</strong> · Cập nhật lúc: ' + esc(editedTime) + '</div>' : '');
+        return '<div class="card">' + (i.is_pinned ? '<span class="badge warning">★ Thông báo ghim</span>' : '') + '<span class="badge">' + esc(i.category) + '</span><div class="card-title">' + esc(i.title) + '</div>' + timeMeta + '<div class="card-body">' + esc(i.content) + '</div></div>';
+      };
       document.getElementById('homeNewsList').innerHTML = visibleNews.slice(0,2).map(card).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
       document.getElementById('allNewsList').innerHTML = visibleNews.map(card).join('') || '<p class="card-meta">Chưa có thông báo.</p>';
 
@@ -1845,6 +1856,7 @@ async function saveNewAdminPassword() {
       if (id && (!savedRows || savedRows.length === 0)) return alert('Thông báo đã bị thu hồi hoặc thay đổi trạng thái trong lúc anh chỉnh sửa. Hệ thống không lưu thay đổi này.');
       await logAudit(id?'SUA_THONG_BAO':'TAO_THONG_BAO', title);
       await syncAllData();
+      closeModal();
       openAnnouncementManager();
       alert(mode==='draft'?'Đã lưu bản nháp.':mode==='scheduled'?'Đã lên lịch thông báo.':'Đã đăng thông báo.');
     }
