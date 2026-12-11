@@ -859,6 +859,29 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       </div>
       <div id="adminTaskList"></div>
       </div>
+      <div id="adminAnnouncementsPage" class="admin-workspace-page">
+        <div class="admin-page-heading">
+          <button class="admin-back-btn" onclick="showAdminWorkspace('home')">‹ Trang chủ</button>
+          <div><h2>Thông báo và Tin tức</h2><p>Quản lý nội dung công khai, lịch đăng và lịch sử thông báo của Tổ dân phố.</p></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px;">
+          <button class="btn btn-primary" type="button" onclick="openAnnouncementEditor()">＋ Tạo thông báo</button>
+          <button class="btn btn-outline" type="button" onclick="syncAllData().then(renderAnnouncementManager)">Tải lại</button>
+        </div>
+        <div class="form-group">
+          <label for="announcementFilter">Lọc theo trạng thái</label>
+          <select id="announcementFilter" class="form-control" onchange="window.nxAnnouncementFilter=this.value;renderAnnouncementManager()">
+            <option value="all">Tất cả</option>
+            <option value="published">Đang hiển thị</option>
+            <option value="scheduled">Đã lên lịch</option>
+            <option value="draft">Bản nháp</option>
+            <option value="expired">Đã hết hạn</option>
+            <option value="withdrawn">Đã thu hồi</option>
+            <option value="archived">Kho lưu trữ</option>
+          </select>
+        </div>
+        <div id="announcementManagerList"></div>
+      </div>
       <div id="adminFeedbackPage" class="admin-workspace-page">
         <div class="admin-page-heading">
           <button class="admin-back-btn" onclick="showAdminWorkspace('home')">‹ Trang chủ</button>
@@ -1184,14 +1207,16 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       const pages = {
         home: document.getElementById('adminHomePage'),
         feedback: document.getElementById('adminFeedbackPage'),
-        tasks: document.getElementById('adminTaskPage')
+        tasks: document.getElementById('adminTaskPage'),
+        announcements: document.getElementById('adminAnnouncementsPage')
       };
-      if (!pages.home || !pages.feedback || !pages.tasks) return;
+      if (!pages.home || !pages.feedback || !pages.tasks || !pages.announcements) return;
       const target = pages[page] ? page : 'home';
       Object.entries(pages).forEach(([key, el]) => el.classList.toggle('active', key === target));
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (target === 'feedback') { showAdminFeedbackSection('active'); loadAdminFeedbackRequests(); }
       if (target === 'tasks') renderAdminTaskPage();
+      if (target === 'announcements') renderAnnouncementManager();
     }
     function switchTab(t) {
       document.querySelectorAll('.tab-page,.nav-item').forEach(e=>e.classList.remove('active'));
@@ -1647,7 +1672,7 @@ async function saveNewAdminPassword() {
     function openAnnouncementManager() {
       if (!requireAdmin()) return;
       window.nxAnnouncementFilter = 'all';
-      openModal('Quản lý thông báo và tin tức', '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"><button class="btn btn-primary" onclick="openAnnouncementEditor()">＋ Tạo thông báo</button><button class="btn btn-outline" onclick="syncAllData().then(openAnnouncementManager)">Tải lại</button></div><div class="form-group"><label>Lọc theo trạng thái</label><select id="announcementFilter" class="form-control" onchange="window.nxAnnouncementFilter=this.value;renderAnnouncementManager()"><option value="all">Tất cả</option><option value="published">Đang hiển thị</option><option value="scheduled">Đã lên lịch</option><option value="draft">Bản nháp</option><option value="expired">Đã hết hạn</option><option value="withdrawn">Đã thu hồi</option><option value="archived">Kho lưu trữ</option></select></div><div id="announcementManagerList"></div>');
+      showAdminWorkspace('announcements');
       renderAnnouncementManager();
     }
     function renderAnnouncementManager() {
