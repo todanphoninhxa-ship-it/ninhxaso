@@ -2747,6 +2747,10 @@ async function saveNewAdminPassword() {
       return (hash >>> 0).toString(16);
     }
     async function registerLatestAppWorker() {
+      if (!navigator.onLine) {
+        const existing = await navigator.serviceWorker.getRegistration('./');
+        if (existing) { nxAppSwRegistration = existing; return existing; }
+      }
       let scriptUrl = './sw.js';
       if (navigator.onLine) {
         try { scriptUrl += '?v=' + encodeURIComponent(await getAppReleaseToken()); }
