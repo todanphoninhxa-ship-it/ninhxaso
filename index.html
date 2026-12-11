@@ -2436,8 +2436,7 @@ async function saveNewAdminPassword() {
   await syncAllData();
   renderPushControls();
   applyNotificationDeepLink();
-  // Mặc định mở ứng dụng ở bảng tin để người dân nhìn thấy thông báo ngay.
-  if (!isAdmin() && !new URLSearchParams(window.location.search).has('tab')) switchTab('news');
+  // Giữ Trang chủ làm màn hình mặc định; chỉ chuyển tab khi người dùng chủ động chọn hoặc mở liên kết sâu hợp lệ.
   // Khi trang quản trị đang mở, rà soát lịch đăng/hết hạn mỗi phút.
   window.setInterval(() => {
     if (isAdmin() && document.visibilityState === 'visible') syncAllData();
