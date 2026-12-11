@@ -1261,6 +1261,7 @@ async function saveNewAdminPassword() {
     }
     function renderCitizenFeedback(data, code) {
       const f = data.feedback;
+      window.nxCitizenFeedback = f;
       const result = document.getElementById('citizenFeedbackResult');
       const attachments = (f.attachments||[]).map((url,i)=>'<a class="btn btn-outline btn-sm" style="margin:5px 5px 0 0;" href="'+esc(url)+'" target="_blank" rel="noopener">Xem ảnh '+(i+1)+'</a>').join('');
       const responses = (data.responses||[]).map(r=>'<div class="notice-box" style="margin-top:7px;">'+esc(r.response)+'<div class="card-meta">Chu kỳ '+r.cycle_no+' · '+new Date(r.created_at).toLocaleString('vi-VN')+'</div></div>').join('');
@@ -1268,13 +1269,14 @@ async function saveNewAdminPassword() {
       const requests = (data.requests||[]).map(r=>'<div class="card-meta">• '+(r.request_type==='correction'?'Đính chính':'Thu hồi')+' — '+esc(r.status)+(r.review_reason?' · '+esc(r.review_reason):'')+'</div>').join('');
       let actions = '';
       if (f.status === 'Chờ xử lý' && !f.citizen_withdrawn_at && f.archive_status !== 'Đã lưu trữ') {
-        actions = '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="openCitizenEdit(\''+code+'\','+JSON.stringify(f).replace(/</g,'\\u003c')+')">Chỉnh sửa</button><button class="btn btn-danger btn-sm" onclick="openCitizenWithdraw(\''+code+'\')">Thu hồi</button></div>';
+        actions = '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="openCitizenEdit(\''+code+'\')">Chỉnh sửa</button><button class="btn btn-danger btn-sm" onclick="openCitizenWithdraw(\''+code+'\')">Thu hồi</button></div>';
       } else if (!f.citizen_withdrawn_at && f.archive_status !== 'Đã lưu trữ') {
-        actions = '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="openCitizenRequest(\''+code+'\',\'correction\','+JSON.stringify(f).replace(/</g,'\\u003c')+')">Yêu cầu đính chính</button><button class="btn btn-outline btn-sm" onclick="openCitizenRequest(\''+code+'\',\'withdrawal\')">Yêu cầu thu hồi</button></div>';
+        actions = '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="openCitizenRequest(\''+code+'\',\'correction\')">Yêu cầu đính chính</button><button class="btn btn-outline btn-sm" onclick="openCitizenRequest(\''+code+'\',\'withdrawal\')">Yêu cầu thu hồi</button></div>';
       }
       result.innerHTML = '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span class="badge">'+esc(f.type)+'</span><span class="badge">'+esc(f.status)+'</span></div><div class="card-title">'+esc(f.author||'Người dân Ninh Xá')+'</div><div class="card-meta">Mã phản ánh: '+esc(f.id)+' · '+new Date(f.created_at).toLocaleString('vi-VN')+'</div>'+(f.location?'<div class="card-meta">Địa điểm: '+esc(f.location)+'</div>':'')+'<div class="card-body">'+esc(f.content)+'</div>'+attachments+(f.citizen_withdrawn_at?'<div class="notice-box">Phản ánh đã được ghi nhận là đã thu hồi.</div>':'')+(f.archive_status==='Đã lưu trữ'?'<div class="notice-box">Phản ánh đã được lưu trữ.</div>':'')+'<div class="card-title" style="margin-top:12px;">Phản hồi của Ban điều hành</div>'+(responses||'<p class="card-meta">Chưa có phản hồi.</p>')+'<div class="card-title" style="margin-top:12px;">Lịch sử xử lý</div>'+(history||'<p class="card-meta">Chưa có thay đổi trạng thái.</p>')+'<div class="card-title" style="margin-top:12px;">Yêu cầu của người gửi</div>'+(requests||'<p class="card-meta">Chưa có yêu cầu.</p>')+actions+'</div>';
     }
-    function openCitizenEdit(code, feedback) {
+    function openCitizenEdit(code) {
+      const feedback = window.nxCitizenFeedback || {};
       openModal('Chỉnh sửa phản ánh', '<div class="form-group"><label>Loại phản ánh</label><input id="citEditType" class="form-control" maxlength="100" value="'+esc(feedback.type)+'"/></div><div class="form-group"><label>Tên hiển thị</label><input id="citEditAuthor" class="form-control" maxlength="120" value="'+esc(feedback.author||'')+'"/></div><div class="form-group"><label>Địa điểm</label><input id="citEditLocation" class="form-control" maxlength="250" value="'+esc(feedback.location||'')+'"/></div><div class="form-group"><label>Nội dung</label><textarea id="citEditContent" class="form-control" maxlength="2000">'+esc(feedback.content)+'</textarea></div><button class="btn btn-primary btn-block" onclick="saveCitizenEdit(\''+code+'\')">Lưu chỉnh sửa</button>');
     }
     async function saveCitizenEdit(code) {
@@ -1291,7 +1293,8 @@ async function saveNewAdminPassword() {
       try { await feedbackPortal({ action:'citizen_withdraw', accessCode:code, reason }); closeModal(); document.getElementById('citizenFeedbackAccessCode').value=code; await lookupCitizenFeedback(); }
       catch(e){alert(e.message);}
     }
-    function openCitizenRequest(code, type, feedback) {
+    function openCitizenRequest(code, type) {
+      const feedback = window.nxCitizenFeedback || {};
       const fields = type==='correction' ? '<div class="form-group"><label>Loại phản ánh</label><input id="citReqType" class="form-control" maxlength="100" value="'+esc(feedback.type)+'"/></div><div class="form-group"><label>Tên hiển thị</label><input id="citReqAuthor" class="form-control" maxlength="120" value="'+esc(feedback.author||'')+'"/></div><div class="form-group"><label>Địa điểm</label><input id="citReqLocation" class="form-control" maxlength="250" value="'+esc(feedback.location||'')+'"/></div><div class="form-group"><label>Nội dung đề nghị sửa</label><textarea id="citReqContent" class="form-control" maxlength="2000">'+esc(feedback.content)+'</textarea></div>' : '';
       openModal(type==='correction'?'Yêu cầu đính chính':'Yêu cầu thu hồi', fields+'<div class="form-group"><label>Lý do yêu cầu</label><textarea id="citReqReason" class="form-control" maxlength="1000" placeholder="Nêu rõ lý do..."></textarea></div><button class="btn btn-primary btn-block" onclick="submitCitizenRequest(\''+code+'\',\''+type+'\')">Gửi yêu cầu Ban điều hành</button>');
     }
