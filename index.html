@@ -1595,9 +1595,9 @@ async function saveNewAdminPassword() {
 
     const TASK_ATTACHMENT_BUCKET = 'task-attachments';
     const TASK_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
-    const TASK_ATTACHMENT_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const TASK_ATTACHMENT_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     const TASK_FILE_MIME_BY_EXT = {
-      jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',
+      jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',heic:'image/heic',heif:'image/heif',
       pdf:'application/pdf',doc:'application/msword',
       docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       xls:'application/vnd.ms-excel',
@@ -1613,6 +1613,7 @@ async function saveNewAdminPassword() {
       const ext = (file.name.split('.').pop() || '').toLowerCase();
       return TASK_FILE_MIME_BY_EXT[ext] || file.type || '';
     }
+    function taskCanPreviewImage(mime) { return ['image/jpeg','image/png','image/webp'].includes(mime); }
     function taskFileSize(bytes) {
       return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
     }
@@ -1656,7 +1657,7 @@ async function saveNewAdminPassword() {
       const files = window.nxTaskPendingFiles[key] || [];
       target.innerHTML = files.map((file, index) => {
         const mime = taskFileMime(file);
-        const preview = mime.startsWith('image/') ? URL.createObjectURL(file) : '';
+        const preview = taskCanPreviewImage(mime) ? URL.createObjectURL(file) : '';
         if (preview) window.nxTaskPreviewUrls.push(preview);
         return '<div class="task-file-row">' +
           (preview ? '<img class="task-file-thumb" src="' + esc(preview) + '" alt="Xem trước ảnh minh chứng"/>' : '<div class="task-file-thumb" style="display:grid;place-items:center;font-size:20px;">📄</div>') +
@@ -1674,7 +1675,7 @@ async function saveNewAdminPassword() {
       }
       target.innerHTML = rows.map(row => {
         const removing = window.nxTaskRemoveAttachmentIds.includes(row.id);
-        return '<div class="task-file-row"><div class="task-file-thumb" style="display:grid;place-items:center;font-size:20px;">' + (row.mime_type.startsWith('image/') ? '🖼️' : '📄') + '</div>' +
+        return '<div class="task-file-row"><div class="task-file-thumb" style="display:grid;place-items:center;font-size:20px;">' + (taskCanPreviewImage(row.mime_type) ? '🖼️' : '📄') + '</div>' +
           '<div class="task-file-info"><strong>' + esc(row.original_name) + '</strong><small>' + taskFileSize(Number(row.file_size)) + '</small></div>' +
           '<button type="button" class="btn btn-outline btn-sm" onclick="toggleTaskAttachmentRemoval(\'' + row.id + '\')">' + (removing ? 'Giữ lại' : 'Gỡ khi lưu') + '</button></div>';
       }).join('');
@@ -1745,7 +1746,7 @@ async function saveNewAdminPassword() {
       const detailRow = window.nxTaskDetailAttachments?.find(item => item.id === id);
       const file = row || detailRow;
       if (!url || !file) return alert('Không mở được tệp minh chứng. Anh vui lòng tải lại chi tiết công việc.');
-      if (file.mime_type.startsWith('image/')) {
+      if (taskCanPreviewImage(file.mime_type)) {
         openModal('Ảnh minh chứng', '<img src="' + esc(url) + '" alt="Ảnh minh chứng công việc" style="width:100%;height:auto;border-radius:10px;"/>');
       } else {
         openModal('Tệp minh chứng', '<div class="notice-box">' + esc(file.original_name) + '</div><a class="btn btn-primary btn-block" href="' + esc(url) + '" target="_blank" rel="noopener">Mở / tải tệp</a>');
