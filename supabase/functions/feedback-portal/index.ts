@@ -154,8 +154,13 @@ Deno.serve(async (req: Request) => {
         const reason = typeof body.reason === "string" ? body.reason.trim() : "";
         if (!PROCESSING.includes(next)) return json({ error: "Trạng thái xử lý không hợp lệ." }, 400);
         if (next === row.status) return json({ success: true, unchanged: true });
-        if (row.status === "Chờ xử lý" && next === "Đã xử lý") {
-          return json({ error: "Vui lòng chuyển sang Đang xử lý trước khi xác nhận Đã xử lý." }, 409);
+        const allowedTransitions: Record<string, string[]> = {
+          "Chờ xử lý": ["Đang xử lý"],
+          "Đang xử lý": ["Đã xử lý"],
+          "Đã xử lý": ["Đang xử lý"],
+        };
+        if (!(allowedTransitions[row.status] || []).includes(next)) {
+          return json({ error: "Không thể chuyển trạng thái theo chiều này. Chỉ được bắt đầu xử lý, xác nhận hoàn thành hoặc mở lại phản ánh đã xử lý." }, 409);
         }
         const now = new Date().toISOString();
         const patch: Record<string, unknown> = { status: next };
