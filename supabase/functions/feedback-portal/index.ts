@@ -106,7 +106,7 @@ Deno.serve(async (req: Request) => {
   const action = body.action;
 
   // Admin actions are authenticated with the existing fixed administrator account.
-  const adminActions = new Set(["admin_status", "admin_reply", "admin_archive", "admin_restore", "admin_delete", "admin_review_request", "admin_list_requests"]);
+  const adminActions = new Set(["admin_status", "admin_reply", "admin_archive", "admin_restore", "admin_delete", "admin_review_request", "admin_list_requests", "admin_history", "admin_list_deleted"]);
   if (adminActions.has(action)) {
     const admin = await verifyAdmin(db, req);
     if (!admin) return json({ error: "Không có quyền quản trị." }, 403);
@@ -119,9 +119,35 @@ Deno.serve(async (req: Request) => {
         if (error) throw new Error("Không tải được yêu cầu của người dân.");
         return json({ success: true, requests: data || [] });
       }
+      if (action === "admin_list_deleted") {
+        const { data, error } = await db.from("feedback_events")
+          .select("feedback_id,event_type,actor_user_id,reason,details,created_at")
+          .in("event_type", ["permanently_deleted","permanent_delete_failed","permanent_delete_started"])
+          .order("created_at", { ascending: false }).limit(100);
+        if (error) throw new Error("Không tải được nhật ký xóa.");
+        return json({ success: true, events: data || [] });
+      }
 
       if (!/^[0-9a-f-]{36}$/i.test(body.feedbackId || "")) return json({ error: "Mã phản ánh không hợp lệ." }, 400);
       const row = await getFeedback(db, body.feedbackId);
+
+      if (action === "admin_history") {
+        const [statuses, edits, responses, requests, events] = await Promise.all([
+          db.from("feedback_status_history").select("*").eq("feedback_id", row.id).order("created_at"),
+          db.from("feedback_content_history").select("*").eq("feedback_id", row.id).order("created_at"),
+          db.from("feedback_responses").select("*").eq("feedback_id", row.id).order("created_at"),
+          db.from("feedback_change_requests").select("*").eq("feedback_id", row.id).order("requested_at", { ascending: false }),
+          db.from("feedback_events").select("*").eq("feedback_id", row.id).order("created_at"),
+        ]);
+        if ([statuses,edits,responses,requests,events].some(x => x.error)) {
+          throw new Error("Không tải đầy đủ được lịch sử phản ánh.");
+        }
+        return json({
+          success: true,
+          history: { statuses: statuses.data || [], edits: edits.data || [],
+            responses: responses.data || [], requests: requests.data || [], events: events.data || [] },
+        });
+      }
 
       if (action === "admin_status") {
         const next = body.status;
