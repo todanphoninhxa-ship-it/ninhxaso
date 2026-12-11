@@ -67,10 +67,11 @@
     .modal-backdrop.open { display: flex; }
     .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto; padding: 16px; }
     /* Trình soạn thông báo: khung và tiêu đề cố định, chỉ vùng nội dung cuộn */
-    #appModal .modal.announcement-editor-modal { display: flex; flex-direction: column; overflow: hidden; max-height: 88vh; max-height: 88dvh; }
+    #appModal.announcement-editor-fullscreen { padding: 0; align-items: stretch; }
+    #appModal .modal.announcement-editor-modal { display: flex; flex-direction: column; overflow: hidden; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; border-radius: 0; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
     #appModal .announcement-editor-modal .modal-header { flex: 0 0 auto; }
     #appModal .announcement-editor-modal #modalBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-    #appModal .announcement-editor-modal textarea#newsBody { resize: none; }
+    #appModal .announcement-editor-modal textarea#newsBody { resize: none; min-height: 42vh !important; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
     .close-btn { border: none; background: none; font-size: 18px; cursor: pointer; color: var(--muted); }
     .notice-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; margin-bottom: 10px; }
@@ -1803,6 +1804,7 @@ async function saveNewAdminPassword() {
         + '<button class="btn btn-primary btn-block" onclick="saveAnnouncement(\''+(id||'')+'\')">'+(id?'Lưu thay đổi':'Lưu thông báo')+'</button><button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="closeModal();renderAnnouncementManager()">Quay lại danh sách</button>';
       openModal(item?'Chỉnh sửa thông báo':'Tạo thông báo mới', html);
       document.querySelector('#appModal .modal')?.classList.add('announcement-editor-modal');
+      document.getElementById('appModal')?.classList.add('announcement-editor-fullscreen');
     }
     async function saveAnnouncement(id) {
       if (!requireAdmin()) return;
@@ -2428,7 +2430,7 @@ async function saveNewAdminPassword() {
       `);
     }
     function openModal(t, h) { document.getElementById('modalTitle').textContent=t; document.getElementById('modalBody').innerHTML=h; document.getElementById('appModal').classList.add('open'); }
-    function closeModal() { clearTaskFilePreviews(); document.getElementById('appModal').classList.remove('open'); }
+    function closeModal() { clearTaskFilePreviews(); document.getElementById('appModal').classList.remove('open','announcement-editor-fullscreen'); }
     async function registerAppServiceWorker() {
       if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
       try {
