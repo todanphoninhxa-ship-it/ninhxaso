@@ -1254,24 +1254,31 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       if(isA) { document.getElementById('adminEmailLabel').textContent='Tài khoản: '+state.user.email; showAdminWorkspace('home'); syncAllData(); }
     }
     function requestAdminAccess() {
-  if(isAdmin()) return switchRole('admin');
-  openModal('Đăng nhập Ban điều hành', `
-    <div class="form-group">
-      <label>Email</label>
-      <input type="email" id="adminEmail" class="form-control" autocomplete="username"/>
-    </div>
-    <div class="form-group">
-      <label for="adminPass">Mật khẩu</label>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <input type="password" id="adminPass" class="form-control" autocomplete="current-password" style="flex:1;min-width:0;"/>
-        <button type="button" class="btn btn-outline btn-sm" id="toggleAdminPass" onclick="toggleAdminPasswordVisibility()" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button>
-      </div>
-    </div>
-    <div id="adminLoginError" role="alert" aria-live="polite" style="display:none;color:#b42318;margin:0 0 12px;font-size:14px;"></div>
-    <button class="btn btn-primary btn-block" id="adminLoginButton" onclick="handleAdminLogin()">Đăng nhập</button>
-    <button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="sendPasswordResetEmail()">Quên mật khẩu?</button>
-  `);
-}
+      if (isAdmin()) return switchRole('admin');
+      openModal('Khu vực quản trị', `
+        <div class="notice-box">Anh/chị cần đăng nhập bằng tài khoản quản trị để thực hiện thao tác này.</div>
+        <p class="card-body" style="margin-bottom:14px;">Nếu anh/chị là người dân, có thể bấm Đóng để quay lại sử dụng các chức năng dành cho người dân.</p>
+        <button type="button" class="btn btn-primary btn-block" onclick="closeModal(); openAdminLoginForm();">Đóng</button>
+      `);
+    }
+    function openAdminLoginForm() {
+      openModal('Đăng nhập Ban điều hành', `
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="adminEmail" class="form-control" autocomplete="username"/>
+        </div>
+        <div class="form-group">
+          <label for="adminPass">Mật khẩu</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="password" id="adminPass" class="form-control" autocomplete="current-password" style="flex:1;min-width:0;"/>
+            <button type="button" class="btn btn-outline btn-sm" id="toggleAdminPass" onclick="toggleAdminPasswordVisibility()" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button>
+          </div>
+        </div>
+        <div id="adminLoginError" role="alert" aria-live="polite" style="display:none;color:#b42318;margin:0 0 12px;font-size:14px;"></div>
+        <button class="btn btn-primary btn-block" id="adminLoginButton" onclick="handleAdminLogin()">Đăng nhập</button>
+        <button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="sendPasswordResetEmail()">Quên mật khẩu?</button>
+      `);
+    }
     async function sendPasswordResetEmail() {
   const email = document.getElementById('adminEmail').value.trim();
 
