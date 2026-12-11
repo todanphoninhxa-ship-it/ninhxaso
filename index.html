@@ -985,10 +985,10 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     function esc(s) { return typeof s === 'string' ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') : ''; }
     // Phân quyền giao diện chỉ là lớp bảo vệ bổ sung; RLS ở Supabase vẫn là lớp bảo mật bắt buộc.
     function isAdmin() { return !!(state.user && state.user.id === ADMIN_UID); }
-    function requireAdmin(message = 'Anh cần đăng nhập bằng tài khoản quản trị để thực hiện thao tác này.') {
-      if (isAdmin()) return true;
-      alert(message);
-      return false;
+    function requireAdmin() {
+      // Người dân không nhìn thấy cảnh báo quản trị khi mở hoặc sử dụng khu vực công khai.
+      // Các thao tác quản trị vẫn bị chặn; đăng nhập được thực hiện chủ động qua nút Quản lý.
+      return isAdmin();
     }
 
     async function syncAllData() {
@@ -2429,6 +2429,8 @@ async function saveNewAdminPassword() {
   await syncAllData();
   renderPushControls();
   applyNotificationDeepLink();
+  // Mặc định mở ứng dụng ở bảng tin để người dân nhìn thấy thông báo ngay.
+  if (!isAdmin() && !new URLSearchParams(window.location.search).has('tab')) switchTab('news');
   // Khi trang quản trị đang mở, rà soát lịch đăng/hết hạn mỗi phút.
   window.setInterval(() => {
     if (isAdmin() && document.visibilityState === 'visible') syncAllData();
