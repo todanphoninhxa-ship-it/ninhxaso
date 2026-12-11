@@ -161,7 +161,7 @@ Deno.serve(async (req: Request) => {
   }
   if (location) {
     const { error: locationError } = await db.from("feedbacks").update({ location }).eq("id", feedbackId);
-    if (locationError) return json({ success: true, feedbackId, imageUploadedCount: imagePaths.length, warning: "Đã nhận phản ánh nhưng chưa lưu được địa điểm." });
+    if (locationError) return json({ success: true, feedbackId, accessCode, imageUploadedCount: imagePaths.length, warning: "Đã nhận phản ánh nhưng chưa lưu được địa điểm." });
   }
   return json({
     success: true, feedbackId, accessCode, imageUploadedCount: imagePaths.length,
