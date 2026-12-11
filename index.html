@@ -2705,7 +2705,7 @@ async function saveNewAdminPassword() {
         ? 'Đã có bản cập nhật mới. Vui lòng nhấn Cập nhật để sử dụng phiên bản mới nhất.'
         : 'Ứng dụng sẽ thông báo khi có phiên bản mới.');
       status.classList.toggle('available', !!available);
-      button.textContent = available ? 'Cập nhật ứng dụng' : 'Kiểm tra cập nhật';
+      button.textContent = 'Cập nhật ứng dụng';
       button.dataset.updateAvailable = available ? 'true' : 'false';
     }
     function detectWaitingAppUpdate(registration) {
@@ -2715,10 +2715,38 @@ async function saveNewAdminPassword() {
       }
       return false;
     }
+    async function getAppReleaseToken() {
+      const response = await fetch('./index.html?nx_release_check=' + Date.now(), { cache: 'no-store' });
+      if (!response.ok) throw new Error('Không kiểm tra được phiên bản ứng dụng.');
+      const etag = response.headers.get('etag');
+      if (etag) return etag.replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 80) || 'current';
+      const source = await response.text();
+      let hash = 2166136261;
+      for (let i = 0; i < source.length; i++) { hash ^= source.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+      return (hash >>> 0).toString(16);
+    }
+    async function registerLatestAppWorker() {
+      let scriptUrl = './sw.js';
+      if (navigator.onLine) {
+        try { scriptUrl += '?v=' + encodeURIComponent(await getAppReleaseToken()); }
+        catch (_) { /* Giữ worker hiện tại khi không lấy được dấu phiên bản. */ }
+      }
+      nxAppSwRegistration = await navigator.serviceWorker.register(scriptUrl, { scope: './' });
+      return nxAppSwRegistration;
+    }
     async function checkForAppUpdate() {
-      if (!nxAppSwRegistration || !navigator.onLine) return false;
+      if (!navigator.onLine) return false;
       try {
+        await registerLatestAppWorker();
         await nxAppSwRegistration.update();
+        const installing = nxAppSwRegistration.installing;
+        if (installing) {
+          await new Promise(resolve => {
+            if (['installed','activated','redundant'].includes(installing.state)) return resolve();
+            const done = () => { if (['installed','activated','redundant'].includes(installing.state)) { installing.removeEventListener('statechange', done); resolve(); } };
+            installing.addEventListener('statechange', done);
+          });
+        }
         return detectWaitingAppUpdate(nxAppSwRegistration);
       } catch (error) {
         console.warn('Chưa kiểm tra được phiên bản mới:', error);
@@ -2753,7 +2781,7 @@ async function saveNewAdminPassword() {
         return;
       }
       try {
-        nxAppSwRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        await registerLatestAppWorker();
         detectWaitingAppUpdate(nxAppSwRegistration);
         nxAppSwRegistration.addEventListener('updatefound', () => {
           const installing = nxAppSwRegistration.installing;
