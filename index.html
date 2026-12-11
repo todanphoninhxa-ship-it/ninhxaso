@@ -2775,6 +2775,10 @@ async function saveNewAdminPassword() {
       const button = document.getElementById('appUpdateButton');
       if (button) button.disabled = true;
       try {
+        if (document.getElementById('appModal')?.classList.contains('open')) {
+          renderAppUpdateState(false, 'Vui lòng lưu hoặc hoàn tất biểu mẫu đang mở trước khi cập nhật để tránh mất nội dung đang nhập.');
+          return;
+        }
         if (!nxAppSwRegistration) {
           renderAppUpdateState(false, 'Thiết bị chưa hỗ trợ cập nhật tự động. Vui lòng tải lại ứng dụng khi có mạng.');
           return;
