@@ -3031,7 +3031,7 @@ async function saveNewAdminPassword() {
       const button = document.getElementById('appUpdateButton');
       if (!status || !button) return;
       status.textContent = message || (available
-        ? 'Đã có bản cập nhật mới. Vui lòng nhấn Cập nhật để sử dụng phiên bản mới nhất.'
+        ? 'Đã có phiên bản cập nhật mới. Vui lòng cập nhật'
         : 'Ứng dụng sẽ thông báo khi có phiên bản mới.');
       status.classList.toggle('available', !!available);
       const panel=button.closest('.app-update-panel');if(panel)panel.classList.toggle('available',!!available);
@@ -3085,7 +3085,7 @@ async function saveNewAdminPassword() {
           });
         }
         const available = detectWaitingAppUpdate(nxAppSwRegistration);
-        if (!available) renderAppUpdateState(false, 'Ứng dụng đang ở phiên bản mới nhất. Khi có bản mới, thông báo sẽ xuất hiện tại đây.');
+        if (!available) renderAppUpdateState(false, 'Ứng dụng đang sử dụng phiên bản mới nhất');
         return available;
       } catch (error) {
         nxAppUpdateCheckFailed = true;
@@ -3112,7 +3112,7 @@ async function saveNewAdminPassword() {
         if (!waitingWorker) {
           renderAppUpdateState(false, !navigator.onLine
             ? 'Đang ngoại tuyến. Kết nối Internet để kiểm tra bản cập nhật.'
-            : nxAppUpdateCheckFailed ? 'Chưa kiểm tra được bản cập nhật. Vui lòng thử lại sau.' : 'Ứng dụng đang ở phiên bản mới nhất.');
+            : nxAppUpdateCheckFailed ? 'Chưa kiểm tra được bản cập nhật. Vui lòng thử lại sau.' : 'Ứng dụng đang sử dụng phiên bản mới nhất');
           return;
         }
         renderAppUpdateState(true, 'Đang chuẩn bị cập nhật. Vui lòng chờ trong giây lát...');
