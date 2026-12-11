@@ -1,5 +1,5 @@
-const CACHE_NAME = 'ninhxaso-v1.13';
-const ASSETS = ['./', './index.html', './manifest.json', './notification-icon.svg', './notification-badge.svg'];
+const CACHE_NAME = 'ninhxaso-v1.14';
+const ASSETS = ['./', './index.html', './communication.js', './manifest.json', './notification-icon.svg', './notification-badge.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
