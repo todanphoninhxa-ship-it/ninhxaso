@@ -1299,7 +1299,7 @@ async function saveNewAdminPassword() {
     }
     async function adminDeleteFeedback(id) {
       if (!requireAdmin()) return;
-      if (!confirm('XÓA VĨNH VIỄN phản ánh này cùng nội dung, lịch sử và ảnh đính kèm? Thao tác không thể khôi phục.')) return;
+      if (!confirm('Bạn có chắc muốn XÓA VĨNH VIỄN phản ánh này cùng toàn bộ nội dung, lịch sử và ảnh đính kèm không? Thao tác này không thể khôi phục.')) return;
       const reason = prompt('Nhập lý do xóa vĩnh viễn (ít nhất 5 ký tự):') || '';
       if (reason.trim().length < 5) return alert('Cần nhập lý do xóa từ 5 ký tự trở lên.');
       try {
