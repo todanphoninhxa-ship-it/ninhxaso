@@ -1660,7 +1660,8 @@ async function saveNewAdminPassword() {
         const time = (a.starts_at ? 'Bắt đầu: '+new Date(a.starts_at).toLocaleString('vi-VN') : 'Đăng ngay') + (a.ends_at ? ' · Kết thúc: '+new Date(a.ends_at).toLocaleString('vi-VN') : ' · Không hết hạn');
         let actions = '<button class="btn btn-outline btn-sm" onclick="openAnnouncementEditor(\''+safeId+'\')">Chỉnh sửa</button><button class="btn btn-outline btn-sm" onclick="openAnnouncementHistory(\''+safeId+'\')">Lịch sử</button>';
         if (status === 'published') actions += '<button class="btn btn-outline btn-sm" onclick="toggleAnnouncementPin(\''+safeId+'\')">'+(a.is_pinned?'Bỏ ghim':'Ghim')+'</button><button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'withdraw\')">Thu hồi</button><button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'archive\')">Lưu trữ</button>';
-        else if (status === 'scheduled' || status === 'draft' || status === 'expired') actions += '<button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'archive\')">Lưu trữ</button>';
+        else if (status === 'scheduled') actions += '<button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'withdraw\')">Thu hồi lịch đăng</button><button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'archive\')">Lưu trữ</button>';
+        else if (status === 'draft' || status === 'expired') actions += '<button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'archive\')">Lưu trữ</button>';
         else if (status === 'archived') actions += '<button class="btn btn-primary btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'restore\')">Khôi phục</button>';
         return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span class="badge">'+labels[status]+'</span>'+(a.is_pinned?'<span class="badge warning">★ Đã ghim</span>':'')+'</div><div class="card-title">'+esc(a.title)+'</div><div class="card-meta">'+esc(a.category)+' · '+time+'</div><div class="card-body">'+esc((a.content||'').slice(0,500))+(a.content && a.content.length>500?'…':'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">'+actions+'</div></div>';
       }).join('') || '<p class="card-meta">Không có thông báo trong mục này.</p>');
@@ -1730,14 +1731,18 @@ async function saveNewAdminPassword() {
       } else if (action === 'archive') {
         const reason = prompt('Nhập lý do lưu trữ thông báo:') || '';
         if (reason.trim().length < 5) return alert('Lý do lưu trữ cần ít nhất 5 ký tự.');
-        row = {status:'archived',is_published:false,is_pinned:false,archived_at:new Date().toISOString(),archived_by:state.user.id,archive_reason:reason};
+        row = {status:'archived',is_published:false,is_pinned:false,archived_at:new Date().toISOString(),archived_by:state.user.id,archive_reason:reason,archived_previous_status:announcementEffectiveStatus(item)};
       } else if (action === 'restore') {
         if (item.withdrawn_at || item.status === 'withdrawn') return alert('Thông báo đã thu hồi không được tự động khôi phục. Anh hãy tạo thông báo mới nếu cần đăng lại.');
         const now = Date.now();
-        if (item.ends_at && Date.parse(item.ends_at) <= now) row = {status:'expired',is_published:false,archived_at:null,archive_reason:null,is_pinned:false};
-        else if (item.starts_at && Date.parse(item.starts_at) > now) row = {status:'scheduled',is_published:true,archived_at:null,archive_reason:null};
+        const previous = item.archived_previous_status || 'published';
+        if (previous === 'draft') row = {status:'draft',is_published:false,archived_at:null,archive_reason:null,is_pinned:false};
+        else if (item.ends_at && Date.parse(item.ends_at) <= now) row = {status:'expired',is_published:false,archived_at:null,archive_reason:null,is_pinned:false};
+        else if (item.starts_at && Date.parse(item.starts_at) > now) row = {status:'scheduled',is_published:true,archived_at:null,archive_reason:null,is_pinned:false};
+        else if (previous === 'expired') row = {status:'expired',is_published:false,archived_at:null,archive_reason:null,is_pinned:false};
         else row = {status:'published',is_published:true,archived_at:null,archive_reason:null};
         row.archived_by = null;
+        row.archived_previous_status = null;
       }
       const {error} = await sb.from('announcements').update({...row,updated_by:state.user.id}).eq('id',id);
       if (error) return alert('Không cập nhật được trạng thái: '+error.message);
