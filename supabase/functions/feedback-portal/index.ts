@@ -177,8 +177,11 @@ Deno.serve(async (req: Request) => {
         const patch = next === "Đã lưu trữ"
           ? { archive_status: next, archived_at: new Date().toISOString() }
           : { archive_status: next, archived_at: null };
-        const { error } = await db.from("feedbacks").update(patch).eq("id", row.id).eq("archive_status", row.archive_status);
+        const { data: changed, error } = await db.from("feedbacks").update(patch)
+          .eq("id", row.id).eq("archive_status", row.archive_status)
+          .select("id,archive_status").maybeSingle();
         if (error) throw new Error("Không cập nhật được trạng thái lưu trữ.");
+        if (!changed || changed.archive_status !== next) return json({ error: "Phản ánh vừa được thay đổi ở phiên khác. Vui lòng tải lại." }, 409);
         const { error: historyError } = await db.from("feedback_status_history").insert({
           feedback_id: row.id, old_status: row.status, new_status: row.status,
           old_archive_status: row.archive_status, new_archive_status: next,
@@ -193,20 +196,27 @@ Deno.serve(async (req: Request) => {
         if (row.archive_status !== "Đã lưu trữ") return json({ error: "Chỉ được xóa vĩnh viễn phản ánh đã lưu trữ." }, 409);
         const paths = Array.isArray(row.image_paths) && row.image_paths.length
           ? row.image_paths : (row.image_path ? [row.image_path] : []);
-        await recordEvent(db, row.id, "permanently_deleted", "admin", actorId,
-          validText(body.reason, 5, 1000) ? body.reason.trim() : "Xóa vĩnh viễn theo xác nhận quản trị",
-          { attachmentCount: paths.length });
-        const { error } = await db.from("feedbacks").delete().eq("id", row.id).eq("archive_status", "Đã lưu trữ");
-        if (error) throw new Error("Không xóa được dữ liệu phản ánh.");
+        const deleteReason = validText(body.reason, 5, 1000) ? body.reason.trim() : "Xóa vĩnh viễn theo xác nhận quản trị";
+        const { data: deleteEvent, error: eventError } = await db.from("feedback_events").insert({
+          feedback_id: row.id, event_type: "permanent_delete_started", actor_type: "admin",
+          actor_user_id: actorId, reason: deleteReason, details: { attachmentCount: paths.length },
+        }).select("id").single();
+        if (eventError || !deleteEvent) throw new Error("Không tạo được nhật ký xóa vĩnh viễn.");
+        const { data: deleted, error } = await db.from("feedbacks").delete()
+          .eq("id", row.id).eq("archive_status", "Đã lưu trữ").select("id").maybeSingle();
+        if (error || !deleted) {
+          await db.from("feedback_events").update({ event_type: "permanent_delete_failed" }).eq("id", deleteEvent.id);
+          throw new Error("Không xóa được dữ liệu phản ánh.");
+        }
         let cleanupPending = false;
         if (paths.length) {
           const { error: storageError } = await db.storage.from("feedback-attachments").remove(paths);
           cleanupPending = !!storageError;
         }
-        if (cleanupPending) {
-          await db.from("feedback_events").update({ details: { attachmentCount: paths.length, attachmentCleanupPending: true } })
-            .eq("feedback_id", row.id).eq("event_type", "permanently_deleted");
-        }
+        await db.from("feedback_events").update({
+          event_type: "permanently_deleted",
+          details: { attachmentCount: paths.length, attachmentCleanupPending: cleanupPending },
+        }).eq("id", deleteEvent.id);
         return json({ success: true, attachmentCleanupPending: cleanupPending });
       }
 
@@ -310,8 +320,11 @@ Deno.serve(async (req: Request) => {
       if (!proposed) return json({ error: "Nội dung chỉnh sửa không hợp lệ." }, 400);
       const oldValues = snapshot(row);
       const newValues = { ...oldValues, ...proposed };
-      const { error } = await db.from("feedbacks").update(proposed).eq("id", row.id).eq("status", "Chờ xử lý").is("citizen_withdrawn_at", null);
+      const { data: changed, error } = await db.from("feedbacks").update(proposed)
+        .eq("id", row.id).eq("status", "Chờ xử lý").eq("archive_status", "Đang quản lý")
+        .is("citizen_withdrawn_at", null).select("id").maybeSingle();
       if (error) throw new Error("Không lưu được nội dung chỉnh sửa.");
+      if (!changed) return json({ error: "Phản ánh vừa được chuyển trạng thái. Vui lòng tra cứu lại." }, 409);
       const { error: historyError } = await db.from("feedback_content_history").insert({
         feedback_id: row.id, action: "citizen_edit", actor_type: "citizen",
         old_values: oldValues, new_values: newValues, reason: "Người gửi tự chỉnh sửa khi phản ánh chưa được xử lý",
@@ -326,10 +339,12 @@ Deno.serve(async (req: Request) => {
       const reason = typeof body.reason === "string" ? body.reason.trim() : "";
       if (reason.length < 5 || reason.length > 1000) return json({ error: "Lý do thu hồi phải từ 5 đến 1.000 ký tự." }, 400);
       const now = new Date().toISOString();
-      const { error } = await db.from("feedbacks").update({
+      const { data: changed, error } = await db.from("feedbacks").update({
         citizen_withdrawn_at: now, citizen_withdrawal_reason: reason,
-      }).eq("id", row.id).eq("status", "Chờ xử lý").is("citizen_withdrawn_at", null);
+      }).eq("id", row.id).eq("status", "Chờ xử lý").eq("archive_status", "Đang quản lý")
+        .is("citizen_withdrawn_at", null).select("id").maybeSingle();
       if (error) throw new Error("Không thu hồi được phản ánh.");
+      if (!changed) return json({ error: "Phản ánh vừa được chuyển trạng thái. Vui lòng tra cứu lại." }, 409);
       const { error: historyError } = await db.from("feedback_status_history").insert({
         feedback_id: row.id, old_status: row.status, new_status: row.status,
         old_archive_status: row.archive_status, new_archive_status: row.archive_status,
