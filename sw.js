@@ -1,11 +1,15 @@
-const CACHE_NAME = 'ninhxaso-v1.12';
+const CACHE_NAME = 'ninhxaso-v1.13';
 const ASSETS = ['./', './index.html', './manifest.json', './notification-icon.svg', './notification-badge.svg'];
 
 self.addEventListener('install', (e) => {
-  self.skipWaiting();
   e.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
+});
+
+// Chỉ kích hoạt phiên bản mới sau khi người dùng chủ động nhấn Cập nhật.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'NX_SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) => {
