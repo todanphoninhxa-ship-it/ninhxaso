@@ -851,6 +851,27 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 #citizenArea .bottom-nav .nav-item span.icon svg{
   stroke-width:3.35!important;
 }
+
+/* Tinh chỉnh theo phản hồi: giảm nét icon, giữ nguyên khung chứa và màu */
+#citizenArea .citizen-action-icon svg,
+#citizenArea .citizen-utility-icon svg,
+#citizenArea .citizen-info-icon svg,
+#citizenArea .citizen-profile-icon svg,
+#citizenArea .citizen-profile-link>span:first-child svg,
+#citizenArea .bottom-nav .nav-item span.icon svg{stroke-width:1.7!important}
+#citizenArea .citizen-action-icon svg *,
+#citizenArea .citizen-utility-icon svg *,
+#citizenArea .citizen-info-icon svg *,
+#citizenArea .citizen-profile-icon svg *,
+#citizenArea .citizen-profile-link>span:first-child svg *,
+#citizenArea .bottom-nav .nav-item span.icon svg *{stroke-width:1.7!important;vector-effect:non-scaling-stroke}
+/* Trả độ đậm chữ các nhãn phân hệ về mức vừa phải, không đổi cỡ chữ */
+#citizenArea .menu-info h3,
+#citizenArea .citizen-action-primary strong,
+#citizenArea .citizen-info-card strong,
+#citizenArea .citizen-utility-card strong,
+#citizenArea .citizen-section-heading h3,
+#citizenArea .section-header h3{font-weight:700}
 </style>
 </head>
 <body>
@@ -880,11 +901,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
   <div id="workDraftRecoveryBar" class="work-draft-recovery" role="status"><strong>Có bản nháp đang chờ khôi phục</strong><span id="workDraftRecoveryText">Mở lại đúng biểu mẫu để tiếp tục công việc.</span><br><button class="btn btn-outline btn-sm" type="button" onclick="clearWorkDraft()">Xóa bản nháp này</button></div>
 
   <main class="container">
-    <div id="citizenArea">
       <section class="app-update-panel" aria-label="Cập nhật ứng dụng">
         <button id="appUpdateButton" class="btn btn-primary btn-block" type="button" onclick="handleAppUpdateClick()">Kiểm tra bản cập nhật</button>
         <p id="appUpdateStatus" class="app-update-status" aria-live="polite">Ứng dụng sẽ tự kiểm tra phiên bản mới khi có kết nối Internet.</p>
       </section>
+    <div id="citizenArea">
       <section id="tab-home" class="tab-page active">
         <section class="hero-panel" aria-label="Giới thiệu NINH XÁ SỐ">
           <div class="hero-slogan">
@@ -927,11 +948,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <button class="citizen-action-primary citizen-action-feedback" type="button" onclick="openFeedbackModal()"><span class="citizen-action-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 10h32v24H22l-9 7v-7H8z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linejoin="round"/><path d="m25 28 12-12 5 5-12 12-7 2z" fill="#F7C95C" stroke="#B77A13" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span><strong>Gửi phản ánh</strong><small>Gửi ý kiến tới Ban điều hành</small></span><span class="citizen-action-arrow">›</span></button>
         </section>
         <div class="section-header">
-          <h3>Tin mới từ Ban điều hành</h3>
+          <h3>Tin mới từ ban điều hành</h3>
           <button class="btn btn-outline btn-sm" onclick="switchTab('news')">Xem tất cả</button>
         </div>
         <div id="homeNewsList"></div>
-        <div class="section-header citizen-section-heading"><h3>Tiện ích Tổ dân phố</h3></div>
+        <div class="section-header citizen-section-heading"><h3>Tiện ích tổ dân phố</h3></div>
         <section class="citizen-utility-grid" aria-label="Tiện ích Tổ dân phố">
           <button type="button" class="citizen-utility-card" onclick="openDetailModal('events')"><span class="citizen-utility-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="7" y="10" width="34" height="31" rx="5" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5"/><path d="M7 19h34" stroke="#1672D2" stroke-width="3"/><path d="M16 6v9M32 6v9" stroke="#1672D2" stroke-width="3" stroke-linecap="round"/><rect x="14" y="25" width="7" height="6" rx="1.5" fill="#F7C95C"/><rect x="26" y="25" width="7" height="6" rx="1.5" fill="#8BBBF1"/></svg></span><strong>Lịch hoạt động</strong><small>Xem lịch do BĐH công bố</small></button>
           <button type="button" class="citizen-utility-card" onclick="openDetailModal('contacts')"><span class="citizen-utility-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M14 8c-3 1-5 5-4 9 3 11 12 20 23 23 4 1 8-1 9-4l-7-7-6 4c-5-2-9-6-11-11l4-6z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linejoin="round"/><path d="M29 9c5 1 9 5 10 10" fill="none" stroke="#E7B744" stroke-width="3" stroke-linecap="round"/></svg></span><strong>Liên hệ BĐH</strong><small>Gọi điện khi có số công khai</small></button>
