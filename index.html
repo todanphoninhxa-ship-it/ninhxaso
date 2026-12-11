@@ -759,68 +759,67 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
             <div><h2>Xin kính chào bà con nhân dân!</h2><p>Kết nối thông tin – Chung tay xây dựng Tổ dân phố văn minh.</p></div>
           </div>
         </section>
-        <div class="grid-menu">
-          <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8.5h22v16H5z"/><path d="M5 12h22M10 5v7m12-7v7M10 17h5m-5 4h12"/></svg></div><div class="menu-info"><h3>Thông báo</h3><p>Cập nhật tin tức</p></div></button>
-          <button class="menu-card" onclick="openFeedbackModal()"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6.5h22a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1-2.5 2.5H14l-7 4v-4H5A2.5 2.5 0 0 1 2.5 21V9A2.5 2.5 0 0 1 5 6.5Z"/><path d="M9 13h14M9 18h9"/></svg></div><div class="menu-info"><h3>Gửi phản ánh</h3><p>Phản ánh nhanh</p></div></button>
-          <button class="menu-card" onclick="openDetailModal('finance')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3.5" y="7" width="25" height="18" rx="4"/><path d="M4 12h24M9 19h5m7-2h4v5h-4a2.5 2.5 0 0 1 0-5Z"/></svg></div><div class="menu-info"><h3>Công khai thu chi</h3><p>Minh bạch tài chính</p></div></button>
-          <button class="menu-card" onclick="openFeedbackModal('Góp ý cộng đồng')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="11" r="4"/><circle cx="22" cy="12" r="3.2"/><path d="M3.5 27v-2a7.5 7.5 0 0 1 15 0v2Zm15.5-6a6 6 0 0 1 10 4v2h-7"/></svg></div><div class="menu-info"><h3>Góp ý cộng đồng</h3><p>Chung tay xây dựng</p></div></button>
-        </div>
+        <section class="citizen-quick-actions" aria-label="Thao tác chính">
+          <button class="citizen-action-primary" type="button" onclick="switchTab('news')"><span class="citizen-action-icon">▤</span><span><strong>Xem thông báo</strong><small>Thông tin chính thức từ BĐH</small></span><span class="citizen-action-arrow">›</span></button>
+          <button class="citizen-action-primary citizen-action-feedback" type="button" onclick="openFeedbackModal()"><span class="citizen-action-icon">✎</span><span><strong>Gửi phản ánh</strong><small>Gửi ý kiến tới Ban điều hành</small></span><span class="citizen-action-arrow">›</span></button>
+        </section>
+        <button type="button" class="citizen-info-card" onclick="openDetailModal('finance')"><span class="citizen-info-icon">₫</span><span><strong>Công khai tài chính</strong><small>Chỉ hiển thị báo cáo đã được duyệt</small></span><span class="citizen-action-arrow">›</span></button>
+        <div class="section-header citizen-section-heading"><h3>Tiện ích Tổ dân phố</h3></div>
+        <section class="citizen-utility-grid" aria-label="Tiện ích Tổ dân phố">
+          <button type="button" class="citizen-utility-card" onclick="openDetailModal('events')"><span class="citizen-utility-icon">▦</span><strong>Lịch hoạt động</strong><small>Lịch được BĐH công bố</small></button>
+          <button type="button" class="citizen-utility-card" onclick="openDetailModal('contacts')"><span class="citizen-utility-icon">☎</span><strong>Liên hệ BĐH</strong><small>Thông tin liên hệ công khai</small></button>
+        </section>
+        <div id="homePinnedNotice"></div>
         <div class="section-header">
-          <h3>Thông báo mới nhất</h3>
+          <h3>Tin mới từ Ban điều hành</h3>
           <button class="btn btn-outline btn-sm" onclick="switchTab('news')">Xem tất cả</button>
         </div>
         <div id="homeNewsList"></div>
       </section>
       <section id="tab-news" class="tab-page">
-        <div class="section-header"><h3>Bảng tin Tổ dân phố</h3></div>
-        <div id="allNewsList"></div>
+        <div class="section-header"><h3>Tin tức & Thông báo</h3></div>
+        <p class="citizen-news-intro">Thông tin chính thức đã được Ban điều hành công bố tới nhân dân.</p>
+        <div class="citizen-news-filters" role="group" aria-label="Lọc tin tức">
+          <button type="button" class="active" data-news-filter="all" onclick="setCitizenNewsFilter('all')">Tất cả</button>
+          <button type="button" data-news-filter="notice" onclick="setCitizenNewsFilter('notice')">Thông báo</button>
+          <button type="button" data-news-filter="activity" onclick="setCitizenNewsFilter('activity')">Tin hoạt động</button>
+        </div><div id="allNewsList"></div>
       </section>
 
       <section id="tab-feedback" class="tab-page">
-        <div class="section-header">
-          <h3>Phản ánh & Kiến nghị</h3>
-          <button class="btn btn-primary btn-sm" onclick="openFeedbackModal()">+ Gửi mới</button>
+        <div class="section-header"><h3>Phản ánh & Kiến nghị</h3></div>
+        <div class="citizen-feedback-intro"><strong>Lắng nghe ý kiến của bà con</strong><p>Mỗi phản ánh được gửi riêng tới Ban điều hành. Chỉ người có mã truy cập mới tra cứu được nội dung của mình.</p></div>
+        <button class="citizen-feedback-primary" type="button" onclick="openFeedbackModal()"><span class="citizen-utility-icon">✎</span><span><strong>Gửi phản ánh mới</strong><small>Phản ánh sự việc, góp ý hoặc kiến nghị</small></span><b>›</b></button>
+        <div class="card citizen-lookup-card"><div class="card-title">Tra cứu phản ánh của tôi</div><p class="card-meta">Nhập mã truy cập riêng được cấp sau khi gửi. Mã này giúp bảo vệ nội dung phản ánh khỏi người khác.</p>
+          <div class="form-group" style="margin-top:12px;"><label for="citizenFeedbackAccessCode">Mã truy cập riêng</label><input id="citizenFeedbackAccessCode" class="form-control" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nhập mã truy cập của anh/chị"/></div>
+          <button class="btn btn-primary btn-block" onclick="lookupCitizenFeedback()">Tra cứu phản ánh</button><div id="citizenFeedbackResult" style="margin-top:12px;"></div>
         </div>
-        <div id="feedbackList"></div>
-        <div class="card" style="margin-top:14px;">
-          <div class="card-title">Tra cứu và quản lý phản ánh đã gửi</div>
-          <div class="card-meta">Nhập mã truy cập riêng được cấp sau khi gửi phản ánh. Mã này khác với mã phản ánh và cần được lưu giữ cẩn thận.</div>
-          <div class="form-group" style="margin-top:10px;">
-            <label for="citizenFeedbackAccessCode">Mã truy cập riêng</label>
-            <input id="citizenFeedbackAccessCode" class="form-control" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nhập mã truy cập 32 ký tự"/>
-          </div>
-          <button class="btn btn-primary btn-block" onclick="lookupCitizenFeedback()">Tra cứu phản ánh</button>
-          <div id="citizenFeedbackResult" style="margin-top:12px;"></div>
-        </div>
+        <div id="feedbackList" class="citizen-private-note">Phản ánh của người dân không được hiển thị công khai.</div>
       </section>
 
       <section id="tab-profile" class="tab-page">
-        <div class="section-header"><h3>Thông tin hiển thị cơ bản</h3></div>
-        <div class="card">
-          <div class="notice-box"><strong>Bảo vệ dữ liệu cá nhân:</strong> Ứng dụng Ninh Xá Số V1 không yêu cầu và không lưu trữ Số CCCD hay hồ sơ hộ gia đình.</div>
-          <div class="form-group"><label>Tên hiển thị tự nguyện</label><input type="text" id="citizenName" class="form-control" placeholder="Ví dụ: Công dân Xóm 11" /></div>
-          <div class="form-group"><label>Khu vực / Xóm sinh sống</label>
-            <select id="citizenXom" class="form-control">
-              <option value="">-- Chọn khu vực --</option>
-              <option>Xóm 11</option><option>Xóm 12</option><option>Xóm 13</option><option>Xóm 14</option>
-              <option>Xóm 15</option><option>Xóm 16</option><option>Xóm 17</option><option>Xóm Tân Lập</option>
-            </select>
-          </div>
+        <div class="section-header"><h3>Cá nhân & Tùy chọn</h3></div>
+        <div class="card citizen-profile-card">
+          <div class="citizen-profile-heading"><span class="citizen-profile-icon">♙</span><div><strong>Thông tin hiển thị</strong><p>Tự nguyện cung cấp, chỉ lưu trên thiết bị này.</p></div></div>
+          <div class="notice-box"><strong>Quyền riêng tư:</strong> NINH XÁ SỐ V1 không yêu cầu số CCCD hoặc hồ sơ hộ gia đình.</div>
+          <div class="form-group"><label for="citizenName">Tên hiển thị (không bắt buộc)</label><input type="text" id="citizenName" class="form-control" maxlength="120" placeholder="Ví dụ: Công dân Xóm 11" /></div>
+          <div class="form-group"><label for="citizenXom">Khu vực / Xóm (không bắt buộc)</label><select id="citizenXom" class="form-control"><option value="">-- Không cung cấp --</option><option>Xóm 11</option><option>Xóm 12</option><option>Xóm 13</option><option>Xóm 14</option><option>Xóm 15</option><option>Xóm 16</option><option>Xóm 17</option><option>Xóm Tân Lập</option></select></div>
           <button class="btn btn-primary btn-block" onclick="saveCitizenPref()">Lưu tùy chọn hiển thị</button>
         </div>
+        <div class="section-header"><h3>Phản ánh của tôi</h3></div>
+        <button class="citizen-profile-link" type="button" onclick="switchTab('feedback')"><span>▤</span><span><strong>Tra cứu phản ánh đã gửi</strong><small>Dùng mã truy cập riêng để xem trạng thái và phản hồi</small></span><b>›</b></button>
         <div class="section-header"><h3>Thông báo trên điện thoại</h3></div>
-        <div class="card">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-            <span style="font-size:24px;">🔔</span>
-            <div><strong style="font-size:13.5px;">Thông báo từ Tổ dân phố</strong><div class="card-meta" style="margin:2px 0 0;">Trạng thái: <span id="citizenPushStatus" class="badge warning">Chưa kích hoạt</span></div></div>
-          </div>
-          <p class="card-body" style="margin-bottom:10px;">Khi hoàn thiện, anh/chị có thể tự nguyện bật thông báo để nhận tin mới và phản hồi liên quan đến phản ánh của mình. Ứng dụng hiện chưa xin quyền thông báo và chưa đăng ký thiết bị.</p>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
-            <button id="citizenPushEnableBtn" class="btn btn-primary" onclick="enableCitizenPush()" disabled>Bật thông báo</button>
-            <button id="citizenPushDisableBtn" class="btn btn-outline" onclick="disableCitizenPush()" disabled>Tắt thông báo</button>
-          </div>
+        <div class="card"><div class="citizen-profile-heading"><span class="citizen-profile-icon">♧</span><div><strong>Thông báo từ Tổ dân phố</strong><p>Chỉ bật khi tính năng được triển khai chính thức.</p></div></div>
+          <div class="card-meta">Trạng thái: <span id="citizenPushStatus" class="badge warning">Chưa kích hoạt</span></div>
+          <p class="card-body" style="margin:8px 0 10px;">Hiện tại hệ thống chưa bật gửi thông báo đẩy tới điện thoại. Các nút bật/tắt vẫn được khóa để tránh đăng ký nhầm.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;"><button id="citizenPushEnableBtn" class="btn btn-primary" onclick="enableCitizenPush()" disabled>Bật thông báo</button><button id="citizenPushDisableBtn" class="btn btn-outline" onclick="disableCitizenPush()" disabled>Tắt thông báo</button></div>
           <button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="openPushReadinessInfo()">Xem trạng thái tính năng</button>
         </div>
+        <div class="section-header"><h3>Trợ giúp & Quyền riêng tư</h3></div>
+        <button class="citizen-profile-link" type="button" onclick="openCitizenHelp()"><span>?</span><span><strong>Hướng dẫn sử dụng</strong><small>Cách xem tin, gửi và tra cứu phản ánh</small></span><b>›</b></button>
+        <button class="citizen-profile-link" type="button" onclick="openCitizenPrivacy()"><span>◇</span><span><strong>Quyền riêng tư</strong><small>Nguyên tắc bảo vệ thông tin người dân</small></span><b>›</b></button>
+        <button class="citizen-profile-link" type="button" onclick="openDetailModal('contacts')"><span>☎</span><span><strong>Liên hệ Ban điều hành</strong><small>Thông tin liên hệ được công bố chính thức</small></span><b>›</b></button>
+      </section>
       </section>
     </div>
 
@@ -1009,7 +1008,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     const PUSH_CLIENT_ENABLED = false;
     const PUSH_VAPID_PUBLIC_KEY = '';
     let sb = null;
-    let state = { news: [], feedbacks: [], tasks: [], info: { financeSummary: '' }, user: null };
+    let state = { news: [], feedbacks: [], tasks: [], info: { financeSummary: '', eventsInfo: '', contactsInfo: '' }, user: null };
 
     function esc(s) { return typeof s === 'string' ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') : ''; }
     // Phân quyền giao diện chỉ là lớp bảo vệ bổ sung; RLS ở Supabase vẫn là lớp bảo mật bắt buộc.
@@ -1164,18 +1163,33 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       const date = new Date(value);
       return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
     }
+    window.nxCitizenNewsFilter='all';
+    function getVisibleCitizenNews(){return sortAnnouncementsForDisplay((state.news||[]).filter(a=>announcementEffectiveStatus(a)==='published'&&a.is_published===true));}
+    function citizenAnnouncementCard(item,compact=false){
+      const time=formatAnnouncementDateTime(item.published_at||item.created_at),edited=item.content_edited_at?formatAnnouncementDateTime(item.content_edited_at):'',body=String(item.content||'').trim();
+      return '<article class="citizen-news-card">'+(item.is_pinned?'<span class="badge warning">★ Thông báo quan trọng</span>':'')+'<span class="badge">'+esc(item.category||'Tin tức')+'</span><h4>'+esc(item.title||'Tin từ Ban điều hành')+'</h4><div class="card-meta">Đăng lúc: '+esc(time)+'</div>'+(edited?'<div class="card-meta">Đã cập nhật: '+esc(edited)+'</div>':'')+'<p>'+esc(compact&&body.length>150?body.slice(0,150).trim()+'…':body)+'</p><button type="button" class="btn btn-outline btn-sm" onclick="openCitizenAnnouncementDetail(\''+esc(item.id)+'\')">Đọc đầy đủ</button></article>';
+    }
+    function renderCitizenNews(){
+      const rows=getVisibleCitizenNews(),pinned=rows.find(x=>x.is_pinned),pin=document.getElementById('homePinnedNotice');
+      if(pin)pin.innerHTML=pinned?'<div class="citizen-pinned-notice"><span class="badge warning">★ Thông báo quan trọng</span><strong>'+esc(pinned.title)+'</strong><p>'+esc(String(pinned.content||'').slice(0,180))+'</p><button type="button" onclick="openCitizenAnnouncementDetail(\''+esc(pinned.id)+'\')">Xem nội dung</button></div>':'';
+      const home=document.getElementById('homeNewsList'),homeRows=rows.filter(x=>!pinned||x.id!==pinned.id).slice(0,2);
+      if(home)home.innerHTML=homeRows.map(x=>citizenAnnouncementCard(x,true)).join('')||'<div class="citizen-empty-inline">Chưa có tin mới được công bố.</div>';
+      const filter=window.nxCitizenNewsFilter||'all';
+      document.querySelectorAll('[data-news-filter]').forEach(btn=>{const active=btn.dataset.newsFilter===filter;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));});
+      const filtered=rows.filter(x=>filter==='all'||(filter==='notice'&&String(x.category||'').toLowerCase().includes('thông báo'))||(filter==='activity'&&String(x.category||'').toLowerCase().includes('hoạt động')));
+      const list=document.getElementById('allNewsList');
+      if(list)list.innerHTML=filtered.map(x=>citizenAnnouncementCard(x,false)).join('')||'<div class="citizen-empty-state"><span>▤</span><strong>'+(filter==='activity'?'Chưa có tin hoạt động':'Chưa có thông tin')+'</strong><p>'+(filter==='activity'?'Khi có tin hoạt động được Ban điều hành công bố, nội dung sẽ xuất hiện tại đây.':'Hiện chưa có nội dung thuộc bộ lọc này.')+'</p></div>';
+    }
+    function setCitizenNewsFilter(filter){window.nxCitizenNewsFilter=['notice','activity'].includes(filter)?filter:'all';renderCitizenNews();}
+    function openCitizenAnnouncementDetail(id){
+      const item=(state.news||[]).find(x=>x.id===id&&announcementEffectiveStatus(x)==='published'&&x.is_published===true);
+      if(!item)return alert('Thông báo này không còn được công khai hoặc đã được gỡ.');
+      const time=formatAnnouncementDateTime(item.published_at||item.created_at),edited=item.content_edited_at?'<div class="card-meta">Cập nhật: '+esc(formatAnnouncementDateTime(item.content_edited_at))+'</div>':'';
+      openModal(item.title||'Chi tiết thông báo','<div class="citizen-announcement-detail"><span class="badge">'+esc(item.category||'Thông báo')+'</span><div class="card-meta">Ban điều hành TDP Ninh Xá · Đăng lúc: '+esc(time)+'</div>'+edited+'<div class="citizen-announcement-content">'+esc(item.content||'')+'</div></div>');
+    }
     function renderAll() {
       renderFeedbackSummary();
-      const visibleNews = sortAnnouncementsForDisplay((state.news || []).filter(a => announcementEffectiveStatus(a) === 'published' && a.is_published === true));
-      const card = (i) => {
-        const publishedTime = formatAnnouncementDateTime(i.published_at || i.starts_at || i.created_at);
-        const editedTime = i.content_edited_at ? formatAnnouncementDateTime(i.content_edited_at) : '';
-        const timeMeta = '<div class="card-meta">Đăng lúc: ' + esc(publishedTime) + '</div>'
-          + (editedTime ? '<div class="card-meta"><strong>Đã chỉnh sửa</strong> · Cập nhật lúc: ' + esc(editedTime) + '</div>' : '');
-        return '<div class="card">' + (i.is_pinned ? '<span class="badge warning">★ Thông báo ghim</span>' : '') + '<span class="badge">' + esc(i.category) + '</span><div class="card-title">' + esc(i.title) + '</div>' + timeMeta + '<div class="card-body">' + esc(i.content) + '</div></div>';
-      };
-      document.getElementById('homeNewsList').innerHTML = visibleNews.slice(0,2).map(card).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
-      document.getElementById('allNewsList').innerHTML = visibleNews.map(card).join('') || '<p class="card-meta">Chưa có thông báo.</p>';
+      renderCitizenNews();
 
       const feedbackCard = (f, archived) => {
         const statusAction = f.status === 'Chờ xử lý'
@@ -1765,9 +1779,17 @@ async function saveNewAdminPassword() {
       catch(e){alert(e.message);}
     }
     function openDetailModal(t) {
-      if (t !== 'finance') return;
-      openModal('Công khai Tài chính', `<div class="card-body">${esc(state.info.financeSummary||'Đang cập nhật...')}</div>`);
+      const info = {
+        events:{title:'Lịch hoạt động',key:'eventsInfo',empty:'Hiện chưa có lịch hoạt động được Ban điều hành công bố. Khi có lịch chính thức, thông tin sẽ được cập nhật tại đây. Ngày đăng thông báo không được xem là ngày tổ chức sự kiện.'},
+        contacts:{title:'Liên hệ Ban điều hành',key:'contactsInfo',empty:'Thông tin liên hệ công khai của Ban điều hành hiện chưa được cập nhật. Ứng dụng chỉ hiển thị thông tin đã được phép công bố.'}
+      };
+      if(t==='finance'){openModal('Công khai tài chính','<div class="notice-box">Hiện chưa có báo cáo tài chính công khai đã được duyệt để hiển thị. Ứng dụng không hiển thị số liệu tạm tính hoặc chưa được phê duyệt.</div>');return;}
+      const item=info[t];if(!item)return;
+      const content=String(state.info[item.key]||'').trim();
+      openModal(item.title,content?'<div class="card-body citizen-public-info-content">'+esc(content)+'</div>':'<div class="citizen-empty-state"><span>'+(t==='events'?'▦':'☎')+'</span><strong>'+(t==='events'?'Chưa có lịch hoạt động':'Chưa có thông tin liên hệ')+'</strong><p>'+item.empty+'</p></div>');
     }
+    function openCitizenHelp(){openModal('Hướng dẫn sử dụng NINH XÁ SỐ','<div class="citizen-help-list"><p><strong>1. Xem tin tức:</strong> Chọn mục Tin tức để xem thông báo và tin hoạt động đã công bố.</p><p><strong>2. Gửi phản ánh:</strong> Chọn Phản ánh, điền nội dung và gửi tới Ban điều hành.</p><p><strong>3. Tra cứu:</strong> Lưu mã truy cập riêng sau khi gửi để xem tiến độ và phản hồi. Không chia sẻ mã này.</p><p><strong>4. Thông tin cá nhân:</strong> Tên hiển thị và xóm là tùy chọn; không nhập số CCCD hoặc thông tin hộ gia đình.</p></div>');}
+    function openCitizenPrivacy(){openModal('Quyền riêng tư và dữ liệu cá nhân','<div class="citizen-help-list"><p>Phản ánh của người dân không được hiển thị công khai.</p><p>Mã truy cập riêng dùng để tra cứu phản ánh của chính người gửi. Người dân cần tự bảo quản mã.</p><p>Tên hiển thị và khu vực sinh sống là tùy chọn, được lưu trên thiết bị hiện tại.</p><p>V1 không yêu cầu số CCCD, không cung cấp chức năng tra cứu hộ dân khác và không công khai danh sách phản ánh cá nhân.</p></div>');}
     function openAdminModal(m) {
       if (!requireAdmin()) return;
       if(m==='news') openAnnouncementManager();
