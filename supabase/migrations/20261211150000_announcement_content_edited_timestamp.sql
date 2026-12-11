@@ -59,3 +59,15 @@ begin
   return new;
 end;
 $function$;
+
+-- Backfill existing announcements from their recorded content-edit history.
+update public.announcements a
+set content_edited_at = h.last_content_edit
+from (
+  select announcement_id, max(created_at) as last_content_edit
+  from public.announcement_history
+  where action = 'content_edited'
+  group by announcement_id
+) h
+where a.id = h.announcement_id
+  and a.content_edited_at is null;
