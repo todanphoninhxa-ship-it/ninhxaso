@@ -1012,10 +1012,31 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       }
       renderAll();
     }
+    function announcementEffectiveStatus(a) {
+      if (a.withdrawn_at || a.status === 'withdrawn') return 'withdrawn';
+      if (a.archived_at || a.status === 'archived') return 'archived';
+      if (a.status === 'draft') return 'draft';
+      if (a.ends_at && Date.parse(a.ends_at) <= Date.now()) return 'expired';
+      if (a.starts_at && Date.parse(a.starts_at) > Date.now()) return 'scheduled';
+      if (a.status === 'expired') return 'expired';
+      return a.is_published ? 'published' : 'draft';
+    }
+    function announcementStatusLabel(a) {
+      const labels = {draft:'Bản nháp',scheduled:'Đã lên lịch',published:'Đang hiển thị',expired:'Đã hết hạn',withdrawn:'Đã thu hồi',archived:'Đã lưu trữ'};
+      return labels[announcementEffectiveStatus(a)] || 'Không xác định';
+    }
+    function announcementDateValue(value) {
+      if (!value) return '';
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return '';
+      const local = new Date(d.getTime() - d.getTimezoneOffset()*60000);
+      return local.toISOString().slice(0,16);
+    }
     function renderAll() {
-      const card = (i) => `<div class="card"><span class="badge">${esc(i.category)}</span><div class="card-title">${esc(i.title)}</div><div class="card-meta">${new Date(i.created_at).toLocaleDateString('vi-VN')}</div><div class="card-body">${esc(i.content)}</div></div>`;
-      document.getElementById('homeNewsList').innerHTML = state.news.slice(0,2).map(card).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
-      document.getElementById('allNewsList').innerHTML = state.news.map(card).join('') || '<p class="card-meta">Chưa có thông báo.</p>';
+      const visibleNews = (state.news || []).filter(a => announcementEffectiveStatus(a) === 'published' && a.is_published === true);
+      const card = (i) => '<div class="card">' + (i.is_pinned ? '<span class="badge warning">★ Thông báo ghim</span>' : '') + '<span class="badge">' + esc(i.category) + '</span><div class="card-title">' + esc(i.title) + '</div><div class="card-meta">' + new Date(i.created_at).toLocaleDateString('vi-VN') + '</div><div class="card-body">' + esc(i.content) + '</div></div>';
+      document.getElementById('homeNewsList').innerHTML = visibleNews.slice(0,2).map(card).join('') || '<p class="card-meta">Chưa có thông báo mới.</p>';
+      document.getElementById('allNewsList').innerHTML = visibleNews.map(card).join('') || '<p class="card-meta">Chưa có thông báo.</p>';
 
       const feedbackCard = (f, archived) => {
         const statusAction = f.status === 'Chờ xử lý'
@@ -1579,19 +1600,145 @@ async function saveNewAdminPassword() {
     }
     function openAdminModal(m) {
       if (!requireAdmin()) return;
-      if(m==='news') openModal('Đăng Thông báo', `<div class="form-group"><label>Mục</label><select id="newsCat" class="form-control"><option>Thông báo</option><option>Lịch họp</option><option>Vệ sinh môi trường</option><option>An ninh trật tự</option></select></div><div class="form-group"><label>Tiêu đề *</label><input id="newsTitle" class="form-control"/></div><div class="form-group"><label>Nội dung *</label><textarea id="newsBody" class="form-control"></textarea></div><button class="btn btn-primary btn-block" onclick="addNews()">Đăng ngay</button>`);
+      if(m==='news') openAnnouncementManager();
       else if(m==='tasks') openTaskCreateModal();
       else if(['finance','pccc','events'].includes(m)) { const k={finance:'financeSummary',pccc:'pcccInfo',events:'eventsInfo'}[m]; openModal('Cập nhật thông tin', `<textarea id="infoEditInput" class="form-control" style="min-height:140px;">${esc(state.info[k]||'')}</textarea><button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="savePublicInfo('${k}')">Lưu</button>`); }
       else if(m==='comms') openModal('Soạn tin Loa/Zalo', `<div class="form-group"><label>Chủ đề</label><input id="commsTopic" class="form-control"/></div><div class="form-group"><label>Thời gian/Địa điểm</label><input id="commsTime" class="form-control"/></div><button class="btn btn-outline btn-block" onclick="genComms()">Tạo mẫu</button><textarea id="commsOut" class="form-control" style="margin-top:8px;min-height:120px;"></textarea><button class="btn btn-primary btn-block" style="margin-top:8px;" onclick="navigator.clipboard.writeText(document.getElementById('commsOut').value);alert('Đã chép!');">Sao chép</button>`);
       else if(m==='v2notice') openModal('Dữ liệu Dân cư V2', `<div class="notice-box">V1 không lưu số CCCD hay hồ sơ hộ gia đình. Dữ liệu dân cư quản lý tại V2 độc lập.</div>`);
       else if(m==='backup') openModal('Sao lưu & Thoát', `<button class="btn btn-primary btn-block" style="margin-bottom:10px;" onclick="exportBackupJSON()">⬇️ Xuất JSON</button><button class="btn btn-danger btn-block" onclick="handleAdminLogout()">Đăng xuất Admin</button>`);
     }
-    async function addNews() {
+    
+    window.nxAnnouncementFilter = 'all';
+    function openAnnouncementManager() {
       if (!requireAdmin()) return;
-      const t=document.getElementById('newsTitle').value.trim(), c=document.getElementById('newsBody').value.trim(); if(!t||!c) return alert('Nhập đủ thông tin.');
-      const { error } = await sb.from('announcements').insert([{ category: document.getElementById('newsCat').value, title: t, content: c, is_published: true }]);
-      if(error) return alert(error.message); await logAudit('DANG_THONG_BAO', t); closeModal(); syncAllData();
+      window.nxAnnouncementFilter = 'all';
+      openModal('Quản lý thông báo và tin tức', '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"><button class="btn btn-primary" onclick="openAnnouncementEditor()">＋ Tạo thông báo</button><button class="btn btn-outline" onclick="syncAllData().then(openAnnouncementManager)">Tải lại</button></div><div class="form-group"><label>Lọc theo trạng thái</label><select id="announcementFilter" class="form-control" onchange="window.nxAnnouncementFilter=this.value;renderAnnouncementManager()"><option value="all">Tất cả</option><option value="published">Đang hiển thị</option><option value="scheduled">Đã lên lịch</option><option value="draft">Bản nháp</option><option value="expired">Đã hết hạn</option><option value="withdrawn">Đã thu hồi</option><option value="archived">Kho lưu trữ</option></select></div><div id="announcementManagerList"></div>');
+      renderAnnouncementManager();
     }
+    function renderAnnouncementManager() {
+      if (!requireAdmin()) return;
+      const target = document.getElementById('announcementManagerList');
+      if (!target) return;
+      const filter = window.nxAnnouncementFilter || 'all';
+      const rows = (state.news || []).filter(a => filter === 'all' || announcementEffectiveStatus(a) === filter);
+      const counts = {published:0,scheduled:0,draft:0,expired:0,withdrawn:0,archived:0};
+      (state.news || []).forEach(a => counts[announcementEffectiveStatus(a)]++);
+      const labels = {published:'Đang hiển thị',scheduled:'Đã lên lịch',draft:'Bản nháp',expired:'Đã hết hạn',withdrawn:'Đã thu hồi',archived:'Kho lưu trữ'};
+      const countLine = Object.keys(labels).map(k => labels[k]+': '+counts[k]).join(' · ');
+      target.innerHTML = '<div class="card-meta" style="margin-bottom:10px;">'+countLine+'</div>' + (rows.map(a => {
+        const status = announcementEffectiveStatus(a);
+        const safeId = a.id;
+        const time = (a.starts_at ? 'Bắt đầu: '+new Date(a.starts_at).toLocaleString('vi-VN') : 'Đăng ngay') + (a.ends_at ? ' · Kết thúc: '+new Date(a.ends_at).toLocaleString('vi-VN') : ' · Không hết hạn');
+        let actions = '<button class="btn btn-outline btn-sm" onclick="openAnnouncementEditor(\''+safeId+'\')">Chỉnh sửa</button><button class="btn btn-outline btn-sm" onclick="openAnnouncementHistory(\''+safeId+'\')">Lịch sử</button>';
+        if (status === 'published') actions += '<button class="btn btn-outline btn-sm" onclick="toggleAnnouncementPin(\''+safeId+'\')">'+(a.is_pinned?'Bỏ ghim':'Ghim')+'</button><button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'withdraw\')">Thu hồi</button><button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'archive\')">Lưu trữ</button>';
+        else if (status === 'scheduled' || status === 'draft' || status === 'expired') actions += '<button class="btn btn-outline btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'archive\')">Lưu trữ</button>';
+        else if (status === 'archived') actions += '<button class="btn btn-primary btn-sm" onclick="changeAnnouncementState(\''+safeId+'\',\'restore\')">Khôi phục</button>';
+        return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span class="badge">'+labels[status]+'</span>'+(a.is_pinned?'<span class="badge warning">★ Đã ghim</span>':'')+'</div><div class="card-title">'+esc(a.title)+'</div><div class="card-meta">'+esc(a.category)+' · '+time+'</div><div class="card-body">'+esc((a.content||'').slice(0,500))+(a.content && a.content.length>500?'…':'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">'+actions+'</div></div>';
+      }).join('') || '<p class="card-meta">Không có thông báo trong mục này.</p>');
+      const select = document.getElementById('announcementFilter');
+      if (select) select.value = filter;
+    }
+    function openAnnouncementEditor(id) {
+      if (!requireAdmin()) return;
+      const item = id ? (state.news || []).find(a => a.id === id) : null;
+      if (id && !item) return alert('Không tìm thấy thông báo.');
+      const mode = item ? (announcementEffectiveStatus(item)==='scheduled'?'scheduled':announcementEffectiveStatus(item)==='draft'?'draft':'now') : 'now';
+      const cat = item?.category || 'Thông báo';
+      const html = '<div class="form-group"><label>Mục</label><select id="newsCat" class="form-control"><option '+(cat==='Thông báo'?'selected':'')+'>Thông báo</option><option '+(cat==='Lịch họp'?'selected':'')+'>Lịch họp</option><option '+(cat==='Vệ sinh môi trường'?'selected':'')+'>Vệ sinh môi trường</option><option '+(cat==='An ninh trật tự'?'selected':'')+'>An ninh trật tự</option><option '+(cat==='Hoạt động cộng đồng'?'selected':'')+'>Hoạt động cộng đồng</option><option '+(cat==='Tin tức TDP'?'selected':'')+'>Tin tức TDP</option></select></div>'
+        + '<div class="form-group"><label>Tiêu đề *</label><input id="newsTitle" class="form-control" value="'+esc(item?.title||'')+'" maxlength="300"/></div>'
+        + '<div class="form-group"><label>Nội dung *</label><textarea id="newsBody" class="form-control" style="min-height:260px;resize:vertical;" oninput="document.getElementById(\'newsCharCount\').textContent=this.value.length.toLocaleString(\'vi-VN\')">'+esc(item?.content||'')+'</textarea><div class="card-meta"><span id="newsCharCount">'+(item?.content||'').length.toLocaleString('vi-VN')+'</span> ký tự · Nội dung được lưu đầy đủ, không tự cắt ngắn.</div></div>'
+        + '<div class="form-group"><label>Đối tượng được xem</label><div class="form-control" style="background:#F5F8FC;">Toàn thể Tổ dân phố Ninh Xá</div></div>'
+        + '<div class="form-group"><label>Thời điểm đăng</label><select id="newsMode" class="form-control" onchange="document.getElementById(\'newsStartWrap\').style.display=this.value===\'scheduled\'?\'block\':\'none\';document.getElementById(\'newsDraftNote\').style.display=this.value===\'draft\'?\'block\':\'none\';"><option value="now" '+(mode==='now'?'selected':'')+'>Đăng ngay</option><option value="scheduled" '+(mode==='scheduled'?'selected':'')+'>Lên lịch đăng</option><option value="draft" '+(mode==='draft'?'selected':'')+'>Lưu bản nháp</option></select></div>'
+        + '<div id="newsStartWrap" style="display:'+(mode==='scheduled'?'block':'none')+';"><div class="form-group"><label>Ngày giờ bắt đầu hiển thị</label><input id="newsStart" class="form-control" type="datetime-local" value="'+announcementDateValue(item?.starts_at)+'"/><div class="card-meta">Giờ Việt Nam (UTC+7). Không được chọn thời điểm trong quá khứ.</div></div></div>'
+        + '<div class="form-group"><label>Ngày giờ kết thúc hiển thị (không bắt buộc)</label><input id="newsEnd" class="form-control" type="datetime-local" value="'+announcementDateValue(item?.ends_at)+'"/><div class="card-meta">Để trống nếu muốn thông báo hiển thị cho đến khi thu hồi hoặc lưu trữ.</div></div>'
+        + '<button class="btn btn-primary btn-block" onclick="saveAnnouncement(\''+(id||'')+'\')">'+(id?'Lưu thay đổi':'Lưu thông báo')+'</button><button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="openAnnouncementManager()">Quay lại danh sách</button>';
+      openModal(item?'Chỉnh sửa thông báo':'Tạo thông báo mới', html);
+    }
+    async function saveAnnouncement(id) {
+      if (!requireAdmin()) return;
+      const title = document.getElementById('newsTitle').value.trim();
+      const content = document.getElementById('newsBody').value.trim();
+      if (!title || !content) return alert('Anh vui lòng nhập tiêu đề và nội dung.');
+      const mode = document.getElementById('newsMode').value;
+      const startInput = document.getElementById('newsStart')?.value || '';
+      const endInput = document.getElementById('newsEnd').value || '';
+      let startsAt = mode === 'draft' ? null : (startInput ? new Date(startInput).toISOString() : new Date().toISOString());
+      let endsAt = endInput ? new Date(endInput).toISOString() : null;
+      if (mode === 'scheduled') {
+        if (!startInput) return alert('Anh cần chọn ngày giờ bắt đầu đăng.');
+        if (Date.parse(startsAt) <= Date.now()) return alert('Thời điểm lên lịch phải ở tương lai.');
+      }
+      if (endsAt && startsAt && Date.parse(endsAt) <= Date.parse(startsAt)) return alert('Thời điểm kết thúc phải sau thời điểm bắt đầu.');
+      if (mode !== 'draft' && !startsAt) startsAt = new Date().toISOString();
+      const row = {
+        category: document.getElementById('newsCat').value,
+        title, content, audience_scope:'all_tdp',
+        status: mode === 'draft' ? 'draft' : mode === 'scheduled' ? 'scheduled' : 'published',
+        is_published: mode !== 'draft',
+        starts_at: startsAt, ends_at: endsAt,
+        updated_by: state.user.id
+      };
+      if (!id) row.created_by = state.user.id;
+      const query = id
+        ? sb.from('announcements').update(row).eq('id',id)
+        : sb.from('announcements').insert([row]);
+      const { error } = await query;
+      if (error) return alert('Chưa lưu được thông báo: '+error.message);
+      await logAudit(id?'SUA_THONG_BAO':'TAO_THONG_BAO', title);
+      await syncAllData();
+      openAnnouncementManager();
+      alert(mode==='draft'?'Đã lưu bản nháp.':mode==='scheduled'?'Đã lên lịch thông báo.':'Đã đăng thông báo.');
+    }
+    async function changeAnnouncementState(id, action) {
+      if (!requireAdmin()) return;
+      const item = (state.news || []).find(a => a.id === id);
+      if (!item) return alert('Không tìm thấy thông báo.');
+      let row = {};
+      if (action === 'withdraw') {
+        const reason = prompt('Nhập lý do thu hồi thông báo:') || '';
+        if (reason.trim().length < 5) return alert('Lý do thu hồi cần ít nhất 5 ký tự.');
+        row = {status:'withdrawn',is_published:false,is_pinned:false,withdrawn_at:new Date().toISOString(),withdrawn_by:state.user.id,withdraw_reason:reason};
+      } else if (action === 'archive') {
+        const reason = prompt('Nhập lý do lưu trữ thông báo:') || '';
+        if (reason.trim().length < 5) return alert('Lý do lưu trữ cần ít nhất 5 ký tự.');
+        row = {status:'archived',is_published:false,is_pinned:false,archived_at:new Date().toISOString(),archived_by:state.user.id,archive_reason:reason};
+      } else if (action === 'restore') {
+        if (item.withdrawn_at || item.status === 'withdrawn') return alert('Thông báo đã thu hồi không được tự động khôi phục. Anh hãy tạo thông báo mới nếu cần đăng lại.');
+        const now = Date.now();
+        if (item.ends_at && Date.parse(item.ends_at) <= now) row = {status:'expired',is_published:false,archived_at:null,archive_reason:null,is_pinned:false};
+        else if (item.starts_at && Date.parse(item.starts_at) > now) row = {status:'scheduled',is_published:true,archived_at:null,archive_reason:null};
+        else row = {status:'published',is_published:true,archived_at:null,archive_reason:null};
+        row.archived_by = null;
+      }
+      const {error} = await sb.from('announcements').update({...row,updated_by:state.user.id}).eq('id',id);
+      if (error) return alert('Không cập nhật được trạng thái: '+error.message);
+      await syncAllData();
+      openAnnouncementManager();
+    }
+    async function toggleAnnouncementPin(id) {
+      if (!requireAdmin()) return;
+      const item = (state.news || []).find(a => a.id === id);
+      if (!item || announcementEffectiveStatus(item) !== 'published') return alert('Chỉ ghim thông báo đang hiển thị.');
+      const {error} = await sb.from('announcements').update({is_pinned:!item.is_pinned,updated_by:state.user.id}).eq('id',id);
+      if (error) return alert('Không cập nhật được trạng thái ghim: '+error.message);
+      await syncAllData();
+      openAnnouncementManager();
+    }
+    async function openAnnouncementHistory(id) {
+      if (!requireAdmin()) return;
+      const {data,error} = await sb.from('announcement_history').select('*').eq('announcement_id',id).order('created_at',{ascending:false});
+      if (error) return alert('Không tải được lịch sử: '+error.message);
+      const labels = {created:'Tạo thông báo',content_edited:'Chỉnh sửa nội dung',schedule_changed:'Thay đổi lịch/thời hạn',published:'Đăng thông báo',pinned:'Ghim thông báo',unpinned:'Bỏ ghim',withdrawn:'Thu hồi',archived:'Lưu trữ',restored:'Khôi phục',other_updated:'Cập nhật thông tin'};
+      const html = (data||[]).map(h => {
+        const before = h.before_data || {}, after = h.after_data || {};
+        const changed = ['title','content','category','status','starts_at','ends_at','is_pinned'].filter(k => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+        const details = changed.map(k => '<div class="card-meta"><b>'+esc(k)+'</b><br/>Trước: '+esc(String(before[k] ?? '—').slice(0,1500))+'<br/>Sau: '+esc(String(after[k] ?? '—').slice(0,1500))+'</div>').join('');
+        return '<div class="card"><div class="card-title">'+(labels[h.action]||esc(h.action))+'</div><div class="card-meta">'+new Date(h.created_at).toLocaleString('vi-VN')+' · '+(h.actor_type==='system'?'Hệ thống':'Quản trị viên')+'</div>'+(h.reason?'<div class="card-meta">Lý do: '+esc(h.reason)+'</div>':'')+details+'</div>';
+      }).join('') || '<p class="card-meta">Chưa có lịch sử.</p>';
+      openModal('Lịch sử thông báo',html+'<button class="btn btn-outline btn-block" onclick="openAnnouncementManager()">Quay lại danh sách</button>');
+    }
+    async function addNews() { openAnnouncementEditor(); }
+
 
     const TASK_ATTACHMENT_BUCKET = 'task-attachments';
     const TASK_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
