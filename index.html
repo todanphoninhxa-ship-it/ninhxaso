@@ -1611,7 +1611,7 @@ async function saveNewAdminPassword() {
 
     function taskFileMime(file) {
       const ext = (file.name.split('.').pop() || '').toLowerCase();
-      return file.type || TASK_FILE_MIME_BY_EXT[ext] || '';
+      return TASK_FILE_MIME_BY_EXT[ext] || file.type || '';
     }
     function taskFileSize(bytes) {
       return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
@@ -1937,7 +1937,7 @@ async function saveNewAdminPassword() {
       window.nxTaskDetailAttachments = rows;
       const rendered = await Promise.all(rows.map(async row => {
         let url = '';
-        if (row.status === 'active' || row.status === 'removed') {
+        if (row.status === 'active' || row.status === 'removed' || row.status === 'pending') {
           const signed = await sb.storage.from(TASK_ATTACHMENT_BUCKET).createSignedUrl(row.storage_path, 300);
           if (!signed.error && signed.data?.signedUrl) {
             url = signed.data.signedUrl;
