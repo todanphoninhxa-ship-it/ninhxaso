@@ -66,6 +66,11 @@
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
     .modal-backdrop.open { display: flex; }
     .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto; padding: 16px; }
+    /* Trình soạn thông báo: khung và tiêu đề cố định, chỉ vùng nội dung cuộn */
+    #appModal .modal.announcement-editor-modal { display: flex; flex-direction: column; overflow: hidden; max-height: 88vh; max-height: 88dvh; }
+    #appModal .announcement-editor-modal .modal-header { flex: 0 0 auto; }
+    #appModal .announcement-editor-modal #modalBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    #appModal .announcement-editor-modal textarea#newsBody { resize: none; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
     .close-btn { border: none; background: none; font-size: 18px; cursor: pointer; color: var(--muted); }
     .notice-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; margin-bottom: 10px; }
@@ -1789,14 +1794,15 @@ async function saveNewAdminPassword() {
       const cat = item?.category || 'Thông báo';
       const html = '<div class="form-group"><label>Mục</label><select id="newsCat" class="form-control"><option '+(cat==='Thông báo'?'selected':'')+'>Thông báo</option><option '+(cat==='Lịch họp'?'selected':'')+'>Lịch họp</option><option '+(cat==='Vệ sinh môi trường'?'selected':'')+'>Vệ sinh môi trường</option><option '+(cat==='An ninh trật tự'?'selected':'')+'>An ninh trật tự</option><option '+(cat==='Hoạt động cộng đồng'?'selected':'')+'>Hoạt động cộng đồng</option><option '+(cat==='Tin tức TDP'?'selected':'')+'>Tin tức TDP</option></select></div>'
         + '<div class="form-group"><label>Tiêu đề *</label><input id="newsTitle" class="form-control" value="'+esc(item?.title||'')+'" maxlength="300"/></div>'
-        + '<div class="form-group"><label>Nội dung *</label><textarea id="newsBody" class="form-control" style="min-height:260px;resize:vertical;" oninput="document.getElementById(\'newsCharCount\').textContent=this.value.length.toLocaleString(\'vi-VN\')">'+esc(item?.content||'')+'</textarea><div class="card-meta"><span id="newsCharCount">'+(item?.content||'').length.toLocaleString('vi-VN')+'</span> ký tự · Nội dung được lưu đầy đủ, không tự cắt ngắn.</div></div>'
+        + '<div class="form-group"><label>Nội dung *</label><textarea id="newsBody" class="form-control" style="min-height:260px;resize:none;" oninput="document.getElementById(\'newsCharCount\').textContent=this.value.length.toLocaleString(\'vi-VN\')">'+esc(item?.content||'')+'</textarea><div class="card-meta"><span id="newsCharCount">'+(item?.content||'').length.toLocaleString('vi-VN')+'</span> ký tự · Nội dung được lưu đầy đủ, không tự cắt ngắn.</div></div>'
         + '<div class="form-group"><label>Đối tượng được xem</label><div class="form-control" style="background:#F5F8FC;">Toàn thể Tổ dân phố Ninh Xá</div></div>'
         + '<div class="form-group"><label>Thời điểm đăng</label><select id="newsMode" class="form-control" onchange="document.getElementById(\'newsStartWrap\').style.display=this.value===\'scheduled\'?\'block\':\'none\';document.getElementById(\'newsDraftNote\').style.display=this.value===\'draft\'?\'block\':\'none\';"><option value="now" '+(mode==='now'?'selected':'')+'>Đăng ngay</option><option value="scheduled" '+(mode==='scheduled'?'selected':'')+'>Lên lịch đăng</option><option value="draft" '+(mode==='draft'?'selected':'')+'>Lưu bản nháp</option></select></div>'
         + '<div id="newsStartWrap" style="display:'+(mode==='scheduled'?'block':'none')+';"><div class="form-group"><label>Ngày giờ bắt đầu hiển thị</label><input id="newsStart" class="form-control" type="datetime-local" value="'+announcementDateValue(item?.starts_at)+'"/><div class="card-meta">Giờ Việt Nam (UTC+7). Không được chọn thời điểm trong quá khứ.</div></div></div>'
         + '<div id="newsDraftNote" class="notice-box" style="display:'+(mode==='draft'?'block':'none')+';">Bản nháp chỉ quản trị viên xem được; chưa xuất hiện trên bảng tin công khai.</div>'
         + '<div class="form-group"><label>Ngày giờ kết thúc hiển thị (không bắt buộc)</label><input id="newsEnd" class="form-control" type="datetime-local" value="'+announcementDateValue(item?.ends_at)+'"/><div class="card-meta">Để trống nếu muốn thông báo hiển thị cho đến khi thu hồi hoặc lưu trữ.</div></div>'
-        + '<button class="btn btn-primary btn-block" onclick="saveAnnouncement(\''+(id||'')+'\')">'+(id?'Lưu thay đổi':'Lưu thông báo')+'</button><button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="openAnnouncementManager()">Quay lại danh sách</button>';
+        + '<button class="btn btn-primary btn-block" onclick="saveAnnouncement(\''+(id||'')+'\')">'+(id?'Lưu thay đổi':'Lưu thông báo')+'</button><button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="closeModal();renderAnnouncementManager()">Quay lại danh sách</button>';
       openModal(item?'Chỉnh sửa thông báo':'Tạo thông báo mới', html);
+      document.querySelector('#appModal .modal')?.classList.add('announcement-editor-modal');
     }
     async function saveAnnouncement(id) {
       if (!requireAdmin()) return;
