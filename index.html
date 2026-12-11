@@ -1745,6 +1745,8 @@ async function saveNewAdminPassword() {
     window.nxAnnouncementSection = 'active';
     function openAnnouncementManager() {
       if (!requireAdmin()) return;
+      // Chuyển từ hộp thoại lịch sử/chỉnh sửa về trang quản lý phải đóng lớp modal đang phủ.
+      closeModal();
       window.nxAnnouncementFilter = 'all';
       window.nxAnnouncementSection = 'active';
       showAdminWorkspace('announcements');
