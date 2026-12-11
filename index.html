@@ -79,6 +79,11 @@
     }
     .modal-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
     .close-btn { border: none; background: none; font-size: 18px; cursor: pointer; color: var(--muted); }
+    .nx-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+    .nx-calendar-day{min-height:72px;padding:4px;border:1px solid #DCE6F3;border-radius:7px;background:#fff;overflow:hidden}
+    .nx-calendar-day>strong{display:block;font-size:11px;color:#0B3D83;margin-bottom:3px}
+    .nx-calendar-event{display:block;width:100%;margin:2px 0;padding:3px;border:0;border-radius:4px;background:#EAF2FC;color:#17477E;text-align:left;font-size:9px;white-space:normal;overflow-wrap:anywhere}
+    .nx-calendar-grid>div:nth-child(-n+7){font-size:10px;font-weight:800;text-align:center;color:#315987}
     .notice-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 10px; border-radius: 8px; font-size: 12px; line-height: 1.4; margin-bottom: 10px; }
   
     /* NINH XÁ SỐ – giao diện đã được duyệt */
@@ -895,7 +900,8 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
               <option value="withdrawn">Đã thu hồi</option>
             </select>
           </div>
-          <div id="announcementManagerList"></div>
+          <div style="display:flex;gap:8px;margin:10px 0;"><button id="announcementListViewBtn" class="btn btn-primary btn-sm" onclick="setAnnouncementView('list')">Danh sách</button><button id="announcementCalendarViewBtn" class="btn btn-outline btn-sm" onclick="setAnnouncementView('calendar')">Lịch đăng</button></div>
+          <div id="announcementCalendar" hidden></div><div id="announcementManagerList"></div>
         </div>
         <div id="adminAnnouncementArchiveView" hidden>
           <div class="card" style="margin-top:10px;"><div class="card-title">Kho lưu trữ thông báo và tin tức</div><div class="card-body">Nội dung đã lưu trữ được giữ nguyên cùng lịch sử chỉnh sửa. Anh có thể xem lại hoặc khôi phục; hệ thống không xóa vĩnh viễn thông báo đã từng công khai.</div></div>
@@ -908,6 +914,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <button class="admin-back-btn" onclick="showAdminWorkspace('home')">‹ Trang chủ</button>
           <div><h2>Quản lý phản ánh</h2><p>Tiếp nhận, theo dõi và xử lý phản ánh của nhân dân.</p></div>
         </div>
+        <div id="feedbackSummary" class="stats-grid"></div>
         <div class="admin-feedback-tabs" role="tablist" aria-label="Khu vực quản lý phản ánh">
           <button id="adminFeedbackActiveTab" class="admin-feedback-tab active" role="tab" aria-selected="true" onclick="showAdminFeedbackSection('active')">Đang quản lý</button>
           <button id="adminFeedbackArchiveTab" class="admin-feedback-tab" role="tab" aria-selected="false" onclick="showAdminFeedbackSection('archive')">Kho lưu trữ</button>
@@ -953,9 +960,11 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         </div>
         <button class="btn btn-primary" type="button" onclick="openAdminModal('tasks')" style="display:flex!important;visibility:visible!important;opacity:1!important;width:100%;min-height:46px;justify-content:center;margin:12px 0 16px;position:relative;z-index:5;">＋ Thêm việc</button>
         <div class="admin-task-tabs" role="tablist" aria-label="Danh sách công việc">
+          <button id="adminTaskOverviewTab" class="admin-task-tab" role="tab" aria-selected="false" onclick="showAdminTaskSection('overview')">Tổng quan</button>
           <button id="adminTaskActiveTab" class="admin-task-tab active" role="tab" aria-selected="true" onclick="showAdminTaskSection('active')">Đang theo dõi</button>
           <button id="adminTaskArchiveTab" class="admin-task-tab" role="tab" aria-selected="false" onclick="showAdminTaskSection('archive')">Kho lưu trữ</button>
         </div>
+        <div id="adminTaskOverview" hidden></div>
         <div id="adminTaskPageList"></div>
       </div>
     </div>
@@ -1147,6 +1156,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
     }
     function renderAll() {
+      renderFeedbackSummary();
       const visibleNews = sortAnnouncementsForDisplay((state.news || []).filter(a => announcementEffectiveStatus(a) === 'published' && a.is_published === true));
       const card = (i) => {
         const publishedTime = formatAnnouncementDateTime(i.published_at || i.starts_at || i.created_at);
@@ -1175,7 +1185,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           + '<div class="card-meta" style="margin-top:8px;">'+(archived?'Đã lưu trữ':'Đang quản lý')+' · Chu kỳ xử lý: '+(f.resolution_cycle||1)+'</div>';
         const actions = archived
           ? '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="adminViewFeedbackHistory(\''+f.id+'\')">Lịch sử</button><button class="btn btn-outline btn-sm" onclick="adminRestoreFeedback(\''+f.id+'\')">Khôi phục</button><button class="btn btn-danger btn-sm" onclick="adminDeleteFeedback(\''+f.id+'\')">Xóa vĩnh viễn</button></div>'
-          : '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="adminViewFeedbackHistory(\''+f.id+'\')">Lịch sử</button><button class="btn btn-outline btn-sm" onclick="openFeedbackReply(\''+f.id+'\')">'+(f.admin_reply?'Thêm phản hồi':'Trả lời')+'</button>'+statusAction+'<button class="btn btn-outline btn-sm" onclick="adminArchiveFeedback(\''+f.id+'\')">Lưu trữ</button></div>';
+          : '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="adminViewFeedbackHistory(\''+f.id+'\')">Lịch sử</button><button class="btn btn-outline btn-sm" onclick="openFeedbackReply(\''+f.id+'\')">'+(f.admin_reply?'Thêm phản hồi':'Trả lời')+'</button>'+statusAction+'<button class="btn btn-outline btn-sm" onclick="startTaskFromFeedback(\''+f.id+'\')">Tạo công việc liên quan</button><button class="btn btn-outline btn-sm" onclick="adminArchiveFeedback(\''+f.id+'\')">Lưu trữ</button></div>';
         return common+actions+'</div>';
       };
       const activeFeedbacks = state.feedbacks.filter(f => f.archive_status !== 'Đã lưu trữ');
@@ -1202,6 +1212,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       document.getElementById('citizenName').value = localStorage.getItem('nx_citizen_name') || '';
       document.getElementById('citizenXom').value = localStorage.getItem('nx_citizen_xom') || '';
     }
+    function renderFeedbackSummary(){const el=document.getElementById('feedbackSummary');if(!el)return;const a=(state.feedbacks||[]).filter(f=>f.archive_status!=='Đã lưu trữ');const vals=[['Đang quản lý',a.length],['Chờ xử lý',a.filter(f=>f.status==='Chờ xử lý').length],['Đang xử lý',a.filter(f=>f.status==='Đang xử lý').length],['Đã xử lý',a.filter(f=>f.status==='Đã xử lý').length]];el.innerHTML=vals.map(([k,v])=>'<div class="stat-box"><span>'+k+'</span><strong>'+v+'</strong></div>').join('');}
     let currentTaskSection = 'active';
     function formatTaskDate(value) {
       if (!value) return 'Chưa đặt hạn';
@@ -1211,7 +1222,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     }
     function showAdminTaskSection(section) {
       if (!requireAdmin()) return;
-      currentTaskSection = section === 'archive' ? 'archive' : 'active';
+      currentTaskSection = section === 'overview' ? 'overview' : section === 'archive' ? 'archive' : 'active';
       const active = currentTaskSection === 'active';
       document.getElementById('adminTaskActiveTab')?.classList.toggle('active', active);
       document.getElementById('adminTaskArchiveTab')?.classList.toggle('active', !active);
@@ -1239,10 +1250,24 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       if (!requireAdmin()) return;
       const list = document.getElementById('adminTaskPageList');
       if (!list) return;
-      const archived = currentTaskSection === 'archive';
-      const tasks = (state.tasks || []).filter(t => archived ? !!t.archived_at : !t.archived_at);
-      list.innerHTML = tasks.map(t => taskCardMarkup(t, archived)).join('')
-        || (archived ? '<p class="card-meta">Kho lưu trữ chưa có công việc.</p>' : '<p class="card-meta">Chưa có công việc nào. Anh có thể bấm “Thêm việc” để giao công việc mới.</p>');
+      const archived = currentTaskSection === 'archive', overviewMode = currentTaskSection === 'overview';
+      const overview = document.getElementById('adminTaskOverview');
+      if (overview) overview.hidden = !overviewMode;
+      list.hidden = overviewMode;
+      document.getElementById('adminTaskOverviewTab')?.classList.toggle('active',overviewMode);
+      document.getElementById('adminTaskOverviewTab')?.setAttribute('aria-selected',String(overviewMode));
+      document.getElementById('adminTaskActiveTab')?.classList.toggle('active',currentTaskSection==='active');
+      document.getElementById('adminTaskArchiveTab')?.classList.toggle('active',archived);
+      if(overviewMode){
+        const all=(state.tasks||[]).filter(t=>!t.archived_at), today=new Date().toISOString().slice(0,10);
+        const overdue=all.filter(t=>t.deadline&&t.deadline<today&&t.status!=='Hoàn thành').length;
+        const waiting=all.filter(t=>t.status==='Chờ xác nhận').length, done=all.filter(t=>t.status==='Hoàn thành').length;
+        const people={};all.forEach(t=>{const k=t.assignee||'Chưa phân công';people[k]=(people[k]||0)+1;});
+        overview.innerHTML='<div class="stats-grid">'+[['Đang theo dõi',all.length],['Quá hạn',overdue],['Chờ xác nhận',waiting],['Hoàn thành',done]].map(([k,v])=>'<div class="stat-box"><span>'+k+'</span><strong>'+v+'</strong></div>').join('')+'</div><div class="section-header"><h3>Phân công công việc</h3></div>'+Object.entries(people).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div class="card"><strong>'+esc(k)+'</strong><span class="badge" style="float:right">'+v+' việc</span></div>').join('')+'<div class="section-header"><h3>Việc cần chú ý</h3></div>'+(all.filter(t=>t.status==='Chờ xác nhận'||(t.deadline&&t.deadline<today&&t.status!=='Hoàn thành')).map(t=>taskCardMarkup(t,false)).join('')||'<p class="card-meta">Không có việc quá hạn hoặc chờ xác nhận.</p>');
+      }else{
+        const tasks=(state.tasks||[]).filter(t=>archived?!!t.archived_at:!t.archived_at);
+        list.innerHTML=tasks.map(t=>taskCardMarkup(t,archived)).join('')||(archived?'<p class="card-meta">Kho lưu trữ chưa có công việc.</p>':'<p class="card-meta">Chưa có công việc nào. Anh có thể bấm “Thêm việc” để giao công việc mới.</p>');
+      }
       const activeTab = document.getElementById('adminTaskActiveTab');
       const archiveTab = document.getElementById('adminTaskArchiveTab');
       if (activeTab) activeTab.textContent = 'Đang theo dõi ('+(state.tasks || []).filter(t => !t.archived_at).length+')';
@@ -1742,6 +1767,16 @@ async function saveNewAdminPassword() {
     }
     
     window.nxAnnouncementFilter = 'all';
+    window.nxAnnouncementView='list';window.nxAnnouncementCalendarMonth=new Date().getMonth();window.nxAnnouncementCalendarYear=new Date().getFullYear();
+    function setAnnouncementView(v){if(!requireAdmin())return;window.nxAnnouncementView=v==='calendar'?'calendar':'list';renderAnnouncementManager();}
+    function shiftAnnouncementMonth(n){const d=new Date(window.nxAnnouncementCalendarYear,window.nxAnnouncementCalendarMonth+n,1);window.nxAnnouncementCalendarMonth=d.getMonth();window.nxAnnouncementCalendarYear=d.getFullYear();renderAnnouncementManager();}
+    function renderAnnouncementCalendar(rows){
+      const el=document.getElementById('announcementCalendar');if(!el)return;const y=window.nxAnnouncementCalendarYear,m=window.nxAnnouncementCalendarMonth,first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),map={};
+      rows.forEach(a=>{const d=new Date(a.starts_at||a.published_at||a.created_at);if(!Number.isNaN(d.getTime())&&d.getFullYear()===y&&d.getMonth()===m)(map[d.getDate()]||=[]).push(a);});
+      let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><button class="btn btn-outline btn-sm" onclick="shiftAnnouncementMonth(-1)">‹ Tháng trước</button><strong>'+String(m+1).padStart(2,'0')+'/'+y+'</strong><button class="btn btn-outline btn-sm" onclick="shiftAnnouncementMonth(1)">Tháng sau ›</button></div><div class="nx-calendar-grid"><div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div>T7</div><div>CN</div>';
+      for(let i=0;i<offset;i++)h+='<div></div>';for(let d=1;d<=days;d++){const items=map[d]||[];h+='<div class="nx-calendar-day"><strong>'+d+'</strong>'+items.slice(0,3).map(a=>'<button class="nx-calendar-event" onclick="openAnnouncementHistory(\''+a.id+'\')">'+esc(a.title)+'</button>').join('')+(items.length>3?'<small>+'+(items.length-3)+'</small>':'')+'</div>';}
+      el.innerHTML=h+'</div><p class="card-meta">Ngày được xác định theo lịch bắt đầu đăng; nếu không có thì dùng ngày đăng/ngày tạo. Chọn nội dung để xem lịch sử.</p></div>';
+    }
     window.nxAnnouncementSection = 'active';
     function openAnnouncementManager() {
       if (!requireAdmin()) return;
@@ -1785,6 +1820,14 @@ async function saveNewAdminPassword() {
       (state.news || []).forEach(a => counts[announcementEffectiveStatus(a)]++);
       const labels = {published:'Đang hiển thị',scheduled:'Đã lên lịch',draft:'Bản nháp',expired:'Đã hết hạn',withdrawn:'Đã thu hồi',archived:'Đã lưu trữ'};
       const countLine = Object.keys(labels).map(k => labels[k]+': '+counts[k]).join(' · ');
+      const calendarMode=!archived&&window.nxAnnouncementView==='calendar';
+      const cal=document.getElementById('announcementCalendar'), list=document.getElementById('announcementManagerList');
+      if(cal)cal.hidden=!calendarMode;if(list)list.hidden=calendarMode;
+      document.getElementById('announcementListViewBtn')?.classList.toggle('btn-primary',!calendarMode);
+      document.getElementById('announcementListViewBtn')?.classList.toggle('btn-outline',calendarMode);
+      document.getElementById('announcementCalendarViewBtn')?.classList.toggle('btn-primary',calendarMode);
+      document.getElementById('announcementCalendarViewBtn')?.classList.toggle('btn-outline',!calendarMode);
+      if(calendarMode)renderAnnouncementCalendar(rows);
       target.innerHTML = '<div class="card-meta" style="margin-bottom:10px;">'+(archived ? 'Số nội dung đã lưu trữ: '+counts.archived : countLine)+'</div>' + (rows.map(a => {
         const status = announcementEffectiveStatus(a);
         const safeId = a.id;
@@ -2089,12 +2132,18 @@ async function saveNewAdminPassword() {
       }
     }
 
+    function startTaskFromFeedback(id){if(!requireAdmin())return;const f=(state.feedbacks||[]).find(x=>x.id===id);if(!f)return alert('Không tìm thấy phản ánh.');window.nxTaskSourceFeedback={id:f.id,type:f.type,location:f.location||'',content:f.content||''};showAdminWorkspace('tasks');openTaskCreateModal();}
     function openTaskCreateModal() {
       if (!requireAdmin()) return;
       clearTaskFilePreviews();
+      const src=window.nxTaskSourceFeedback;
+      const srcBox=src?'<div class="notice-box">Công việc được tạo từ phản ánh #'+esc(src.id)+'. Thông tin này chỉ dùng nội bộ để xử lý.</div>':'';
+      const srcTitle=src?'Xử lý phản ánh: '+src.type:'';
+      const srcDesc=src?'[Nguồn phản ánh #'+src.id+']\\n'+(src.location?'Địa điểm: '+src.location+'\\n':'')+src.content:'';
       openModal('Giao công việc mới', `
-        <div class="form-group"><label>Tên việc *</label><input id="taskTitle" class="form-control" maxlength="180" placeholder="Nhập tên công việc"/></div>
-        <div class="form-group"><label>Nội dung / yêu cầu thực hiện</label><textarea id="taskDescription" class="form-control" maxlength="3000" placeholder="Mô tả việc cần làm, yêu cầu hoặc địa điểm thực hiện"></textarea></div>
+        ${srcBox}
+        <div class="form-group"><label>Tên việc *</label><input id="taskTitle" class="form-control" maxlength="180" placeholder="Nhập tên công việc" value="${esc(srcTitle)}"/></div>
+        <div class="form-group"><label>Nội dung / yêu cầu thực hiện</label><textarea id="taskDescription" class="form-control" maxlength="3000" placeholder="Mô tả việc cần làm, yêu cầu hoặc địa điểm thực hiện">${esc(srcDesc)}</textarea></div>
         <div class="form-group"><label>Phụ trách</label><input id="taskAssignee" class="form-control" maxlength="160" value="Ban điều hành TDP"/></div>
         <div class="form-group"><label>Hạn hoàn thành</label><input id="taskDeadline" class="form-control" type="date"/></div>
         <div class="task-attachment-panel"><strong>Tài liệu và hình ảnh đính kèm hiện trạng</strong><input id="taskFiles" class="task-file-input" type="file" accept="${TASK_ATTACHMENT_ACCEPT}" multiple onchange="onTaskFilesSelected('create',this.files)"/><div class="task-file-help">Ảnh JPEG, PNG, WEBP; tệp PDF, Word, Excel. Tối đa 10 MB mỗi tệp. Tệp được lưu riêng tư.</div><div id="taskPendingFiles" class="task-file-list"></div></div>
@@ -2125,12 +2174,15 @@ async function saveNewAdminPassword() {
       const { data, error } = await sb.from('tasks').insert([row]).select().single();
       if (error) return alert('Chưa giao được công việc: ' + error.message);
       const logged = await logTaskEvent(data.id, 'created', 'Tạo và giao công việc', null, row);
+      const src=window.nxTaskSourceFeedback||null; let linked=true;
+      if(src) linked=await logTaskEvent(data.id,'linked_feedback','Liên kết với phản ánh #'+src.id,null,{source_feedback_id:src.id,source_feedback_type:src.type,source_feedback_location:src.location||null});
+      window.nxTaskSourceFeedback=null;
       const uploadErrors = await uploadTaskFiles(data.id, files);
       await logAudit('THEM_CONG_VIEC', title);
       closeModal();
       await syncAllData();
       showAdminWorkspace('tasks');
-      if (!logged) alert('Công việc đã được lưu nhưng lịch sử chưa ghi được. Vui lòng báo quản trị kiểm tra.');
+      if (!logged || !linked) alert('Công việc đã lưu nhưng nhật ký hoặc liên kết phản ánh chưa ghi đủ. Vui lòng kiểm tra lịch sử công việc.');
       if (uploadErrors.length) alert('Công việc đã được tạo, nhưng một số tệp chưa tải lên thành công:\n' + uploadErrors.join('\n'));
     }
     async function openTaskEditModal(id) {
