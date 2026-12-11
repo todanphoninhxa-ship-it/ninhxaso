@@ -763,9 +763,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <button class="menu-card" onclick="switchTab('news')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8.5h22v16H5z"/><path d="M5 12h22M10 5v7m12-7v7M10 17h5m-5 4h12"/></svg></div><div class="menu-info"><h3>Thông báo</h3><p>Cập nhật tin tức</p></div></button>
           <button class="menu-card" onclick="openFeedbackModal()"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6.5h22a2.5 2.5 0 0 1 2.5 2.5v12a2.5 2.5 0 0 1-2.5 2.5H14l-7 4v-4H5A2.5 2.5 0 0 1 2.5 21V9A2.5 2.5 0 0 1 5 6.5Z"/><path d="M9 13h14M9 18h9"/></svg></div><div class="menu-info"><h3>Gửi phản ánh</h3><p>Phản ánh nhanh</p></div></button>
           <button class="menu-card" onclick="openDetailModal('finance')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3.5" y="7" width="25" height="18" rx="4"/><path d="M4 12h24M9 19h5m7-2h4v5h-4a2.5 2.5 0 0 1 0-5Z"/></svg></div><div class="menu-info"><h3>Công khai thu chi</h3><p>Minh bạch tài chính</p></div></button>
-          <button class="menu-card" onclick="openDetailModal('events')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6.5" width="24" height="22" rx="4"/><path d="M10 3.5v6m12-6v6M4 13h24M10 18h4m4 0h4m-12 5h4"/></svg></div><div class="menu-info"><h3>Lịch hoạt động</h3><p>Theo dõi sự kiện</p></div></button>
           <button class="menu-card" onclick="openFeedbackModal('Góp ý cộng đồng')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="11" r="4"/><circle cx="22" cy="12" r="3.2"/><path d="M3.5 27v-2a7.5 7.5 0 0 1 15 0v2Zm15.5-6a6 6 0 0 1 10 4v2h-7"/></svg></div><div class="menu-info"><h3>Góp ý cộng đồng</h3><p>Chung tay xây dựng</p></div></button>
-          <button class="menu-card" onclick="openDetailModal('contacts')"><div class="menu-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="3.5" width="18" height="25" rx="4"/><path d="M12 8h8m-8 5h8m-8 5h5m-5 5h8"/></svg></div><div class="menu-info"><h3>Liên hệ BĐH</h3><p>Kết nối dễ dàng</p></div></button>
         </div>
         <div class="section-header">
           <h3>Thông báo mới nhất</h3>
@@ -840,7 +838,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
             <span>Dân chủ trong điều hành – Số hóa trong quản lý</span>
             <span>Minh bạch trong thu chi – Nhân dân được thụ hưởng</span>
           </p>
-          <div class="admin-status"><span class="admin-status-dot"></span><span id="adminEmailLabel">Khu vực quản trị</span></div>
+          <div class="admin-status"><span class="admin-status-dot"></span><span id="adminEmailLabel">Khu vực quản trị</span><button type="button" class="btn btn-outline btn-sm" style="margin-left:8px;" onclick="handleAdminLogout()">Đăng xuất</button></div>
         </div>
       </div>
       <section class="admin-management-objective" aria-label="Mục tiêu quản lý Ninh Xá Số">
@@ -879,8 +877,6 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         <button class="menu-card" onclick="showAdminWorkspace('feedback')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 8.8 8.8 0 0 1-4-.9L4 20l1.2-3.4A7 7 0 0 1 4 12c0-4.1 3.6-7 8-7s8 2.4 8 6.5Z"/><path d="M8 11h8M8 14h5"/></svg></div><div class="menu-info"><h3>Quản lý phản ánh</h3><p>Tiếp nhận, theo dõi và xử lý kiến nghị</p></div></button>
         <button class="menu-card" onclick="openAdminModal('finance')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4M16 15h1"/><path d="M8 3v4M16 3v4"/></svg></div><div class="menu-info"><h3>Quản lý tài chính</h3><p>Theo dõi, quản lý và tổng hợp thu – chi của Tổ dân phố.</p></div></button>
         <button class="menu-card" onclick="openAdminModal('v2notice')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17.5" cy="9.5" r="2.3"/><path d="M3.5 20v-1.2A5.5 5.5 0 0 1 9 13.3a5.5 5.5 0 0 1 5.5 5.5V20ZM15 14a4.7 4.7 0 0 1 5.5 4.6v1.2"/></svg></div><div class="menu-info"><h3>Dữ liệu Dân cư</h3><p>Phân hệ V2 độc lập</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('events')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M7 2.5v4M17 2.5v4M3 9h18M7 13h3M14 13h3M7 17h3"/></svg></div><div class="menu-info"><h3>Sửa Lịch & Danh bạ</h3><p>Cập nhật thông tin chung</p></div></button>
-        <button class="menu-card" onclick="openAdminModal('backup')"><div class="menu-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14 4l2.4-.1 1.1 2.1 2.1 1.1-.1 2.4 1.2 2-1.2 2 .1 2.4-2.1 1.1-1.1 2.1L14 19.2l-2 1.2-2-1.2-2.4.1-1.1-2.1-2.1-1.1.1-2.4-1.2-2 1.2-2-.1-2.4 2.1-1.1 1.1-2.1L10 4l2-1.2Z"/><circle cx="12" cy="12" r="3.2"/></svg></div><div class="menu-info"><h3>Sao lưu & Đăng xuất</h3><p>Xuất JSON / Thoát Admin</p></div></button>
 
       <div class="section-header">
         <h3>Công việc đang theo dõi</h3>
@@ -1013,7 +1009,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
     const PUSH_CLIENT_ENABLED = false;
     const PUSH_VAPID_PUBLIC_KEY = '';
     let sb = null;
-    let state = { news: [], feedbacks: [], tasks: [], info: { financeSummary: '', eventsInfo: '', contactsInfo: '' }, user: null };
+    let state = { news: [], feedbacks: [], tasks: [], info: { financeSummary: '' }, user: null };
 
     function esc(s) { return typeof s === 'string' ? s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') : ''; }
     // Phân quyền giao diện chỉ là lớp bảo vệ bổ sung; RLS ở Supabase vẫn là lớp bảo mật bắt buộc.
@@ -1769,17 +1765,16 @@ async function saveNewAdminPassword() {
       catch(e){alert(e.message);}
     }
     function openDetailModal(t) {
-      const m = { finance:['Công khai Tài chính','financeSummary'], events:['Lịch Hoạt động','eventsInfo'], contacts:['Danh bạ BĐH','contactsInfo'] };
-      openModal(m[t][0], `<div class="card-body">${esc(state.info[m[t][1]]||'Đang cập nhật...')}</div>`);
+      if (t !== 'finance') return;
+      openModal('Công khai Tài chính', `<div class="card-body">${esc(state.info.financeSummary||'Đang cập nhật...')}</div>`);
     }
     function openAdminModal(m) {
       if (!requireAdmin()) return;
       if(m==='news') openAnnouncementManager();
       else if(m==='tasks') openTaskCreateModal();
-      else if(['finance','events'].includes(m)) { const k={finance:'financeSummary',events:'eventsInfo'}[m]; openModal('Cập nhật thông tin', `<textarea id="infoEditInput" class="form-control" style="min-height:140px;">${esc(state.info[k]||'')}</textarea><button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="savePublicInfo('${k}')">Lưu</button>`); }
+      else if(m==='finance') { const k='financeSummary'; openModal('Cập nhật thông tin', `<textarea id="infoEditInput" class="form-control" style="min-height:140px;">${esc(state.info[k]||'')}</textarea><button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="savePublicInfo('${k}')">Lưu</button>`); }
       else if(m==='comms') openModal('Soạn tin truyền thông', `<div class="form-group"><label>Chủ đề</label><input id="commsTopic" class="form-control"/></div><div class="form-group"><label>Thời gian/Địa điểm</label><input id="commsTime" class="form-control"/></div><button class="btn btn-outline btn-block" onclick="genComms()">Tạo mẫu</button><textarea id="commsOut" class="form-control" style="margin-top:8px;min-height:120px;"></textarea><button class="btn btn-primary btn-block" style="margin-top:8px;" onclick="navigator.clipboard.writeText(document.getElementById('commsOut').value);alert('Đã chép!');">Sao chép</button>`);
       else if(m==='v2notice') openModal('Dữ liệu Dân cư V2', `<div class="notice-box">V1 không lưu số CCCD hay hồ sơ hộ gia đình. Dữ liệu dân cư quản lý tại V2 độc lập.</div>`);
-      else if(m==='backup') openModal('Sao lưu & Thoát', `<button class="btn btn-primary btn-block" style="margin-bottom:10px;" onclick="exportBackupJSON()">⬇️ Xuất JSON</button><button class="btn btn-danger btn-block" onclick="handleAdminLogout()">Đăng xuất Admin</button>`);
     }
     
     window.nxAnnouncementFilter = 'all';
@@ -2363,7 +2358,6 @@ async function saveNewAdminPassword() {
       if(error) return alert(error.message); await logAudit('CAP_NHAT_THONG_TIN', k); closeModal(); syncAllData();
     }
     function genComms() { document.getElementById('commsOut').value = `📢 THÔNG BÁO TDP NINH XÁ\nKính gửi nhân dân các xóm 11–17 và Tân Lập:\nBan điều hành thông báo: ${document.getElementById('commsTopic').value.trim()||'[CẦN BỔ SUNG]'}.\n- Thời gian, địa điểm: ${document.getElementById('commsTime').value.trim()||'[CẦN BỔ SUNG]'}.\nTrân trọng!`; }
-    function exportBackupJSON() { if (!requireAdmin()) return; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})); a.download=`NINH_XA_SO_V1_${new Date().toISOString().slice(0,10)}.json`; a.click(); }
 
     function openQrDemo(){openModal('Mã QR – chức năng đang hoàn thiện','<div class="notice-box">Nút quét mã QR đã được bố trí theo giao diện đã duyệt. Chức năng mở camera và xử lý mã QR sẽ được tích hợp ở bước chức năng riêng.</div><p class="card-body">Hiện tại ứng dụng chưa thực hiện quét mã QR.</p>');}
     function pushBase64UrlToBytes(value) {
