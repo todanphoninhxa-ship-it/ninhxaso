@@ -113,6 +113,27 @@ Deno.serve(async (req: Request) => {
   if (error?.code === "22023") return json({ error: "Mã yêu cầu đã được dùng cho nội dung khác. Vui lòng gửi lại." }, 409);
   if (error || !feedbackId) return json({ error: "Không gửi được phản ánh. Vui lòng thử lại." }, 500);
 
+  // Derive a stable, unguessable access code from the server-only service key and
+  // idempotency tuple. A retry of the same submission receives the same code.
+  const tokenKey = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(serviceKey),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const tokenBytes = await crypto.subtle.sign(
+    "HMAC", tokenKey, new TextEncoder().encode("nx-feedback-access-v1:" + requestId + ":" + feedbackId),
+  );
+  const accessCode = Array.from(new Uint8Array(tokenBytes), (b) => b.toString(16).padStart(2, "0")).join("");
+  const accessDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(accessCode));
+  const accessHash = Array.from(new Uint8Array(accessDigest), (b) => b.toString(16).padStart(2, "0")).join("");
+  const { error: tokenError } = await db.from("feedback_access_tokens").upsert(
+    { feedback_id: feedbackId, token_hash: accessHash },
+    { onConflict: "feedback_id", ignoreDuplicates: true },
+  );
+  if (tokenError) {
+    console.error("Could not persist feedback access credential:", tokenError.message);
+    return json({ error: "Đã tiếp nhận yêu cầu nhưng chưa tạo được mã tra cứu. Anh/chị vui lòng gửi lại đúng nội dung sau ít phút." }, 503);
+  }
+
   const imagePaths: string[] = [];
   let imageUploadError = false;
   for (let index = 0; index < images.length; index++) {
@@ -143,7 +164,7 @@ Deno.serve(async (req: Request) => {
     if (locationError) return json({ success: true, feedbackId, imageUploadedCount: imagePaths.length, warning: "Đã nhận phản ánh nhưng chưa lưu được địa điểm." });
   }
   return json({
-    success: true, feedbackId, imageUploadedCount: imagePaths.length,
+    success: true, feedbackId, accessCode, imageUploadedCount: imagePaths.length,
     imageUploadWarning: imageUploadError,
   });
 });
