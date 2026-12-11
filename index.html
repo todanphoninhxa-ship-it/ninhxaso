@@ -872,6 +872,29 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
 #citizenArea .citizen-utility-card strong,
 #citizenArea .citizen-section-heading h3,
 #citizenArea .section-header h3{font-weight:700}
+
+/* NINH XA SO - dieu chinh icon va thanh tieu de trang Nguoi dan theo mau da duyet */
+#citizenArea .menu-icon svg{width:82%!important;height:82%!important}
+#citizenArea .citizen-action-icon svg{width:42px!important;height:42px!important}
+#citizenArea .citizen-utility-icon svg{width:36px!important;height:36px!important}
+#citizenArea .citizen-info-icon svg{width:41px!important;height:41px!important}
+#citizenArea .citizen-info-card.citizen-finance-card .citizen-info-icon svg{width:44px!important;height:44px!important}
+#citizenArea .citizen-profile-icon svg{width:37px!important;height:37px!important}
+#citizenArea .citizen-profile-link>span:first-child svg{width:35px!important;height:35px!important}
+#citizenArea .bottom-nav .nav-item span.icon svg{width:33px!important;height:33px!important}
+#citizenArea .citizen-section-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-height:46px;padding:10px 13px;margin:15px 0 10px;
+  border-radius:13px;color:#fff;
+  background:linear-gradient(100deg,#063783,#087BDB);
+  box-shadow:0 3px 9px rgba(15,67,137,.14)
+}
+#citizenArea .citizen-section-heading h3{color:#fff!important;font-size:13px;font-weight:900!important;line-height:1.25}
+#citizenArea .citizen-section-heading .btn{
+  flex:0 0 auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.38);
+  color:#fff;border-radius:8px
+}
+#citizenArea .citizen-section-heading .btn:active{background:rgba(255,255,255,.22)}
 </style>
 </head>
 <body>
@@ -947,7 +970,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <button class="citizen-action-primary" type="button" onclick="switchTab('news')"><span class="citizen-action-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="8" y="7" width="32" height="34" rx="5" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5"/><path d="M15 16h18M15 23h18M15 30h12" stroke="#1672D2" stroke-width="2.8" stroke-linecap="round"/><circle cx="35" cy="34" r="7" fill="#F7C95C" stroke="#fff" stroke-width="2"/></svg></span><span><strong>Xem thông báo</strong><small>Thông tin chính thức từ BĐH</small></span><span class="citizen-action-arrow">›</span></button>
           <button class="citizen-action-primary citizen-action-feedback" type="button" onclick="openFeedbackModal()"><span class="citizen-action-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 10h32v24H22l-9 7v-7H8z" fill="#DCEBFF" stroke="#1672D2" stroke-width="2.5" stroke-linejoin="round"/><path d="m25 28 12-12 5 5-12 12-7 2z" fill="#F7C95C" stroke="#B77A13" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span><strong>Gửi phản ánh</strong><small>Gửi ý kiến tới Ban điều hành</small></span><span class="citizen-action-arrow">›</span></button>
         </section>
-        <div class="section-header">
+        <div class="section-header citizen-section-heading">
           <h3>Tin mới từ ban điều hành</h3>
           <button class="btn btn-outline btn-sm" onclick="switchTab('news')">Xem tất cả</button>
         </div>
