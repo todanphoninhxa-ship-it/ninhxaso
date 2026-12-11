@@ -1058,8 +1058,13 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       if (!value) return '';
       const d = new Date(value);
       if (Number.isNaN(d.getTime())) return '';
-      const local = new Date(d.getTime() - d.getTimezoneOffset()*60000);
-      return local.toISOString().slice(0,16);
+      const vietnamTime = new Date(d.getTime() + 7*60*60*1000);
+      return vietnamTime.toISOString().slice(0,16);
+    }
+    function parseVietnamDateTime(value) {
+      if (!value) return null;
+      const parsed = new Date(value + ':00+07:00');
+      return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
     }
     function renderAll() {
       const visibleNews = (state.news || []).filter(a => announcementEffectiveStatus(a) === 'published' && a.is_published === true);
@@ -1693,8 +1698,9 @@ async function saveNewAdminPassword() {
       const mode = document.getElementById('newsMode').value;
       const startInput = document.getElementById('newsStart')?.value || '';
       const endInput = document.getElementById('newsEnd').value || '';
-      let startsAt = mode === 'draft' ? null : (startInput ? new Date(startInput).toISOString() : new Date().toISOString());
-      let endsAt = endInput ? new Date(endInput).toISOString() : null;
+      let startsAt = mode === 'draft' ? null : (startInput ? parseVietnamDateTime(startInput) : new Date().toISOString());
+      let endsAt = endInput ? parseVietnamDateTime(endInput) : null;
+      if ((startInput && !startsAt) || (endInput && !endsAt)) return alert('Ngày giờ chưa hợp lệ. Anh vui lòng kiểm tra lại.');
       if (mode === 'scheduled') {
         if (!startInput) return alert('Anh cần chọn ngày giờ bắt đầu đăng.');
         if (Date.parse(startsAt) <= Date.now()) return alert('Thời điểm lên lịch phải ở tương lai.');
