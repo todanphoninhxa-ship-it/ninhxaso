@@ -130,7 +130,6 @@ Deno.serve(async (req: Request) => {
     { onConflict: "feedback_id", ignoreDuplicates: true },
   );
   if (tokenError) {
-    console.error("Could not persist feedback access credential:", tokenError.message);
     return json({ error: "Đã tiếp nhận yêu cầu nhưng chưa tạo được mã tra cứu. Anh/chị vui lòng gửi lại đúng nội dung sau ít phút." }, 503);
   }
 
