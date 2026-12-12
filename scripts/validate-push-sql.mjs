@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -95,6 +96,29 @@ function requireText(source, pattern, label) {
 function forbidText(source, pattern, label) {
   if (pattern.test(source)) throw new Error(`Unsafe SQL pattern found: ${label}`);
 }
+
+const sensitiveLogPattern = /console\.(?:log|info|warn|error)\([^\n]*(?:token(?!Error)|endpoint|private)/i;
+
+function runSensitiveLogGuardSelfTests() {
+  const cases = [
+    { name: "raw token is rejected", source: 'console.error("failed", token);', expected: true },
+    { name: "access token is rejected", source: 'console.warn("failed", accessToken);', expected: true },
+    { name: "endpoint is rejected", source: 'console.error("failed", endpoint);', expected: true },
+    { name: "private key is rejected", source: 'console.error("failed", privateKey);', expected: true },
+    { name: "tokenError.message is not a token leak", source: 'console.error("Could not persist credential:", tokenError.message);', expected: false },
+    { name: "unrelated error message is allowed", source: 'console.error("request failed:", requestError.message);', expected: false },
+  ];
+
+  for (const testCase of cases) {
+    assert.equal(
+      sensitiveLogPattern.test(testCase.source),
+      testCase.expected,
+      `Sensitive-log guard self-test failed: ${testCase.name}`,
+    );
+  }
+}
+
+runSensitiveLogGuardSelfTests();
 
 function extractSqlBranch(source, startMarker, endMarker, label) {
   const start = source.indexOf(startMarker);
@@ -228,7 +252,7 @@ if (!appHtml.includes(strictRequestIdRegex) || !feedbackCreate.includes(strictRe
 }
 requireText(appHtml, /nxFeedbackSubmitting/i, "client prevents simultaneous duplicate button submissions");
 requireText(feedbackCreate, /crypto\.subtle\.digest\("SHA-256"/i, "feedback endpoint hashes the device token before lookup");
-forbidText(citizenRegister + citizenUnregister + feedbackCreate, /console\.(log|info|warn|error)\([^\n]*(token|endpoint|private)/i, "device tokens and push secrets are never logged");
+forbidText(citizenRegister + citizenUnregister + feedbackCreate, sensitiveLogPattern, "device tokens and push secrets are never logged");
 
 requireText(dispatcher, /nx_snapshot_push_recipients_from_db/i, "dispatcher snapshots recipients in PostgreSQL without loading all subscriptions into memory");
 requireText(databaseSnapshot, /10000/i, "database-side recipient snapshot preserves the 10000-device safety ceiling");
