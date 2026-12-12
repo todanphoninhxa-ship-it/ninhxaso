@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.feedback-portal]
 verify_jwt = false
+
+[functions.feedback-attachment]
+verify_jwt = false
