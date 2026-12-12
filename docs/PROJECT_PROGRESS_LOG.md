@@ -780,3 +780,19 @@ Người dùng xác nhận áp dụng thống nhất ba nguyên tắc sau cho to
 - Trạng thái kiểm tra: GitHub Actions run #681, ID 48936007935 cho commit đang làm việc được tạo và đang chờ kết quả tại thời điểm ghi log. Chưa đánh dấu CI đạt, chưa kiểm thử end-to-end trên iPhone, chưa xác nhận tải lên/thử mở PDF/DOCX/XLSX thực tế.
 - Chưa deploy giao diện Vercel Staging trong mục này; chưa chuyển alias Staging sang bản mới. Chưa hoàn tất nghiệm thu.
 - Không thay đổi Supabase Production, Vercel Production, `main`, không bật Push, không gửi thông báo cư dân. Tất cả còn chờ CI, deployment Staging và kiểm thử của người dùng.
+
+
+## 12/12/2026 – Bổ sung phân loại tài chính trong Gửi phản ánh và tài liệu đính kèm
+
+- Phạm vi đã được người dùng duyệt: không tạo phân hệ phản ánh tài chính độc lập; dùng chung phân hệ **Gửi phản ánh** trên trang Người dân, phân biệt bằng nhãn loại phản ánh và bộ lọc riêng ở workspace Quản lý phản ánh.
+- Biểu mẫu Người dân giữ nguyên các nhóm phản ánh hiện có và bổ sung nhóm **Tài chính** với 7 nhãn: Khoản thu, Khoản chi, Miễn giảm, Công khai báo cáo, Số dư quỹ, Chứng từ, Khác.
+- Workspace Quản lý phản ánh có bộ lọc Tất cả / Tài chính / từng nhãn tài chính; dữ liệu vẫn nằm trong danh sách phản ánh chung, không tạo luồng nghiệp vụ hoặc bảng phản ánh riêng cho tài chính.
+- Đã cập nhật Edge Function `feedback-create` version 11 để chấp nhận đúng các nhãn tài chính đã duyệt; đã bỏ ghi log lỗi chứa ngữ cảnh thông tin mã truy cập.
+- Đính kèm trong cùng biểu mẫu: JPG/PNG (đi theo luồng ảnh hiện có), PDF, DOCX, XLSX. Giới hạn hiện triển khai: tối đa 5 tệp tổng cộng/phản ánh, tối đa 3 ảnh; mỗi tệp gốc tối đa 10 MB. Nếu tải tài liệu thất bại sau khi phản ánh đã được nhận, giao diện báo rõ và giữ mã truy cập để người dân có thể tiếp tục liên hệ.
+- Đã áp dụng migration `feedback_document_attachments` trên Supabase Staging: bảng metadata riêng, RLS bật, thu hồi quyền anon/authenticated, chỉ service_role thao tác; bucket riêng tư; ba trigger kiểm soát tổng số ảnh + tài liệu không vượt 5.
+- Edge Function `feedback-attachment` ACTIVE version 5: kiểm tra Origin chính xác; giới hạn tốc độ trước khi kiểm tra mã truy cập; signed upload/download; xác minh dung lượng và chữ ký nội dung PDF/DOCX/XLSX; chỉ UID quản trị cố định được xem danh sách và mở tài liệu. Edge Function `feedback-portal` version 7 giữ luồng dọn tài liệu khi hồ sơ bị xóa vĩnh viễn theo điều kiện đã có.
+- Đã xác minh trực tiếp trên Supabase Staging: bảng `feedback_attachments` tồn tại; 3 trigger hoạt động; bucket không public; giới hạn 10,485,760 bytes; allow-list MIME gồm JPG/PNG/WebP/PDF/DOCX/XLSX; hiện chưa có bản ghi tài liệu thử nghiệm.
+- CI GitHub Actions run `48937633329` trên commit `9efd875b02d8e9d5c9dc65ee5ecc48d0a914f11b` đã **SUCCESS** toàn bộ: JavaScript, Service Worker, kiểm tra push fail-closed, CORS, chạy migrations PostgreSQL, kiểm tra dispatcher, Edge Function security invariants, fault-injection và type-check Deno.
+- Đã tạo Vercel Staging deployment `dpl_i9ZLZwCc4yrBGv4msiuYYW2w5v43`, trạng thái **READY**; alias ổn định `https://ninhxaso-staging.vercel.app/` đã được gán và xác minh trỏ đúng deployment này.
+- Trạng thái nghiệm thu: **đã triển khai lên Staging, chưa kiểm thử end-to-end trên iPhone và chưa được người dùng nghiệm thu**. Chưa có tệp thật được tải lên; chưa gửi thông báo/push cho cư dân.
+- Không thay đổi Supabase Production, Vercel Production hoặc nhánh `main`; không bật Push. Nhánh tính năng vẫn cần đối chiếu/cập nhật với commit mới nhất của nhánh Staging trước khi xem xét hợp nhất; chưa tạo PR hoặc merge.
