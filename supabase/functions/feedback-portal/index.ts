@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { removeFeedbackAttachmentObjects } from "./attachment-cleanup.ts";
 
 const allowedOrigin = Deno.env.get("NX_ALLOWED_ORIGIN") || "https://ninhxaso-staging.vercel.app";
 const corsHeaders = {
@@ -77,6 +78,38 @@ async function verifyAdmin(db: any, req: Request) {
   if (error || !data?.user || data.user.id !== ADMIN_UID) return null;
   return data.user;
 }
+
+async function runAttachmentCleanup(db: any, admin: any, jobId: string) {
+  const { data: claim, error: claimError } = await db.rpc("nx_claim_feedback_attachment_cleanup", {
+    p_job_id: jobId, p_actor_user_id: admin.id,
+  });
+  if (claimError) throw new Error("Không nhận được tác vụ dọn tệp: " + claimError.message);
+  if (!claim?.success) return {
+    success: false, status: claim?.status || 409,
+    error: claim?.error || "Tác vụ dọn tệp chưa thể nhận.",
+  };
+
+  let cleanupError: string | null = null;
+  let cleanupResult = { removed: 0, alreadyMissing: 0 };
+  try {
+    cleanupResult = await removeFeedbackAttachmentObjects(db.storage, claim.feedback_id, claim.attachment_paths);
+  } catch (error) {
+    cleanupError = error instanceof Error ? error.message : "Storage cleanup failed.";
+  }
+
+  const { data: finished, error: finishError } = await db.rpc("nx_finish_feedback_attachment_cleanup", {
+    p_job_id: jobId, p_actor_user_id: admin.id, p_actor_email: admin.email ?? null,
+    p_lease_token: claim.lease_token, p_success: cleanupError === null, p_error: cleanupError,
+  });
+  if (finishError) throw new Error("Không ghi được kết quả dọn tệp; tác vụ sẽ được nhận lại sau khi lease hết hạn.");
+  if (!finished?.success) throw new Error(finished?.error || "Không xác nhận được kết quả dọn tệp.");
+
+  return {
+    success: true, cleanupPending: finished.status !== "completed",
+    status: finished.status, attempts: finished.attempts,
+    removed: cleanupResult.removed, alreadyMissing: cleanupResult.alreadyMissing,
+  };
+}
 async function validateProposed(values: any) {
   if (!values || typeof values !== "object" || Array.isArray(values)) return null;
   const next: Record<string, string> = {};
@@ -120,7 +153,7 @@ Deno.serve(async (req: Request) => {
   const action = body.action;
 
   // Admin actions are authenticated with the existing fixed administrator account.
-  const adminActions = new Set(["admin_status", "admin_reply", "admin_archive", "admin_restore", "admin_delete", "admin_review_request", "admin_list_requests", "admin_history", "admin_list_deleted"]);
+  const adminActions = new Set(["admin_status", "admin_reply", "admin_archive", "admin_restore", "admin_delete", "admin_review_request", "admin_list_requests", "admin_history", "admin_list_deleted", "admin_retry_attachment_cleanup"]);
   if (adminActions.has(action)) {
     const admin = await verifyAdmin(db, req);
     if (!admin) return json({ error: "Không có quyền quản trị." }, 403);
@@ -134,12 +167,30 @@ Deno.serve(async (req: Request) => {
         return json({ success: true, requests: data || [] });
       }
       if (action === "admin_list_deleted") {
-        const { data, error } = await db.from("feedback_events")
-          .select("feedback_id,event_type,actor_user_id,reason,details,created_at")
-          .in("event_type", ["permanently_deleted","permanent_delete_failed","permanent_delete_started"])
-          .order("created_at", { ascending: false }).limit(100);
-        if (error) throw new Error("Không tải được nhật ký xóa.");
-        return json({ success: true, events: data || [] });
+        const [eventsResult, jobsResult] = await Promise.all([
+          db.from("feedback_events")
+            .select("feedback_id,event_type,actor_user_id,reason,details,created_at")
+            .in("event_type", ["permanently_deleted","permanent_delete_failed","permanent_delete_started"])
+            .order("created_at", { ascending: false }).limit(100),
+          db.from("feedback_attachment_cleanup_jobs")
+            .select("id,feedback_id,status,attempts,last_error,created_at,updated_at,completed_at")
+            .order("created_at", { ascending: false }).limit(100),
+        ]);
+        if (eventsResult.error || jobsResult.error) throw new Error("Không tải được nhật ký xóa và trạng thái dọn tệp.");
+        return json({ success: true, events: eventsResult.data || [], cleanupJobs: jobsResult.data || [] });
+      }
+
+      if (action === "admin_retry_attachment_cleanup") {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.cleanupJobId || "")) {
+          return json({ error: "Mã tác vụ dọn tệp không hợp lệ." }, 400);
+        }
+        const result = await runAttachmentCleanup(db, admin, body.cleanupJobId);
+        return json({
+          success: result.success, cleanupPending: result.cleanupPending === true,
+          cleanupStatus: result.status || null, attempts: result.attempts || null,
+          removed: result.removed || 0, alreadyMissing: result.alreadyMissing || 0,
+          error: result.error || null,
+        }, result.success ? 200 : (result.status || 409));
       }
 
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.feedbackId || "")) {
@@ -243,26 +294,40 @@ Deno.serve(async (req: Request) => {
 
       if (action === "admin_delete") {
         const paths = Array.isArray(mutation.attachment_paths) ? mutation.attachment_paths : [];
-        let cleanupPending = false;
-        if (paths.length) {
-          const { error: storageError } = await db.storage.from("feedback-attachments").remove(paths);
-          cleanupPending = !!storageError;
+        const { data: job, error: jobError } = await db.from("feedback_attachment_cleanup_jobs")
+          .select("id").eq("delete_event_id", mutation.delete_event_id).maybeSingle();
+
+        if (jobError) {
+          console.error("Feedback deletion committed but cleanup queue could not be read:", jobError);
+          return json({ success: true, attachmentCleanupPending: paths.length > 0, cleanupStatusRecorded: false });
         }
-        const { error: eventUpdateError } = await db.from("feedback_events").update({
-          event_type: "permanently_deleted",
-          details: {
-            attachmentCount: paths.length,
-            attachmentCleanupPending: cleanupPending,
-          },
-        }).eq("id", mutation.delete_event_id);
-        if (eventUpdateError) {
-          console.error("Feedback deletion committed but cleanup status could not be recorded:", eventUpdateError);
+        if (!job && paths.length === 0) {
+          const { error: eventUpdateError } = await db.from("feedback_events").update({
+            event_type: "permanently_deleted",
+            details: { attachmentCount: 0, attachmentCleanupPending: false, attachmentCleanupStatus: "not_required" },
+          }).eq("id", mutation.delete_event_id);
+          if (eventUpdateError) console.error("Could not record no-attachment deletion status:", eventUpdateError);
+          return json({ success: true, attachmentCleanupPending: false, cleanupStatusRecorded: !eventUpdateError });
         }
-        return json({
-          success: true,
-          attachmentCleanupPending: cleanupPending,
-          cleanupStatusRecorded: !eventUpdateError,
-        });
+        if (!job) {
+          console.error("Feedback deletion committed but durable attachment cleanup job is missing.");
+          await db.from("feedback_events").update({
+            event_type: "permanently_deleted",
+            details: { attachmentCount: paths.length, attachmentCleanupPending: true, attachmentCleanupStatus: "queue_missing" },
+          }).eq("id", mutation.delete_event_id);
+          return json({ success: true, attachmentCleanupPending: true, cleanupStatusRecorded: false });
+        }
+        try {
+          const cleanup = await runAttachmentCleanup(db, admin, job.id);
+          return json({
+            success: true, attachmentCleanupPending: cleanup.cleanupPending === true,
+            cleanupStatus: cleanup.status, cleanupAttempts: cleanup.attempts,
+            cleanupStatusRecorded: true,
+          });
+        } catch (cleanupError) {
+          console.error("Feedback deletion committed; attachment cleanup remains recoverable:", cleanupError);
+          return json({ success: true, attachmentCleanupPending: true, cleanupStatusRecorded: false });
+        }
       }
 
       return json({ success: true, unchanged: mutation.unchanged === true });

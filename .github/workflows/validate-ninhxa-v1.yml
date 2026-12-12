@@ -106,6 +106,7 @@ jobs:
             supabase/migrations/20261226000000_audit_writer_schema_contract.sql
             supabase/migrations/20261227000000_audit_logs_immutable.sql
             supabase/migrations/20261228000000_feedback_admin_atomic_audit.sql
+            supabase/migrations/20261229000000_feedback_attachment_cleanup_recovery.sql
           )
           for migration in "${migrations[@]}"; do
             echo "Applying $migration"
@@ -147,9 +148,13 @@ jobs:
       - name: Test provider and lease fault injection
         run: deno test scripts/tests/push-delivery.test.ts
 
+      - name: Test feedback attachment cleanup recovery
+        run: deno test supabase/functions/feedback-portal/attachment-cleanup.test.ts
+
       - name: Type-check Supabase Edge Functions
         run: |
           deno check supabase/functions/feedback-create/index.ts
+          deno check supabase/functions/feedback-portal/attachment-cleanup.ts
           deno check supabase/functions/feedback-portal/index.ts
           deno check supabase/functions/push-register-citizen/index.ts
           deno check supabase/functions/push-register-admin/index.ts

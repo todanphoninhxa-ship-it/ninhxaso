@@ -5,6 +5,8 @@ const html = read('index.html');
 const core = read('supabase/functions/audit-write/audit-core.ts');
 const feedback = read('supabase/functions/feedback-portal/index.ts');
 const atomicMigration = read('supabase/migrations/20261228000000_feedback_admin_atomic_audit.sql');
+const cleanupMigration = read('supabase/migrations/20261229000000_feedback_attachment_cleanup_recovery.sql');
+const cleanupHelper = read('supabase/functions/feedback-portal/attachment-cleanup.ts');
 const communication = read('communication.js');
 
 const clientBlock = html.match(/const modules=\{([\s\S]*?)\n\s*\};/);
@@ -62,4 +64,14 @@ for (const invariant of [
   if (!atomicMigration.includes(invariant)) throw new Error('Atomic feedback RPC security invariant missing: ' + invariant);
 }
 
-console.log('Audit coverage validated: ' + client.size + ' synchronized action/module mappings; feedback, communication and task hooks present.');
+console.log('Audit coverage validated: ' + client.size + ' synchronized action/module mappings; feedback, communication, task and attachment-cleanup recovery hooks present.');
+
+for (const invariant of ['feedback_attachment_cleanup_jobs','nx_capture_feedback_attachment_cleanup','nx_claim_feedback_attachment_cleanup','nx_finish_feedback_attachment_cleanup','lease_until','ENABLE ROW LEVEL SECURITY']) {
+  if (!cleanupMigration.includes(invariant)) throw new Error('Attachment cleanup recovery migration invariant missing: '+invariant);
+}
+for (const invariant of ['removeFeedbackAttachmentObjects','feedback-attachments','list(feedbackId','alreadyMissing']) {
+  if (!cleanupHelper.includes(invariant)) throw new Error('Attachment cleanup helper invariant missing: '+invariant);
+}
+if (!feedback.includes('admin_retry_attachment_cleanup') || !feedback.includes('nx_claim_feedback_attachment_cleanup') || !feedback.includes('nx_finish_feedback_attachment_cleanup')) {
+  throw new Error('Feedback attachment cleanup retry endpoint is not wired.');
+}
