@@ -39,7 +39,7 @@ BEGIN
       OR split_part(p.path,'/',2)=''
       OR p.path LIKE '%/%/%'
       OR p.path ~ '(^|/)\.\.?(/|$)'
-      OR p.path LIKE '%\\%'
+      OR position(chr(92) in p.path)>0
   ) THEN
     RAISE EXCEPTION 'Feedback attachment paths are invalid; refusing permanent deletion.' USING ERRCODE='22023';
   END IF;

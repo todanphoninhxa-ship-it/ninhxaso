@@ -37,6 +37,7 @@ DECLARE
   v_paths jsonb;
   v_cleanup_job_id uuid;
   v_lease_token uuid;
+  v_previous_lease_token uuid;
   v_attempts integer;
 BEGIN
   INSERT INTO public.feedbacks (
@@ -158,6 +159,18 @@ BEGIN
   v_lease_token := (v_result->>'lease_token')::uuid;
   IF v_lease_token IS NULL OR (v_result->>'attempts')::integer<>1 THEN RAISE EXCEPTION 'Initial cleanup lease invalid: %',v_result; END IF;
 
+  -- Simulate a crashed Edge Function: the old lease expires while the job is processing.
+  v_previous_lease_token := v_lease_token;
+  UPDATE public.feedback_attachment_cleanup_jobs
+  SET lease_until=clock_timestamp()-interval '1 second'
+  WHERE id=v_cleanup_job_id;
+  v_result := public.nx_claim_feedback_attachment_cleanup(v_cleanup_job_id,'2f555bd7-d87e-4f02-9ac4-553745e5ba3b');
+  IF v_result->>'success'<>'true' THEN RAISE EXCEPTION 'Expired lease was not recovered: %',v_result; END IF;
+  v_lease_token := (v_result->>'lease_token')::uuid;
+  IF (v_result->>'attempts')::integer<>2 OR v_lease_token=v_previous_lease_token THEN
+    RAISE EXCEPTION 'Expired lease was not replaced safely: %',v_result;
+  END IF;
+
   v_result := public.nx_finish_feedback_attachment_cleanup(v_cleanup_job_id,'2f555bd7-d87e-4f02-9ac4-553745e5ba3b',
     'admin@example.test',v_lease_token,false,'Injected Storage failure for SQL state-machine test');
   IF v_result->>'success'<>'true' OR v_result->>'status'<>'retry' THEN RAISE EXCEPTION 'Storage failure was not queued for retry: %',v_result; END IF;
@@ -165,14 +178,14 @@ BEGIN
   v_result := public.nx_claim_feedback_attachment_cleanup(v_cleanup_job_id,'2f555bd7-d87e-4f02-9ac4-553745e5ba3b');
   IF v_result->>'success'<>'true' THEN RAISE EXCEPTION 'Retry claim failed: %',v_result; END IF;
   v_lease_token := (v_result->>'lease_token')::uuid;
-  IF (v_result->>'attempts')::integer<>2 THEN RAISE EXCEPTION 'Retry counter did not increment: %',v_result; END IF;
+  IF (v_result->>'attempts')::integer<>3 THEN RAISE EXCEPTION 'Retry counter did not increment: %',v_result; END IF;
 
   v_result := public.nx_finish_feedback_attachment_cleanup(v_cleanup_job_id,'2f555bd7-d87e-4f02-9ac4-553745e5ba3b',
     'admin@example.test',v_lease_token,true,NULL);
   IF v_result->>'success'<>'true' OR v_result->>'status'<>'completed' THEN RAISE EXCEPTION 'Successful retry did not complete: %',v_result; END IF;
 
   SELECT status,attempts INTO v_status,v_attempts FROM public.feedback_attachment_cleanup_jobs WHERE id=v_cleanup_job_id;
-  IF v_status<>'completed' OR v_attempts<>2 THEN RAISE EXCEPTION 'Final cleanup state invalid: %, %',v_status,v_attempts; END IF;
+  IF v_status<>'completed' OR v_attempts<>3 THEN RAISE EXCEPTION 'Final cleanup state invalid: %, %',v_status,v_attempts; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.feedback_events WHERE id=v_event_id
     AND event_type='permanently_deleted' AND details->>'attachmentCleanupStatus'='completed') THEN
     RAISE EXCEPTION 'Delete event does not show completed cleanup';
@@ -193,7 +206,7 @@ BEGIN
   SELECT count(*) INTO v_action_count FROM public.audit_logs
   WHERE entity_id=v_feedback_id::text
     AND action IN ('BAT_DAU_DON_DEP_TEP_PHAN_ANH','DON_DEP_TEP_PHAN_ANH_THAT_BAI','DON_DEP_TEP_PHAN_ANH');
-  IF v_action_count<>4 THEN RAISE EXCEPTION 'Expected four cleanup audit rows, found %',v_action_count; END IF;
+  IF v_action_count<>5 THEN RAISE EXCEPTION 'Expected five cleanup audit rows, found %',v_action_count; END IF;
 END
 $atomic_success$;
 
