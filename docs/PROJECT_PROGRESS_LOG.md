@@ -746,3 +746,18 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Kết quả kiểm tra tự động: GitHub Actions run #663, ID 48925981257, commit 10b1e557533328f25cf44aead4e1603c0f9d6e8e. Ba bước **Check inline application JavaScript**, **Validate Service Worker navigation fallback** và **Check Service Worker JavaScript** đều SUCCESS. CI toàn bộ vẫn **FAIL** tại bước static checks for Web Push SQL migrations; các bước sau bị skip. Đây là cùng lỗi preflight danh sách migration đã được ghi nhận ở NX-UI-ADMIN-WORKSPACES-002, không phải lỗi ba bước kiểm tra giao diện/Service Worker. Không sửa SQL hoặc migration ngoài phạm vi.
 - Vercel Staging deployment mới: **dpl_DPqVU8MYHkVZKWM7wGYVZDYgXZLP**, URL riêng `ninhxaso-staging-hmq7faufs-tung-lam3.vercel.app`, trạng thái **READY**, target staging. Alias ổn định `https://ninhxaso-staging.vercel.app/` đã được chuyển và đọc lại xác nhận trỏ đúng deployment mới. Yêu cầu GET tới alias trả **HTTP 200 OK**; đây là kiểm tra truy cập trang, chưa phải kiểm thử thao tác iPhone.
 - Trạng thái cập nhật: **SOURCE ĐÃ CẬP NHẬT; BA KIỂM TRA JS/SW LIÊN QUAN ĐẠT; VERCEL STAGING READY VÀ ALIAS ĐÃ XÁC MINH; CI TỔNG THỂ CÒN FAIL Ở PREFLIGHT SQL NGOÀI PHẠM VI; CHỜ NGƯỜI DÙNG KIỂM THỬ THỰC TẾ TRÊN iPHONE.**
+
+
+## NX-STD-001 — Quy chuẩn vận hành đồng bộ toàn hệ thống NINH XÁ SỐ V1 (12/12/2026)
+
+**Trạng thái: ĐÃ ĐƯỢC NGƯỜI DÙNG XÁC NHẬN — QUY CHUẨN CHUNG CỦA DỰ ÁN.**
+
+Người dùng xác nhận áp dụng thống nhất ba nguyên tắc sau cho toàn bộ NINH XÁ SỐ V1:
+
+1. **Hành vi cuộn:** Không tự động kéo màn hình lên đầu khi mở trang làm việc hoặc chuyển tab; giữ hành vi cuộn như bản Staging vừa điều chỉnh. Không tự ý bổ sung cơ chế cuộn hoặc thay đổi vị trí cuộn ngoài yêu cầu rõ ràng của người dùng.
+2. **Bảo toàn cấu trúc và chức năng:** Giữ nguyên cấu trúc, menu, tab, chức năng, quyền và quy trình nghiệp vụ đã được duyệt. Chỉ đồng bộ cách vận hành giữa các phân hệ; không tự ý thiết kế lại, thêm/bớt hoặc thay đổi cấu trúc/chức năng đã duyệt.
+3. **Quy trình triển khai:** Mọi thay đổi chỉ thực hiện trên Staging. Người dùng trực tiếp kiểm tra và nghiệm thu trên Staging trước; chỉ xem xét Production sau khi có xác nhận nghiệm thu và chỉ đạo riêng. Không tự ý đưa thay đổi lên Production.
+
+**Phạm vi:** Quy chuẩn áp dụng chung cho tất cả phân hệ hiện có và các phân hệ tiếp theo thuộc NINH XÁ SỐ V1. Đây là quy chuẩn vận hành/phát triển; không phải yêu cầu thực hiện thêm thay đổi mã nguồn ngay tại thời điểm ghi nhận.
+
+**Cách áp dụng:** Trước mỗi thay đổi, đối chiếu quy chuẩn này và các quyết định riêng đã duyệt cho phân hệ; nếu có điểm chưa rõ hoặc có nguy cơ ảnh hưởng cấu trúc/chức năng, phải hỏi người dùng trước khi thực hiện. Ghi rõ bằng chứng và trạng thái kiểm tra; không đồng nhất CI hoặc HTTP 200 với nghiệm thu người dùng.
