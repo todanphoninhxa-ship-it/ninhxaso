@@ -8,12 +8,28 @@ select
 from pg_catalog.pg_policies
 where schemaname = 'public'
   and tablename in (
-    'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
-    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries'
+    'announcements',
+    'audit_logs',
+    'feedbacks',
+    'feedback_access_tokens',
+    'feedback_content_history',
+    'feedback_status_history',
+    'feedback_responses',
+    'feedback_change_requests',
+    'feedback_events',
+    'feedback_access_rate_limits',
+    'public_info',
+    'tasks',
+    'push_subscriptions',
+    'feedback_push_links',
+    'push_outbox',
+    'push_rate_limits',
+    'push_outbox_recovery_log',
+    'push_outbox_deliveries'
   )
 order by tablename, policyname;
 
--- 2) RLS flags. All private push tables must have RLS enabled.
+-- 2) RLS flags. Private feedback lifecycle and push tables must have RLS enabled.
 select
   n.nspname as schema_name,
   c.relname as table_name,
@@ -23,8 +39,24 @@ from pg_catalog.pg_class c
 join pg_catalog.pg_namespace n on n.oid = c.relnamespace
 where n.nspname = 'public'
   and c.relname in (
-    'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
-    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries'
+    'announcements',
+    'audit_logs',
+    'feedbacks',
+    'feedback_access_tokens',
+    'feedback_content_history',
+    'feedback_status_history',
+    'feedback_responses',
+    'feedback_change_requests',
+    'feedback_events',
+    'feedback_access_rate_limits',
+    'public_info',
+    'tasks',
+    'push_subscriptions',
+    'feedback_push_links',
+    'push_outbox',
+    'push_rate_limits',
+    'push_outbox_recovery_log',
+    'push_outbox_deliveries'
   )
 order by c.relname;
 
@@ -34,9 +66,24 @@ from information_schema.role_table_grants
 where table_schema = 'public'
   and grantee in ('PUBLIC', 'anon', 'authenticated', 'service_role')
   and table_name in (
-    'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
-    'push_subscriptions', 'feedback_push_links', 'push_outbox',
-    'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries'
+    'announcements',
+    'audit_logs',
+    'feedbacks',
+    'feedback_access_tokens',
+    'feedback_content_history',
+    'feedback_status_history',
+    'feedback_responses',
+    'feedback_change_requests',
+    'feedback_events',
+    'feedback_access_rate_limits',
+    'public_info',
+    'tasks',
+    'push_subscriptions',
+    'feedback_push_links',
+    'push_outbox',
+    'push_rate_limits',
+    'push_outbox_recovery_log',
+    'push_outbox_deliveries'
   )
 order by table_name, grantee, privilege_type;
 
@@ -53,9 +100,24 @@ select
   has_table_privilege('service_role', to_regclass('public.' || quote_ident(table_name)), 'INSERT') as service_role_insert,
   has_table_privilege('service_role', to_regclass('public.' || quote_ident(table_name)), 'UPDATE') as service_role_update
 from (values
-  ('announcements'), ('audit_logs'), ('feedbacks'), ('public_info'), ('tasks'),
-  ('push_subscriptions'), ('feedback_push_links'), ('push_outbox'),
-  ('push_rate_limits'), ('push_outbox_recovery_log'), ('push_outbox_deliveries')
+  ('announcements'),
+  ('audit_logs'),
+  ('feedbacks'),
+  ('feedback_access_tokens'),
+  ('feedback_content_history'),
+  ('feedback_status_history'),
+  ('feedback_responses'),
+  ('feedback_change_requests'),
+  ('feedback_events'),
+  ('feedback_access_rate_limits'),
+  ('public_info'),
+  ('tasks'),
+  ('push_subscriptions'),
+  ('feedback_push_links'),
+  ('push_outbox'),
+  ('push_rate_limits'),
+  ('push_outbox_recovery_log'),
+  ('push_outbox_deliveries')
 ) as target_tables(table_name)
 order by table_name;
 
@@ -82,6 +144,7 @@ where n.nspname = 'public'
     'nx_snapshot_push_recipients',
     'nx_snapshot_push_recipients_from_db',
     'nx_record_push_delivery',
+    'nx_check_feedback_rate_limit',
     'nx_check_push_rate_limit',
     'nx_yield_push_outbox'
   )
@@ -104,11 +167,28 @@ order by event_object_table, trigger_name, event_manipulation;
 select version, name
 from supabase_migrations.schema_migrations
 where version in (
-  '20261210000000', '20261210144024', '20261211000000', '20261212000000',
-  '20261213000000', '20261214000000', '20261215000000',
-  '20261216000000', '20261216010000', '20261217000000',
-  '20261218000000', '20261219000000', '20261220000000',
-  '20261221000000', '20261222000000', '20261223000000', '20261224000000', '20261225000000'
+  '20261210000000',
+  '20261210144024',
+  '20261211000000',
+  '20261211002608',
+  '20261211002910',
+  '20261211003222',
+  '20261211150000',
+  '20261212000000',
+  '20261213000000',
+  '20261214000000',
+  '20261215000000',
+  '20261216000000',
+  '20261216010000',
+  '20261217000000',
+  '20261218000000',
+  '20261219000000',
+  '20261220000000',
+  '20261221000000',
+  '20261222000000',
+  '20261223000000',
+  '20261224000000',
+  '20261225000000'
 )
 order by version;
 
