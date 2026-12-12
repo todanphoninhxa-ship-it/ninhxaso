@@ -9,7 +9,7 @@ from pg_catalog.pg_policies
 where schemaname = 'public'
   and tablename in (
     'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
-    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries'
+    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries', 'feedback_attachments'
   )
 order by tablename, policyname;
 
@@ -108,7 +108,7 @@ where version in (
   '20261213000000', '20261214000000', '20261215000000',
   '20261216000000', '20261216010000', '20261217000000',
   '20261218000000', '20261219000000', '20261220000000',
-  '20261221000000', '20261222000000', '20261223000000', '20261224000000', '20261225000000'
+  '20261221000000', '20261222000000', '20261223000000', '20261224000000', '20261225000000', '20261226000000'
 )
 order by version;
 
