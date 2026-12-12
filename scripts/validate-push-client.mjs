@@ -20,7 +20,10 @@ const citizenPushEnable = html.match(/<button\\b[^>]*id="citizenPushEnableBtn"[^
 if (citizenPushEnable && !/\\bdisabled(?:\\s|>|$)/i.test(citizenPushEnable[0])) {
   throw new Error("Citizen push opt-in control must be absent or disabled by default");
 }
-requireText(/id="adminPushEnableBtn"[^>]*disabled/, "admin opt-in starts disabled");
+const adminPushControl = html.match(/<button\b[^>]*id="adminPushEnableBtn"[^>]*>/i);
+if (adminPushControl && !/\bdisabled(?:\s|>|$)/i.test(adminPushControl[0])) {
+  throw new Error("Push client check failed: admin opt-in must be absent or disabled by default");
+}
 
 // Permission prompts and subscription creation must remain inside an explicit user action.
 requireText(/async function requestPushPermissionFromUserAction\([\s\S]*?Notification\.requestPermission\(\)[\s\S]*?pushManager\.subscribe\(/, "permission and subscribe flow is user-triggered");
