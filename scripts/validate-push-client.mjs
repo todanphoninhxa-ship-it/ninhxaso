@@ -13,7 +13,41 @@ requireText(/const PUSH_CLIENT_ENABLED = false;/, "client push feature flag rema
 requireText(/const PUSH_VAPID_PUBLIC_KEY = '';|const PUSH_VAPID_PUBLIC_KEY = "";/, "no staging VAPID public key is embedded yet");
 requireText(/function pushClientReady\(\)[\s\S]*?PUSH_CLIENT_ENABLED && !!PUSH_VAPID_PUBLIC_KEY/, "push controls require explicit enablement and a configured VAPID key");
 requireText(/PUSH_CLIENT_ENABLED && !!PUSH_VAPID_PUBLIC_KEY && !!sb/, "push controls also require an initialized Supabase client");
-requireText(/await syncAllData\(\);\s*renderPushControls\(\);/, "push controls refresh after initial Supabase synchronization");
+const pushControlsRefreshPattern = /await syncAllData\(\);\s*(?:if\s*\(isAdmin\(\)\)\s*await initializeWorkDrafts\(\);\s*)?renderPushControls\(\);/;
+
+function verifyPushControlsRefreshPattern() {
+  const cases = [
+    {
+      name: "actual initialization sequence with admin draft restore",
+      source: "await syncAllData();\nif (isAdmin()) await initializeWorkDrafts();\nrenderPushControls();",
+      expected: true,
+    },
+    {
+      name: "initialization sequence without draft restore",
+      source: "await syncAllData();\nrenderPushControls();",
+      expected: true,
+    },
+    {
+      name: "refresh before initial synchronization is rejected",
+      source: "renderPushControls();\nawait syncAllData();",
+      expected: false,
+    },
+    {
+      name: "missing refresh after synchronization is rejected",
+      source: "await syncAllData();\nrenderAll();",
+      expected: false,
+    },
+  ];
+
+  for (const testCase of cases) {
+    if (pushControlsRefreshPattern.test(testCase.source) !== testCase.expected) {
+      throw new Error("Push client check self-test failed: " + testCase.name);
+    }
+  }
+}
+
+verifyPushControlsRefreshPattern();
+requireText(pushControlsRefreshPattern, "push controls refresh after initial Supabase synchronization");
 requireText(/if \(citizenEnable\) citizenEnable\.disabled = !ready;/, "citizen opt-in is disabled while client is not ready");
 requireText(/if \(adminEnable\) adminEnable\.disabled = !ready \|\| !isAdmin\(\);/, "admin opt-in requires both readiness and admin identity");
 requireText(/id="citizenPushEnableBtn"[^>]*disabled/, "citizen opt-in starts disabled");
