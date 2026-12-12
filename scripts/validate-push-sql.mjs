@@ -88,6 +88,7 @@ const attachmentSqlChecks = [
   ["alter table public.feedback_attachments enable row level security", "RLS enabled"],
   ["revoke all on public.feedback_attachments from public, anon, authenticated", "client table access revoked"],
   ["grant all on public.feedback_attachments to service_role", "service role access"],
+  ["create policy feedback_attachments_service_role_all on public.feedback_attachments", "service role-only RLS policy"],
   ["file_size_limit = 10485760", "10 MB Storage limit"],
   ["application/pdf", "PDF MIME"],
   ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "DOCX MIME"],
