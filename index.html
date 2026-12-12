@@ -1953,7 +1953,7 @@ async function saveNewAdminPassword() {
       if (response.status===409) {
         await auditQueueUpdate(item.event_id,{status:'conflict',last_error:message}); return 'conflict';
       }
-      if ([400,405,413,415].includes(response.status) || ![429,500,503].includes(response.status)) {
+      if ([400,405,413,415].includes(response.status) || ![408,429,500,502,503,504].includes(response.status)) {
         await auditQueueUpdate(item.event_id,{status:'invalid',last_error:message}); return 'invalid';
       }
       const attempts=(Number(item.attempt_count)||0)+1;
