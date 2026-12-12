@@ -79,15 +79,37 @@ const feedbackMultipleAttachments = read("20261225000000_feedback_multiple_attac
 const feedbackDocumentAttachments = read("20261226000000_feedback_document_attachments.sql");
 const feedbackIdempotency = read("20261216010000_feedback_idempotency.sql");
 const feedbackDocumentFunction = fs.readFileSync("supabase/functions/feedback-attachment/index.ts", "utf8");
-requireText(feedbackDocumentAttachments, /create table if not exists public\.feedback_attachments[\\s\\S]*?enable row level security/i, "feedback attachments: private metadata table with RLS");
-requireText(feedbackDocumentAttachments, /revoke all on public\.feedback_attachments from anon, authenticated/i, "feedback attachments: client table access revoked");
-requireText(feedbackDocumentAttachments, /grant all on public\.feedback_attachments to service_role/i, "feedback attachments: service role access");
-requireText(feedbackDocumentAttachments, /file_size_limit = 10485760[\\s\\S]*?application\\/pdf[\\s\\S]*?wordprocessingml\.document[\\s\\S]*?spreadsheetml\.sheet/i, "feedback attachments: private bucket allows supported document MIME types up to 10 MB");
-requireText(feedbackDocumentAttachments, /nx_enforce_feedback_attachment_total[\\s\\S]*?pg_advisory_xact_lock[\\s\\S]*?at most five files/i, "feedback attachments: atomic combined five-file cap");
-requireText(feedbackDocumentFunction, /action === "prepare"[\\s\\S]*?createSignedUploadUrl[\\s\\S]*?MAX_BYTES/i, "feedback attachment endpoint: authenticated private upload preparation");
-requireText(feedbackDocumentFunction, /action === "finalize"[\\s\\S]*?signatureOk[\\s\\S]*?status: "uploaded"/i, "feedback attachment endpoint: server-side upload verification");
-requireText(feedbackDocumentFunction, /action === "admin_url"[\\s\\S]*?verifyAdmin[\\s\\S]*?createSignedUrl/i, "feedback attachment endpoint: admin-only signed download");
-requireText(feedbackDocumentFunction, /action === "admin_list"[\\s\\s]*?verifyAdmin/i, "feedback attachment endpoint: admin-only attachment listing");
+const attachmentSqlChecks = [
+  ["create table if not exists public.feedback_attachments", "private metadata table"],
+  ["alter table public.feedback_attachments enable row level security", "RLS enabled"],
+  ["revoke all on public.feedback_attachments from public, anon, authenticated", "client table access revoked"],
+  ["grant all on public.feedback_attachments to service_role", "service role access"],
+  ["file_size_limit = 10485760", "10 MB Storage limit"],
+  ["application/pdf", "PDF MIME"],
+  ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "DOCX MIME"],
+  ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "XLSX MIME"],
+  ["pg_advisory_xact_lock", "atomic attachment count lock"],
+  ["feedback_attachments_total_limit", "combined five-file trigger"],
+  ["at most five files", "five-file limit error"],
+];
+for (const [needle, label] of attachmentSqlChecks) {
+  if (!feedbackDocumentAttachments.includes(needle)) throw new Error(`Feedback attachment migration check failed: ${label}`);
+}
+const attachmentFunctionChecks = [
+  ['action === "prepare"', "prepare action"],
+  ["createSignedUploadUrl", "private signed upload"],
+  ['action === "finalize"', "finalize action"],
+  ["signatureOk", "file signature validation"],
+  ['action === "admin_url"', "admin download action"],
+  ["verifyAdmin(db, req)", "server-side admin authentication"],
+  ["createSignedUrl", "temporary signed download"],
+  ['action === "admin_list"', "admin-only list action"],
+  ['action === "cancel"', "abandoned upload cancellation"],
+];
+for (const [needle, label] of attachmentFunctionChecks) {
+  if (!feedbackDocumentFunction.includes(needle)) throw new Error(`Feedback attachment function check failed: ${label}`);
+}
+
 
 
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
