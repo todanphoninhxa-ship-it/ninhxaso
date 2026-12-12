@@ -9,9 +9,11 @@ on:
     branches:
       - feature/audit-push-notifications-2026-12-10
       - 'staging/**'
+      - 'review/audit-coverage-implementation-2026-12-12'
   pull_request:
     branches:
       - main
+      - 'staging/**'
 
 jobs:
   validate:
@@ -47,6 +49,9 @@ jobs:
           fs.writeFileSync('/tmp/ninhxa-inline.js', scripts[0][1]);
           NODE
           node --check /tmp/ninhxa-inline.js
+
+      - name: Check communication workspace JavaScript
+        run: node --check communication.js
 
       - name: Validate Service Worker navigation fallback
         run: node scripts/validate-sw-navigation.mjs
@@ -121,6 +126,9 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+
+      - name: Validate cross-module audit coverage
+        run: node scripts/validate-audit-coverage.mjs
 
       - name: Test audit writer validation and idempotency
         run: deno test scripts/tests/audit-write.test.ts
