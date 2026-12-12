@@ -14,10 +14,21 @@ const source = Object.fromEntries(
 );
 const fail = (message) => { throw new Error(message); };
 
+// Edge Functions must not write to console: logs can expose request data,
+// credentials, tokens, or sensitive backend/provider error details.
+const consoleApiCall =
+  /\bconsole\s*(?:\?\.|\.)\s*[A-Za-z_$][\w$]*\s*\(|\bconsole\s*\[\s*(?:"[^"]+"|'[^']+')\s*\]\s*\(/;
+
+function assertNoConsoleLogging(key, code) {
+  if (consoleApiCall.test(code)) {
+    fail(`${key}: console API calls are forbidden; remove logging to prevent data or secret exposure`);
+  }
+}
+
 for (const [key, code] of Object.entries(source)) {
   if (!code.includes('req.method !== "POST"')) fail(`${key}: POST-only method guard missing`);
   if (/Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/.test(code)) fail(`${key}: wildcard CORS is forbidden`);
-  if (/console\.(?:log|warn|error)\s*\(/.test(code)) fail(`${key}: avoid logging request data or secrets`);
+  assertNoConsoleLogging(key, code);
 }
 
 for (const key of ["feedback", "citizenRegister", "adminRegister", "citizenUnregister", "adminUnregister"]) {
@@ -116,4 +127,4 @@ if (!auditWriter.includes('req.method !== "POST"') ||
     !auditWriter.includes('status:"ALREADY_RECORDED"')) {
   fail("audit writer: server authentication, timestamp, and idempotency invariants missing");
 }
-if (/console\.(?:log|warn|error)\s*\(/.test(auditWriter)) fail("audit writer: avoid logging request data or secrets");
+assertNoConsoleLogging("audit writer", auditWriter);
