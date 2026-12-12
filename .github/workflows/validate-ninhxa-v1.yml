@@ -81,6 +81,10 @@ jobs:
             supabase/migrations/20261210000000_web_push_tables.sql
             supabase/migrations/20261210144024_feedback_location_private_attachments.sql
             supabase/migrations/20261211000000_feedback_push_atomic_rpc.sql
+            supabase/migrations/20261211002608_feedback_lifecycle_access_history.sql
+            supabase/migrations/20261211002910_feedback_service_role_policies_and_pending_guard.sql
+            supabase/migrations/20261211003222_feedback_legacy_state_baseline.sql
+            supabase/migrations/20261211150000_announcement_content_edited_timestamp.sql
             supabase/migrations/20261212000000_announcement_push_events.sql
             supabase/migrations/20261213000000_web_push_worker_rpc.sql
             supabase/migrations/20261214000000_push_rate_limits.sql
