@@ -145,6 +145,7 @@ jobs:
       - name: Type-check Supabase Edge Functions
         run: |
           deno check supabase/functions/feedback-create/index.ts
+          deno check supabase/functions/feedback-portal/index.ts
           deno check supabase/functions/push-register-citizen/index.ts
           deno check supabase/functions/push-register-admin/index.ts
           deno check supabase/functions/push-unregister-citizen/index.ts
