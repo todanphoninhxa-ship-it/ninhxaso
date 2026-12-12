@@ -2078,21 +2078,37 @@ async function saveNewAdminPassword() {
       const bitmap = await createImageBitmap(file);
       try {
         let scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
-        for (let attempt = 0; attempt < 10; attempt++) {
+        const canvasToBlob = (canvas, type, quality) => new Promise((resolve, reject) => {
+          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Không nén được ảnh.')), type, quality);
+        });
+        for (let attempt = 0; attempt < 12; attempt++) {
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(bitmap.width * scale));
           canvas.height = Math.max(1, Math.round(bitmap.height * scale));
           const ctx = canvas.getContext('2d');
           if (!ctx) throw new Error('Thiết bị không hỗ trợ xử lý ảnh.');
           ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-          const quality = Math.max(0.48, 0.84 - (attempt % 4) * 0.12);
-          const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Không nén được ảnh.')), 'image/webp', quality));
+
+          // Giảm chất lượng theo một chiều; không quay lại mức cao ở các lượt sau.
+          const quality = Math.max(0.38, 0.84 - attempt * 0.055);
+          const candidates = [];
+          for (const format of ['image/webp','image/jpeg']) {
+            const blob = await canvasToBlob(canvas, format, quality);
+            const actualMimeType = String(blob.type || '').toLowerCase();
+            if (['image/webp','image/jpeg'].includes(actualMimeType)) candidates.push(blob);
+          }
+          candidates.sort((a, b) => a.size - b.size);
+          const blob = candidates[0];
+          if (!blob) throw new Error('Trình duyệt không tạo được ảnh JPG hoặc WEBP sau nén.');
+
           if (blob.size <= maxOutputBytes) {
             const outputMimeType = String(blob.type || '').toLowerCase();
-            if (!['image/jpeg','image/png','image/webp'].includes(outputMimeType)) {
-              throw new Error('Trình duyệt trả về định dạng ảnh sau nén không được hỗ trợ.');
-            }
-            const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => reject(new Error('Không đọc được ảnh đã nén.')); reader.readAsDataURL(blob); });
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ''));
+              reader.onerror = () => reject(new Error('Không đọc được ảnh đã nén.'));
+              reader.readAsDataURL(blob);
+            });
             const dataUrlMatch = /^data:([^;,]+);base64,/i.exec(String(dataUrl));
             const base64 = String(dataUrl).split(',')[1] || '';
             if (!base64 || !dataUrlMatch || dataUrlMatch[1].toLowerCase() !== outputMimeType) {
@@ -2100,9 +2116,11 @@ async function saveNewAdminPassword() {
             }
             return { base64, mimeType: outputMimeType };
           }
-          if (attempt % 4 === 3) scale *= 0.82;
+
+          // Hạ kích thước sau mỗi hai lượt để ảnh nhiều chi tiết vẫn có cơ hội đạt giới hạn.
+          if (attempt % 2 === 1) scale *= 0.88;
         }
-        throw new Error('Ảnh quá phức tạp, chưa thể nén đủ nhẹ. Anh/chị vui lòng chọn ảnh khác.');
+        throw new Error('Ảnh vẫn vượt giới hạn 900 KB sau nhiều mức nén. Anh/chị vui lòng chọn ảnh khác hoặc cắt gọn ảnh.');
       } finally { bitmap.close?.(); }
     }
     async function submitFeedback() {
