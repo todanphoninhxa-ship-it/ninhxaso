@@ -39,7 +39,7 @@ BEGIN
     RETURN jsonb_build_object('success', false, 'status', 403, 'error', 'Không có quyền quản trị.');
   END IF;
 
-  IF p_feedback_id IS NULL OR p_action NOT IN (
+  IF p_feedback_id IS NULL OR p_action IS NULL OR p_action NOT IN (
     'admin_status', 'admin_reply', 'admin_archive', 'admin_restore',
     'admin_delete', 'admin_review_request'
   ) OR p_payload IS NULL OR jsonb_typeof(p_payload) <> 'object' THEN
@@ -61,7 +61,7 @@ BEGIN
 
   IF p_action = 'admin_status' THEN
     v_next_status := p_payload->>'status';
-    IF v_next_status NOT IN ('Chờ xử lý', 'Đang xử lý', 'Đã xử lý') THEN
+    IF v_next_status IS NULL OR v_next_status NOT IN ('Chờ xử lý', 'Đang xử lý', 'Đã xử lý') THEN
       RETURN jsonb_build_object('success', false, 'status', 400, 'error', 'Trạng thái xử lý không hợp lệ.');
     END IF;
     IF v_next_status = v_feedback.status THEN
@@ -214,7 +214,7 @@ BEGIN
   END IF;
 
   IF p_action = 'admin_review_request' THEN
-    IF p_payload->>'decision' NOT IN ('approve', 'reject')
+    IF p_payload->>'decision' IS NULL OR p_payload->>'decision' NOT IN ('approve', 'reject')
        OR length(btrim(coalesce(p_payload->>'reviewReason', ''))) < 5
        OR length(btrim(coalesce(p_payload->>'reviewReason', ''))) > 1000
        OR coalesce(p_payload->>'requestId', '') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' THEN
