@@ -149,7 +149,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Phản ánh đã được lưu trữ hoặc thu hồi, không thể thêm tài liệu." }, 409);
   }
   try {
-    if (!(await checkLimit(db, req, "request", 10))) return json({ error: "Quá nhiều lần tải lên. Vui lòng thử lại sau." }, 429);
+    if (!(await checkLimit(db, req, "request", 20))) return json({ error: "Quá nhiều lần tải lên. Vui lòng thử lại sau." }, 429);
   } catch { return json({ error: "Dịch vụ bảo vệ tải lên chưa sẵn sàng." }, 503); }
 
   if (action === "prepare") {
