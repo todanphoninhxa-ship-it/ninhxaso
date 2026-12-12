@@ -25,13 +25,13 @@
     page.className='admin-workspace-page';
     page.style.display='none';
     page.innerHTML='<div class="admin-page-heading">'
-      +'<button class="admin-back-btn" type="button" onclick="showAdminWorkspace(\\'home\\')">‹ Trang chủ</button>'
+      +'<button class="admin-back-btn" type="button" onclick="showAdminWorkspace(\'home\')">‹ Trang chủ</button>'
       +'<div><h2>Soạn tin truyền thông</h2><p>Biên tập, quản lý và sử dụng nội dung trên các kênh truyền thông.</p></div>'
       +'</div><div class="nx-comms-tabs" role="tablist" aria-label="Soạn tin truyền thông">'
-      +'<button type="button" id="nxCommsTabCompose" class="nx-comms-tab active" role="tab" aria-selected="true" onclick="switchCommunicationTab(\\'compose\\')">Soạn nội dung</button>'
-      +'<button type="button" id="nxCommsTabTemplates" class="nx-comms-tab" role="tab" aria-selected="false" onclick="switchCommunicationTab(\\'templates\\')">Thư viện mẫu</button>'
-      +'<button type="button" id="nxCommsTabHistory" class="nx-comms-tab" role="tab" aria-selected="false" onclick="switchCommunicationTab(\\'history\\')">Lịch sử soạn tin</button>'
-      +'<button type="button" id="nxCommsTabHelp" class="nx-comms-tab" role="tab" aria-selected="false" onclick="switchCommunicationTab(\\'help\\')">Hướng dẫn sử dụng</button>'
+      +'<button type="button" id="nxCommsTabCompose" class="nx-comms-tab active" role="tab" aria-selected="true" onclick="switchCommunicationTab(\'compose\')">Soạn nội dung</button>'
+      +'<button type="button" id="nxCommsTabTemplates" class="nx-comms-tab" role="tab" aria-selected="false" onclick="switchCommunicationTab(\'templates\')">Thư viện mẫu</button>'
+      +'<button type="button" id="nxCommsTabHistory" class="nx-comms-tab" role="tab" aria-selected="false" onclick="switchCommunicationTab(\'history\')">Lịch sử soạn tin</button>'
+      +'<button type="button" id="nxCommsTabHelp" class="nx-comms-tab" role="tab" aria-selected="false" onclick="switchCommunicationTab(\'help\')">Hướng dẫn sử dụng</button>'
       +'</div><div id="nxCommsPanel"><p class="card-meta">Đang tải dữ liệu...</p></div>';
     anchor.parentNode.appendChild(page);
     return page;
