@@ -95,7 +95,14 @@
     .nx-comms-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}
     .nx-comms-section-tabs{display:flex;gap:6px;margin:8px 0 12px}
     .nx-comms-section-tabs button{flex:1}
-    .nx-comms-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 9px}
+    .nx-comms-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 9px}
+    /* Ngày dự kiến và Thời gian dùng cùng kiểu trường với Loại nội dung/Mức độ ưu tiên.
+       Khống chế kích thước control native trên iOS Safari để không tràn khỏi cột. */
+    .nx-comms-field-grid>.form-group{min-width:0;width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+    .nx-comms-field-grid>.form-group label{display:block;margin:0 0 4px;font-size:12.5px;font-weight:600;color:var(--text)}
+    .nx-comms-field-grid>.form-group .form-control{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:44px;margin:0;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:13.5px;line-height:normal}
+    .nx-comms-field-grid>.form-group input[type="date"],
+    .nx-comms-field-grid>.form-group input[type="time"]{-webkit-appearance:auto;appearance:auto;min-inline-size:0;max-inline-size:100%}
     .nx-comms-channel-card{border:1px solid #DCE6F3;border-radius:11px;padding:10px;margin:10px 0;background:#fff}
     .nx-comms-channel-card h4{margin:0 0 7px;color:#17477E;font-size:13px}
     .nx-comms-history-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#F5F8FC;border:1px solid #E2E8F0;border-radius:8px;padding:9px;font-size:11px;line-height:1.45;max-height:260px;overflow:auto}
