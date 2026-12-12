@@ -23,11 +23,11 @@ RETURNS text LANGUAGE sql STABLE
 AS $$ SELECT nullif(current_setting('request.jwt.claim.role', true), '') $$;
 CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid LANGUAGE sql STABLE
-AS $ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
+AS $function$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $function$;
 
 CREATE OR REPLACE FUNCTION auth.jwt()
 RETURNS jsonb LANGUAGE sql STABLE
-AS $ SELECT coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb) $;
+AS $function$ SELECT coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb) $function$;
 
 CREATE TABLE IF NOT EXISTS supabase_migrations.schema_migrations (
   version text PRIMARY KEY,
