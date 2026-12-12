@@ -146,7 +146,8 @@ where n.nspname = 'public'
     'nx_record_push_delivery',
     'nx_check_feedback_rate_limit',
     'nx_check_push_rate_limit',
-    'nx_yield_push_outbox'
+    'nx_yield_push_outbox',
+    'nx_admin_feedback_mutation'
   )
 order by p.proname;
 
@@ -190,7 +191,8 @@ where version in (
   '20261224000000',
   '20261225000000',
   '20261226000000',
-  '20261227000000'
+  '20261227000000',
+  '20261228000000'
 )
 order by version;
 
