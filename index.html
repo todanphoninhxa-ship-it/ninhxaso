@@ -1958,7 +1958,7 @@ async function saveNewAdminPassword() {
       }
       const attempts=(Number(item.attempt_count)||0)+1;
       const retryAfter=response.status===429 ? auditRetryAfterMs(response.headers.get('Retry-After')) : null;
-      const delay=retryAfter===null ? auditRetryDelay(attempts) : Math.min(NX_AUDIT_RETRY_MAX_MS,retryAfter);
+      const delay=retryAfter===null ? auditRetryDelay(attempts) : retryAfter;
       await auditQueueUpdate(item.event_id,{status:'retry_wait',attempt_count:attempts,last_error:message,next_attempt_at:Date.now()+delay});
       scheduleAuditQueueRetry(delay);
       return 'retry_wait';
