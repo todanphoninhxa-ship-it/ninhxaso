@@ -87,7 +87,13 @@ Deno.serve(async (req: Request) => {
     images.push({ bytes, mimeType: item.mimeType });
   }
 
-  const allowedTypes = new Set(["Phản ánh sự cố", "Góp ý cộng đồng", "Vệ sinh môi trường", "An ninh trật tự", "Hạ tầng, điện, nước, đường giao thông", "Khác"]);
+  const allowedTypes = new Set([
+    "Phản ánh sự cố", "Góp ý cộng đồng", "Vệ sinh môi trường", "An ninh trật tự",
+    "Hạ tầng, điện, nước, đường giao thông", "Khác",
+    "Tài chính · Khoản thu", "Tài chính · Khoản chi", "Tài chính · Miễn giảm",
+    "Tài chính · Công khai báo cáo", "Tài chính · Số dư quỹ", "Tài chính · Chứng từ",
+    "Tài chính · Khác",
+  ]);
   if (!allowedTypes.has(type)) return json({ error: "Loại phản ánh không hợp lệ" }, 400);
   if (author.length > 120) return json({ error: "Tên hiển thị quá dài" }, 400);
   if (content.length < 5 || content.length > 2000) return json({ error: "Nội dung phải từ 5 đến 2.000 ký tự" }, 400);
