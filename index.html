@@ -1600,7 +1600,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       archiveTab.classList.toggle('active', showArchive);
       activeTab.setAttribute('aria-selected', String(!showArchive));
       archiveTab.setAttribute('aria-selected', String(showArchive));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // Không tự động đưa người dùng về đầu trang khi điều hướng trong ứng dụng.
     }
     function showAdminWorkspace(page) {
       if (!requireAdmin()) return;
@@ -2139,7 +2139,7 @@ async function saveNewAdminPassword() {
       activeTab.setAttribute('aria-selected', String(!showArchive));
       archiveTab.setAttribute('aria-selected', String(showArchive));
       renderAnnouncementManager();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // Không tự động đưa người dùng về đầu trang khi điều hướng trong ứng dụng.
     }
     function renderAnnouncementManager() {
       if (!requireAdmin()) return;
