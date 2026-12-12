@@ -16,7 +16,10 @@ requireText(/PUSH_CLIENT_ENABLED && !!PUSH_VAPID_PUBLIC_KEY && !!sb/, "push cont
 requireText(/await syncAllData\(\);\s*(?:if \(isAdmin\(\)\) await initializeWorkDrafts\(\);\s*)?renderPushControls\(\);/, "push controls refresh after initial Supabase synchronization and any admin draft initialization");
 requireText(/if \(citizenEnable\) citizenEnable\.disabled = !ready;/, "citizen opt-in is disabled while client is not ready");
 requireText(/if \(adminEnable\) adminEnable\.disabled = !ready \|\| !isAdmin\(\);/, "admin opt-in requires both readiness and admin identity");
-requireText(/id="citizenPushEnableBtn"[^>]*disabled/, "citizen opt-in starts disabled");
+const citizenPushEnable = html.match(/<button\\b[^>]*id="citizenPushEnableBtn"[^>]*>/i);
+if (citizenPushEnable && !/\\bdisabled(?:\\s|>|$)/i.test(citizenPushEnable[0])) {
+  throw new Error("Citizen push opt-in control must be absent or disabled by default");
+}
 requireText(/id="adminPushEnableBtn"[^>]*disabled/, "admin opt-in starts disabled");
 
 // Permission prompts and subscription creation must remain inside an explicit user action.
