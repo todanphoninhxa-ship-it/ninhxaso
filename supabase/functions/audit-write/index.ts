@@ -38,8 +38,12 @@ function consumeRateLimit(actorId:string):number|null {
 }
 function isTemporaryServiceError(error:unknown):boolean {
   if (!error||typeof error!=="object") return false;
-  const code=String((error as Record<string,unknown>).code||"");
-  return /^(08|53|57)/.test(code) || code==="PGRST000" || code==="PGRST002";
+  const item=error as Record<string,unknown>;
+  const code=String(item.code||"");
+  const status=Number(item.status||0);
+  const name=String(item.name||"");
+  return status>=500 || /RetryableFetch/i.test(name) ||
+    /^(08|53|57)/.test(code) || code==="PGRST000" || code==="PGRST002";
 }
 
 Deno.serve(async(req:Request)=>{
@@ -58,7 +62,12 @@ Deno.serve(async(req:Request)=>{
   try {
     const authClient=createClient(url,anonKey,{global:{headers:{Authorization:authorization}},auth:{persistSession:false,autoRefreshToken:false}});
     const authResult=await authClient.auth.getUser();
-    if (authResult.error||!authResult.data.user) return apiError("UNAUTHENTICATED","Authentication required.",401,false);
+    if (authResult.error) {
+      return isTemporaryServiceError(authResult.error)
+        ? apiError("AUDIT_SERVICE_UNAVAILABLE","Authentication service is temporarily unavailable.",503,true)
+        : apiError("UNAUTHENTICATED","Authentication required.",401,false);
+    }
+    if (!authResult.data.user) return apiError("UNAUTHENTICATED","Authentication required.",401,false);
     authData=authResult.data;
   } catch {
     return apiError("AUDIT_SERVICE_UNAVAILABLE","Authentication service is temporarily unavailable.",503,true);
