@@ -147,6 +147,18 @@ Deno.serve(async (req: Request) => {
     return json({ success: true, attachmentId, path, token: signed.token });
   }
 
+  if (action === "cancel") {
+    if (!/^[0-9a-f-]{36}$/i.test(body.attachmentId || "")) return json({ error: "Mã tài liệu không hợp lệ." }, 400);
+    const { data: row } = await db.from("feedback_attachments").select("id,storage_path,status")
+      .eq("id", body.attachmentId).eq("feedback_id", feedback.id).maybeSingle();
+    if (!row) return json({ success: true });
+    if (row.status === "uploaded") return json({ error: "Tài liệu đã tải lên; không thể hủy bằng thao tác này." }, 409);
+    await db.storage.from("feedback-attachments").remove([row.storage_path]);
+    const { error } = await db.from("feedback_attachments").delete().eq("id", row.id).eq("status", "pending");
+    if (error) return json({ error: "Không dọn được hồ sơ tải lên chưa hoàn tất." }, 500);
+    return json({ success: true });
+  }
+
   if (action === "finalize") {
     if (!/^[0-9a-f-]{36}$/i.test(body.attachmentId || "")) return json({ error: "Mã tài liệu không hợp lệ." }, 400);
     const { data: row, error } = await db.from("feedback_attachments").select("*")
