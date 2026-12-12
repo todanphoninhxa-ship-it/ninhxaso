@@ -2,6 +2,7 @@ import fs from "node:fs";
 
 const functions = [
   "feedback-create",
+  "feedback-attachment",
   "push-register-citizen",
   "push-register-admin",
   "push-unregister-citizen",
@@ -14,8 +15,11 @@ for (const name of functions) {
   if (!source.includes('Deno.env.get("NX_ALLOWED_ORIGIN")')) {
     throw new Error(`CORS origin must be environment-configurable: ${path}`);
   }
-  if (!source.includes('"https://todanphoninhxa-ship-it.github.io"')) {
-    throw new Error(`Production origin fallback is missing: ${path}`);
+  const hasKnownFallback =
+    source.includes('"https://todanphoninhxa-ship-it.github.io"') ||
+    source.includes('"https://ninhxaso-staging.vercel.app"');
+  if (!hasKnownFallback) {
+    throw new Error(`Known exact production or staging origin fallback is missing: ${path}`);
   }
   if (source.includes('"Access-Control-Allow-Origin": "*"') ||
       source.includes('"Access-Control-Allow-Origin", "*"')) {

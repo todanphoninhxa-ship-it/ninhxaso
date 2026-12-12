@@ -60,14 +60,29 @@ begin
 end;
 $function$;
 
--- Backfill existing announcements from their recorded content-edit history.
-update public.announcements a
-set content_edited_at = h.last_content_edit
-from (
-  select announcement_id, max(created_at) as last_content_edit
-  from public.announcement_history
-  where action = 'content_edited'
-  group by announcement_id
-) h
-where a.id = h.announcement_id
-  and a.content_edited_at is null;
+-- Backfill only when the optional history table exists in this schema.
+-- Fresh environments without announcement_history still get the timestamp column
+-- and trigger; future edits are recorded by nx_announcement_guard().
+do $migration$
+begin
+  if to_regclass('public.announcement_history') is not null then
+    begin
+      execute $backfill$
+        update public.announcements a
+        set content_edited_at = h.last_content_edit
+        from (
+          select announcement_id, max(created_at) as last_content_edit
+          from public.announcement_history
+          where action = 'content_edited'
+          group by announcement_id
+        ) h
+        where a.id = h.announcement_id
+          and a.content_edited_at is null
+      $backfill$;
+    exception when undefined_table then
+      -- The optional history table may be removed between the existence check and backfill.
+      null;
+    end;
+  end if;
+end;
+$migration$;

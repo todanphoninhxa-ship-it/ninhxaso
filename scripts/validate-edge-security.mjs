@@ -12,6 +12,7 @@ const files = {
 const source = Object.fromEntries(
   Object.entries(files).map(([key, path]) => [key, fs.readFileSync(path, "utf8")]),
 );
+const appHtml = fs.readFileSync("index.html", "utf8");
 const fail = (message) => { throw new Error(message); };
 
 for (const [key, code] of Object.entries(source)) {
@@ -48,6 +49,22 @@ for (const key of ["feedback", "citizenRegister", "adminRegister", "citizenUnreg
   if (!source[key].includes("checkRateLimit(")) fail(`${key}: rate-limit check missing`);
 }
 
+const financeFeedbackLabels = [
+  "Tài chính · Khoản thu", "Tài chính · Khoản chi", "Tài chính · Miễn giảm",
+  "Tài chính · Công khai báo cáo", "Tài chính · Số dư quỹ", "Tài chính · Chứng từ",
+  "Tài chính · Khác",
+];
+// The UI groups the seven approved full labels under the main "Tài chính" option group.
+if (!financeFeedbackLabels.every((label) => appHtml.includes(label)) ||
+    !appHtml.includes('optgroup label="Tài chính"') ||
+    !appHtml.includes("financeTopics.map(value =>")) {
+  fail("shared feedback form must expose the seven approved finance sublabels under Tài chính");
+}
+for (const label of financeFeedbackLabels) {
+  if (!source.feedback.includes(label)) {
+    fail("server validation must include approved finance label: " + label);
+  }
+}
 const attachment = source.feedbackAttachment;
 if (!attachment.includes('req.headers.get("origin") !== allowedOrigin') ||
     !attachment.includes('req.method === "OPTIONS"') ||

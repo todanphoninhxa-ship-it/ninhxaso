@@ -1,7 +1,7 @@
 // NINH XA SO V1 - Public feedback submission with private optional image attachments
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigin = Deno.env.get("NX_ALLOWED_ORIGIN") || "https://ninhxaso-staging.vercel.app";
+const allowedOrigin = Deno.env.get("NX_ALLOWED_ORIGIN") || "https://todanphoninhxa-ship-it.github.io";
 const corsHeaders = {
   "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -87,7 +87,13 @@ Deno.serve(async (req: Request) => {
     images.push({ bytes, mimeType: item.mimeType });
   }
 
-  const allowedTypes = new Set(["Phản ánh sự cố", "Góp ý cộng đồng", "Vệ sinh môi trường", "An ninh trật tự", "Hạ tầng, điện, nước, đường giao thông", "Khác"]);
+  const allowedTypes = new Set([
+    "Phản ánh sự cố", "Góp ý cộng đồng", "Vệ sinh môi trường", "An ninh trật tự",
+    "Hạ tầng, điện, nước, đường giao thông", "Khác",
+    "Tài chính · Khoản thu", "Tài chính · Khoản chi", "Tài chính · Miễn giảm",
+    "Tài chính · Công khai báo cáo", "Tài chính · Số dư quỹ", "Tài chính · Chứng từ",
+    "Tài chính · Khác",
+  ]);
   if (!allowedTypes.has(type)) return json({ error: "Loại phản ánh không hợp lệ" }, 400);
   if (author.length > 120) return json({ error: "Tên hiển thị quá dài" }, 400);
   if (content.length < 5 || content.length > 2000) return json({ error: "Nội dung phải từ 5 đến 2.000 ký tự" }, 400);
@@ -125,12 +131,11 @@ Deno.serve(async (req: Request) => {
   const accessCode = Array.from(new Uint8Array(tokenBytes).slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
   const accessDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(accessCode));
   const accessHash = Array.from(new Uint8Array(accessDigest), (b) => b.toString(16).padStart(2, "0")).join("");
-  const { error: tokenError } = await db.from("feedback_access_tokens").upsert(
+  const { error: credentialError } = await db.from("feedback_access_tokens").upsert(
     { feedback_id: feedbackId, token_hash: accessHash },
     { onConflict: "feedback_id", ignoreDuplicates: true },
   );
-  if (tokenError) {
-    console.error("Could not persist feedback access credential:", tokenError.message);
+  if (credentialError) {
     return json({ error: "Đã tiếp nhận yêu cầu nhưng chưa tạo được mã tra cứu. Anh/chị vui lòng gửi lại đúng nội dung sau ít phút." }, 503);
   }
 

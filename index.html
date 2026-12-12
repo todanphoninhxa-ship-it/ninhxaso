@@ -1214,7 +1214,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           <button id="adminFeedbackArchiveTab" class="admin-feedback-tab" role="tab" aria-selected="false" onclick="showAdminFeedbackSection('archive')">Kho lưu trữ</button>
         </div>
       <div id="adminFeedbackActiveView" class="admin-feedback-view">
-      <div class="admin-feedback-tools"><span class="badge">Hồ sơ đang quản lý</span><span class="badge warning">Phản ánh thu hồi vẫn được lưu lịch sử</span></div>
+      <div class="admin-feedback-tools"><span class="badge">Hồ sơ đang quản lý</span><span class="badge warning">Phản ánh thu hồi vẫn được lưu lịch sử</span><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#315987;">Lọc lĩnh vực <select id="adminFeedbackTypeFilter" class="form-control" style="width:auto;min-width:190px;" aria-label="Lọc phản ánh theo lĩnh vực" onchange="renderAll()"><option value="all">Tất cả phản ánh</option><option value="finance">Tài chính · Tất cả</option><option value="Tài chính · Khoản thu">Khoản thu</option><option value="Tài chính · Khoản chi">Khoản chi</option><option value="Tài chính · Miễn giảm">Miễn giảm</option><option value="Tài chính · Công khai báo cáo">Công khai báo cáo</option><option value="Tài chính · Số dư quỹ">Số dư quỹ</option><option value="Tài chính · Chứng từ">Chứng từ</option><option value="Tài chính · Khác">Khác (tài chính)</option></select></label></div>
       <div class="section-header" id="adminFeedbackSection" style="margin-top:12px;">
         <h3>Phản ánh & kiến nghị</h3>
         <span class="card-meta">Chỉ Ban điều hành được xem</span>
@@ -1511,8 +1511,12 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
           : '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="adminViewFeedbackHistory(\''+f.id+'\')">Lịch sử</button><button class="btn btn-outline btn-sm" onclick="openFeedbackReply(\''+f.id+'\')">'+(f.admin_reply?'Thêm phản hồi':'Trả lời')+'</button>'+statusAction+'<button class="btn btn-outline btn-sm" onclick="startTaskFromFeedback(\''+f.id+'\')">Tạo công việc liên quan</button><button class="btn btn-outline btn-sm" onclick="adminArchiveFeedback(\''+f.id+'\')">Lưu trữ</button></div>';
         return common+actions+'</div>';
       };
-      const activeFeedbacks = state.feedbacks.filter(f => f.archive_status !== 'Đã lưu trữ');
-      const archivedFeedbacks = state.feedbacks.filter(f => f.archive_status === 'Đã lưu trữ');
+      const feedbackTypeFilter = document.getElementById('adminFeedbackTypeFilter')?.value || 'all';
+      const matchesFeedbackType = f => feedbackTypeFilter === 'all'
+        || (feedbackTypeFilter === 'finance' && String(f.type || '').startsWith('Tài chính · '))
+        || f.type === feedbackTypeFilter;
+      const activeFeedbacks = state.feedbacks.filter(f => f.archive_status !== 'Đã lưu trữ' && matchesFeedbackType(f));
+      const archivedFeedbacks = state.feedbacks.filter(f => f.archive_status === 'Đã lưu trữ' && matchesFeedbackType(f));
       const feedbackCards = activeFeedbacks.map(f => feedbackCard(f,false)).join('') || '<p class="card-meta">Chưa có phản ánh đang quản lý.</p>';
       document.getElementById('feedbackList').innerHTML = '<p class="card-meta">Phản ánh được tiếp nhận và xử lý bởi Ban điều hành. Dùng mã truy cập riêng để theo dõi, chỉnh sửa hoặc gửi yêu cầu liên quan đến phản ánh đã gửi.</p>';
       const adminFeedbackList = document.getElementById('adminFeedbackList');
@@ -1831,7 +1835,9 @@ async function saveNewAdminPassword() {
     function openFeedbackModal(dt='Phản ánh sự cố') {
       const n = localStorage.getItem('nx_citizen_name')||'', x = localStorage.getItem('nx_citizen_xom')||'';
       const types = ['Phản ánh sự cố','Góp ý cộng đồng','Vệ sinh môi trường','An ninh trật tự','Hạ tầng, điện, nước, đường giao thông','Khác'];
-      const options = types.map(t => `<option value="${t}" ${dt===t?'selected':''}>${t}</option>`).join('');
+      const financeTopics = ['Tài chính · Khoản thu','Tài chính · Khoản chi','Tài chính · Miễn giảm','Tài chính · Công khai báo cáo','Tài chính · Số dư quỹ','Tài chính · Chứng từ','Tài chính · Khác'];
+      const options = types.map(t => `<option value="${t}" ${dt===t?'selected':''}>${t}</option>`).join('')
+        + `<optgroup label="Tài chính">${financeTopics.map(value => { const topic = value.split(' · ')[1]; return `<option value="${value}" ${dt===value?'selected':''}>${topic}</option>`; }).join('')}</optgroup>`;
       openModal('Gửi Phản ánh / Góp ý', `<div class="form-group"><label>Loại phản ánh *</label><select id="fbType" class="form-control">${options}</select></div><div class="form-group"><label>Người gửi</label><input id="fbAuthor" class="form-control" maxlength="120" value="${esc(n||(x?'Cư dân '+x:'Người dân Ninh Xá'))}"/></div><div class="form-group"><label>Địa điểm xảy ra <span style="font-weight:400;color:#64748b;">(không bắt buộc)</span></label><input id="fbLocation" class="form-control" maxlength="250" placeholder="Ví dụ: xóm 12, gần nhà văn hóa..."/></div><div class="form-group"><label>Nội dung *</label><textarea id="fbContent" class="form-control" maxlength="2000" placeholder="Mô tả cụ thể nội dung phản ánh..."></textarea></div><div class="form-group"><label>Tệp đính kèm <span style="font-weight:400;color:#64748b;">(không bắt buộc)</span></label><input id="fbImage" class="form-control" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple/><div class="card-meta" style="margin-top:4px;">Tối đa 5 tệp cho mỗi phản ánh; tối đa 3 ảnh và mỗi tài liệu không quá 10 MB. Hỗ trợ JPG, PNG, PDF, DOCX, XLSX. Ảnh được tự động nén; tài liệu giữ nguyên bản.</div></div><button id="submitFeedbackBtn" class="btn btn-primary btn-block" onclick="submitFeedback()">Gửi tới Ban điều hành</button>`);
     }
     async function compressFeedbackImage(file) {

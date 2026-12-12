@@ -770,7 +770,7 @@ Người dùng xác nhận áp dụng thống nhất ba nguyên tắc sau cho to
 - Đã thêm migration `20261226000000_feedback_document_attachments.sql`: bảng metadata tài liệu riêng tư, RLS bật và thu hồi quyền anon/authenticated, chỉ service_role được truy cập; bucket feedback-attachments vẫn private, cho phép PDF/DOCX/XLSX và ảnh hiện có, giới hạn 10 MB/tệp. Bổ sung trigger dùng advisory lock để kiểm tra tổng số ảnh + tài liệu tối đa 5.
 - Đã áp dụng migration nền trên Supabase Staging project `myxzhantovuukuxqldah`; sau đó cập nhật hàm trigger và hai trigger kiểm soát tổng số tệp bằng SQL. Chưa có tệp người dân thật nào được tải lên trong quá trình thay đổi.
 - Đã tạo Edge Function `feedback-attachment` với các thao tác: cấp signed upload URL sau khi xác thực mã truy cập phản ánh; xác minh kích thước và chữ ký nội dung PDF/DOCX/XLSX sau tải lên; hủy lượt tải chưa hoàn tất; danh sách và signed download URL chỉ dành cho tài khoản quản trị cố định. Function đã ACTIVE trên Staging, version 5, verify_jwt=false nhưng tự xác thực Origin, mã truy cập hoặc UID quản trị trong handler.
-- Đã cập nhật Edge Function `feedback-portal` version 7 trên Staging để khi xóa vĩnh viễn phản ánh đã lưu trữ, dọn cả ảnh cũ và tài liệu mới; giữ nguyên điều kiện xóa hiện có.
+- Đã cập nhật Edge Function `feedback-portal` version 8 trên Staging để khi xóa vĩnh viễn phản ánh đã lưu trữ, dọn cả ảnh cũ và tài liệu mới; giữ nguyên điều kiện xóa hiện có.
 - Đã cập nhật giao diện nguồn: biểu mẫu Người dân chọn chung ảnh/tài liệu; ảnh đi theo luồng nén cũ; tài liệu tải lên bằng signed upload URL; tổng số tệp và dung lượng được kiểm tra; workspace Quản lý phản ánh hiển thị nút tải tài liệu cho hồ sơ tương ứng. Giữ tương thích dữ liệu ảnh cũ.
 - Đã tăng Service Worker cache từ v1.19 lên v1.20 và đồng bộ validator để PWA tải giao diện mới.
 
@@ -785,3 +785,31 @@ Người dùng xác nhận áp dụng thống nhất ba nguyên tắc sau cho to
 - GitHub Actions run #687 (ID 48936354952) bị **CANCELLED** tại bước Initialize containers; toàn bộ bước kiểm tra mã nguồn bị skipped, nên không có kết quả CI hợp lệ. Cần một lần chạy CI hoàn chỉnh trước khi kết luận kiểm tra tự động đạt.
 
 - Không thay đổi Supabase Production, Vercel Production, `main`, không bật Push, không gửi thông báo cư dân. Tất cả còn chờ CI, deployment Staging và kiểm thử của người dùng.
+
+
+## 12/12/2026 – Bổ sung phân loại tài chính trong Gửi phản ánh và tài liệu đính kèm
+
+- Phạm vi đã được người dùng duyệt: không tạo phân hệ phản ánh tài chính độc lập; dùng chung phân hệ **Gửi phản ánh** trên trang Người dân, phân biệt bằng nhãn loại phản ánh và bộ lọc riêng ở workspace Quản lý phản ánh.
+- Biểu mẫu Người dân giữ nguyên các nhóm phản ánh hiện có và bổ sung nhóm **Tài chính** với 7 nhãn: Khoản thu, Khoản chi, Miễn giảm, Công khai báo cáo, Số dư quỹ, Chứng từ, Khác.
+- Workspace Quản lý phản ánh có bộ lọc Tất cả / Tài chính / từng nhãn tài chính; dữ liệu vẫn nằm trong danh sách phản ánh chung, không tạo luồng nghiệp vụ hoặc bảng phản ánh riêng cho tài chính.
+- Đã cập nhật Edge Function `feedback-create` version 12 để chấp nhận đúng các nhãn tài chính đã duyệt; đã bỏ ghi log lỗi chứa ngữ cảnh thông tin mã truy cập.
+- Đính kèm trong cùng biểu mẫu: JPG/PNG (đi theo luồng ảnh hiện có), PDF, DOCX, XLSX. Giới hạn hiện triển khai: tối đa 5 tệp tổng cộng/phản ánh, tối đa 3 ảnh; mỗi tệp gốc tối đa 10 MB. Nếu tải tài liệu thất bại sau khi phản ánh đã được nhận, giao diện báo rõ và giữ mã truy cập để người dân có thể tiếp tục liên hệ.
+- Đã áp dụng migration `feedback_document_attachments` trên Supabase Staging: bảng metadata riêng, RLS bật, thu hồi quyền anon/authenticated, chỉ service_role thao tác; bucket riêng tư; ba trigger kiểm soát tổng số ảnh + tài liệu không vượt 5.
+- Edge Function `feedback-attachment` ACTIVE version 6: kiểm tra Origin chính xác; giới hạn tốc độ trước khi kiểm tra mã truy cập; signed upload/download; xác minh dung lượng và chữ ký nội dung PDF/DOCX/XLSX; chỉ UID quản trị cố định được xem danh sách và mở tài liệu. Edge Function `feedback-portal` version 7 giữ luồng dọn tài liệu khi hồ sơ bị xóa vĩnh viễn theo điều kiện đã có.
+- Đã xác minh trực tiếp trên Supabase Staging: bảng `feedback_attachments` tồn tại; 3 trigger hoạt động; bucket không public; giới hạn 10,485,760 bytes; allow-list MIME gồm JPG/PNG/WebP/PDF/DOCX/XLSX; hiện chưa có bản ghi tài liệu thử nghiệm.
+- CI GitHub Actions run `48937633329` trên commit `9efd875b02d8e9d5c9dc65ee5ecc48d0a914f11b` đã **SUCCESS** toàn bộ: JavaScript, Service Worker, kiểm tra push fail-closed, CORS, chạy migrations PostgreSQL, kiểm tra dispatcher, Edge Function security invariants, fault-injection và type-check Deno.
+- Đã tạo Vercel Staging deployment `dpl_i9ZLZwCc4yrBGv4msiuYYW2w5v43`, trạng thái **READY**; alias ổn định `https://ninhxaso-staging.vercel.app/` đã được gán và xác minh trỏ đúng deployment này.
+- Trạng thái nghiệm thu: **đã triển khai lên Staging, chưa kiểm thử end-to-end trên iPhone và chưa được người dùng nghiệm thu**. Chưa có tệp thật được tải lên; chưa gửi thông báo/push cho cư dân.
+- Không thay đổi Supabase Production, Vercel Production hoặc nhánh `main`; không bật Push. Nhánh tính năng vẫn cần đối chiếu/cập nhật với commit mới nhất của nhánh Staging trước khi xem xét hợp nhất; chưa tạo PR hoặc merge.
+
+
+### Bổ sung kết quả triển khai NX-QA-005 — 12/12/2026
+
+- Đã bổ sung nhãn chính **Tài chính** và 7 nhãn phụ đã được người dùng duyệt vào đúng biểu mẫu **Gửi phản ánh** dùng chung: Khoản thu; Khoản chi; Miễn giảm; Công khai báo cáo; Số dư quỹ; Chứng từ; Khác. Giá trị nhãn được lưu cùng trường loại phản ánh hiện có theo dạng `Tài chính · [nhãn phụ]`; không tạo phân hệ, hộp thư hoặc quy trình phản ánh tài chính riêng.
+- Workspace **Quản lý phản ánh** được bổ sung bộ lọc lĩnh vực Tài chính (tất cả) và từng nhãn phụ; vẫn xử lý trong danh sách phản ánh hiện hữu. Tài liệu đính kèm không tự động chuyển vào kho tài liệu công khai của Quản lý tài chính.
+- Sửa kiểm tra CI và bộ dữ liệu dựng nền: bổ sung bảng `announcement_history` vào baseline kiểm thử theo cấu trúc Staging, đồng bộ RLS policy dùng scalar `(SELECT auth.uid())`; không thay đổi dữ liệu Staging thật ở phần này.
+- GitHub Actions run **#713**, ID `48937633329`, commit `9efd875b02d8e9d5c9dc65ee5ecc48d0a914f11b`: **SUCCESS** toàn bộ các bước, gồm kiểm tra JavaScript giao diện, Service Worker, kiểm tra tĩnh SQL/Push/CORS, chạy toàn bộ migration trong PostgreSQL kiểm thử, kiểm tra bảo mật Edge Function, kiểm thử Retry-After, kiểm thử fault-injection và Deno type-check.
+- Supabase Staging project `myxzhantovuukuxqldah`: Edge Functions hiện ACTIVE — `feedback-create` version 12, `feedback-attachment` version 6, `feedback-portal` version 8. Các function này có `verify_jwt=false` nhưng tự kiểm tra Origin, mã truy cập phản ánh hoặc UID quản trị ở phía server. Không bật Push.
+- Vercel Staging deployment `dpl_8Jax1CufbtHpgLCh7hdAEqzmWy14`: **READY**, source branch `feature/feedback-doc-attachments-2026-12-12`, commit `9efd875b02d8e9d5c9dc65ee5ecc48d0a914f11b`. Alias ổn định `https://ninhxaso-staging.vercel.app/` đã được gán và đối chiếu trong danh sách alias của deployment.
+- **Chưa nghiệm thu end-to-end trên iPhone**: chưa gửi phản ánh thử có tài liệu từ giao diện mới; chưa xác minh thực tế từng định dạng PDF/DOCX/XLSX trên thiết bị; chưa xác minh người quản lý tải mở tệp và luồng lỗi/hủy tải trên thiết bị. Chưa gửi phản ánh thật của người dân.
+- Trạng thái: **MÃ NGUỒN VÀ CI ĐẠT; SUPABASE STAGING VÀ VERCEL STAGING ĐÃ CẬP NHẬT; CHỜ NGƯỜI DÙNG KIỂM THỬ TRÊN iPHONE VÀ NGHIỆM THU.** Production, main và dữ liệu người dân không bị thay đổi.
