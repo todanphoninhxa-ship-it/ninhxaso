@@ -66,18 +66,23 @@ $function$;
 do $migration$
 begin
   if to_regclass('public.announcement_history') is not null then
-    execute $backfill$
-      update public.announcements a
-      set content_edited_at = h.last_content_edit
-      from (
-        select announcement_id, max(created_at) as last_content_edit
-        from public.announcement_history
-        where action = 'content_edited'
-        group by announcement_id
-      ) h
-      where a.id = h.announcement_id
-        and a.content_edited_at is null
-    $backfill$;
+    begin
+      execute $backfill$
+        update public.announcements a
+        set content_edited_at = h.last_content_edit
+        from (
+          select announcement_id, max(created_at) as last_content_edit
+          from public.announcement_history
+          where action = 'content_edited'
+          group by announcement_id
+        ) h
+        where a.id = h.announcement_id
+          and a.content_edited_at is null
+      $backfill$;
+    exception when undefined_table then
+      -- The optional history table may be removed between the existence check and backfill.
+      null;
+    end;
   end if;
 end;
 $migration$;
