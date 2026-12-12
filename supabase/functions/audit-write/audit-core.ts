@@ -2,7 +2,7 @@ export type AuditInput = {
   event_id: string;
   request_id?: string | null;
   action: string;
-  detail?: string | null;
+  detail: string;
   module: string;
   entity_type?: string | null;
   entity_id?: string | null;
@@ -30,11 +30,12 @@ export function validateAuditBody(value: unknown): {ok:true; input:AuditInput}|{
   if (body.request_id!=null && (typeof body.request_id!=="string" || !UUID.test(body.request_id))) return {ok:false,error:"request_id must be a UUID"};
   if (typeof body.action!=="string" || !Object.hasOwn(ACTION_MODULE,body.action)) return {ok:false,error:"Unsupported action"};
   if (body.module!==ACTION_MODULE[body.action]) return {ok:false,error:"Action/module mismatch"};
-  for (const key of ["detail","entity_type","entity_id","reason"]) {
+  if (typeof body.detail !== "string") return {ok:false,error:"detail must be a string"};
+  for (const key of ["entity_type","entity_id","reason"]) {
     const v=body[key];
     if (v!=null && typeof v!=="string") return {ok:false,error:key+" must be a string"};
   }
-  const limits:Record<string,number>={detail:1000,entity_type:80,entity_id:200,reason:1000};
+  const limits:Record<string,number>={detail:2000,entity_type:80,entity_id:200,reason:1000};
   for (const [key,max] of Object.entries(limits)) if (typeof body[key]==="string" && (body[key] as string).length>max) return {ok:false,error:key+" is too long"};
   for (const key of ["before_data","after_data"]) {
     const v=body[key];
@@ -43,7 +44,7 @@ export function validateAuditBody(value: unknown): {ok:true; input:AuditInput}|{
   }
   const input:AuditInput={
     event_id:body.event_id, request_id:(body.request_id as string|null|undefined)??null,
-    action:body.action as string, detail:(body.detail as string|null|undefined)??null,
+    action:body.action as string, detail:body.detail as string,
     module:body.module as string, entity_type:(body.entity_type as string|null|undefined)??null,
     entity_id:(body.entity_id as string|null|undefined)??null,
     before_data:(body.before_data as Record<string,unknown>|null|undefined)??null,

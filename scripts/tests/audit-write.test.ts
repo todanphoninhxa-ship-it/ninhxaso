@@ -43,3 +43,23 @@ Deno.test("same actor remains idempotent if the account email changes",()=>{
  const existing={...result.input,id:event.event_id,actor_user_id:"admin-1",actor_email:"old@example.test"};
  assert(matchesExisting(existing,result.input,"admin-1"),"email change incorrectly changed event identity");
 });
+
+
+Deno.test("requires detail as a string", () => {
+  assert(!validateAuditBody({...event, detail: undefined}).ok, "missing detail accepted");
+  assert(!validateAuditBody({...event, detail: null}).ok, "null detail accepted");
+});
+Deno.test("accepts detail up to 2000 characters", () => {
+  assert(validateAuditBody({...event, detail: "x".repeat(2000)}).ok, "2000-character detail rejected");
+});
+Deno.test("rejects detail longer than 2000 characters", () => {
+  assert(!validateAuditBody({...event, detail: "x".repeat(2001)}).ok, "oversized detail accepted");
+});
+Deno.test("accepts nullable request_id", () => {
+  assert(validateAuditBody({...event, request_id: null}).ok, "nullable request_id rejected");
+});
+Deno.test("rejects forbidden client-controlled identity and result fields", () => {
+  for (const key of ["actor_user_id","actor_email","result","source","created_at","role","is_admin"]) {
+    assert(!validateAuditBody({...event, [key]: "spoof"}).ok, "accepted forbidden field " + key);
+  }
+});

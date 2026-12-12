@@ -1820,8 +1820,22 @@ async function saveNewAdminPassword() {
     let nxAuditDbPromise = null;
     let nxAuditFlushPromise = null;
     let nxAuditRetryTimer = null;
-    const NX_AUDIT_RETRY_BASE_MS = 3000;
-    const NX_AUDIT_RETRY_MAX_MS = 5 * 60 * 1000;
+    const NX_AUDIT_RETRY_BASE_MS = 2000;
+    const NX_AUDIT_RETRY_MAX_MS = 15 * 60 * 1000;
+    function auditRetryDelay(attempts) {
+      const base = Math.min(NX_AUDIT_RETRY_MAX_MS, NX_AUDIT_RETRY_BASE_MS * Math.pow(2, Math.min(attempts - 1, 20)));
+      return Math.min(NX_AUDIT_RETRY_MAX_MS, Math.round(base * (0.8 + Math.random() * 0.4)));
+    }
+    function auditRetryAfterMs(value) {
+      if (!value) return null;
+      const seconds = Number(value);
+      if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+      const date = Date.parse(value);
+      return Number.isFinite(date) ? Math.max(0, date - Date.now()) : null;
+    }
+    function auditErrorMessage(result, fallback) {
+      return result?.error?.message || result?.error?.code || fallback;
+    }
 
     function auditNotice(message, kind='warning') {
       let node = document.getElementById('nxAuditQueueNotice');
@@ -1919,41 +1933,33 @@ async function saveNewAdminPassword() {
       }
       const response = await fetch(SUPABASE_URL + '/functions/v1/audit-write', {
         method:'POST',
-        headers:{
-          'Authorization':'Bearer '+session.access_token,
-          'apikey':SUPABASE_KEY,
-          'Content-Type':'application/json'
-        },
+        headers:{'Authorization':'Bearer '+session.access_token,'apikey':SUPABASE_KEY,'Content-Type':'application/json'},
         body:JSON.stringify(item.payload)
       });
       let result={};
       try { result=await response.json(); } catch {}
-      if (response.ok && (result.status==='RECORDED'||result.status==='ALREADY_RECORDED')) {
+      if ((response.status===200 && result.status==='ALREADY_RECORDED') ||
+          (response.status===201 && result.status==='RECORDED')) {
         await auditQueueDelete(item.event_id);
         return 'confirmed';
       }
+      const message=auditErrorMessage(result,'Máy chủ trả về HTTP '+response.status);
       if (response.status===401) {
-        await auditQueueUpdate(item.event_id,{status:'blocked_auth',last_error:'Phiên đăng nhập hết hạn hoặc không hợp lệ.'});
-        return 'blocked_auth';
+        await auditQueueUpdate(item.event_id,{status:'blocked_auth',last_error:message}); return 'blocked_auth';
       }
       if (response.status===403) {
-        await auditQueueUpdate(item.event_id,{status:'blocked_permission',last_error:'Tài khoản không có quyền ghi nhật ký.'});
-        return 'blocked_permission';
+        await auditQueueUpdate(item.event_id,{status:'blocked_permission',last_error:message}); return 'blocked_permission';
       }
       if (response.status===409) {
-        await auditQueueUpdate(item.event_id,{status:'conflict',last_error:'Mã sự kiện đã được dùng cho nội dung khác. Cần kiểm tra thủ công.'});
-        return 'conflict';
+        await auditQueueUpdate(item.event_id,{status:'conflict',last_error:message}); return 'conflict';
       }
-      if (response.status===400||response.status===413) {
-        await auditQueueUpdate(item.event_id,{status:'invalid',last_error:result.error||'Dữ liệu nhật ký không hợp lệ.'});
-        return 'invalid';
+      if ([400,405,413,415].includes(response.status) || ![429,500,503].includes(response.status)) {
+        await auditQueueUpdate(item.event_id,{status:'invalid',last_error:message}); return 'invalid';
       }
       const attempts=(Number(item.attempt_count)||0)+1;
-      const delay=Math.min(NX_AUDIT_RETRY_MAX_MS,NX_AUDIT_RETRY_BASE_MS*Math.pow(2,Math.min(attempts-1,7)));
-      await auditQueueUpdate(item.event_id,{
-        status:'retry_wait',attempt_count:attempts,last_error:result.error||('Máy chủ trả về HTTP '+response.status),
-        next_attempt_at:Date.now()+delay
-      });
+      const retryAfter=response.status===429 ? auditRetryAfterMs(response.headers.get('Retry-After')) : null;
+      const delay=retryAfter===null ? auditRetryDelay(attempts) : Math.min(NX_AUDIT_RETRY_MAX_MS,retryAfter);
+      await auditQueueUpdate(item.event_id,{status:'retry_wait',attempt_count:attempts,last_error:message,next_attempt_at:Date.now()+delay});
       scheduleAuditQueueRetry(delay);
       return 'retry_wait';
     }
@@ -1984,7 +1990,7 @@ async function saveNewAdminPassword() {
             if (status==='retry_wait') break;
           } catch (error) {
             const attempts=(Number(item.attempt_count)||0)+1;
-            const delay=Math.min(NX_AUDIT_RETRY_MAX_MS,NX_AUDIT_RETRY_BASE_MS*Math.pow(2,Math.min(attempts-1,7)));
+            const delay=auditRetryDelay(attempts);
             await auditQueueUpdate(item.event_id,{status:'retry_wait',attempt_count:attempts,last_error:'Không kết nối được máy chủ kiểm toán.',next_attempt_at:Date.now()+delay});
             scheduleAuditQueueRetry(delay);
             break;
@@ -2004,9 +2010,9 @@ async function saveNewAdminPassword() {
       const module=auditModuleForAction(action);
       if (!module) { auditNotice('Không xác định được phân hệ của thao tác; nhật ký chưa được gửi.'); return false; }
       const eventId=auditUuid();
-      const requestId=metadata.request_id || auditUuid();
+      const requestId=metadata.request_id || null;
       const payload={
-        event_id:eventId, request_id:requestId, action, detail:String(detail??'').slice(0,1000),
+        event_id:eventId, request_id:requestId, action, detail:String(detail??'').slice(0,2000),
         module, entity_type:metadata.entity_type||null, entity_id:metadata.entity_id==null?null:String(metadata.entity_id).slice(0,200),
         before_data:metadata.before_data||null, after_data:metadata.after_data||null, reason:metadata.reason||null
       };
