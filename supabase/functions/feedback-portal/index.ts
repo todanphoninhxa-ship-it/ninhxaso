@@ -142,10 +142,12 @@ Deno.serve(async (req: Request) => {
         return json({ success: true, events: data || [] });
       }
 
-      if (!/^[0-9a-f-]{36}$/i.test(body.feedbackId || "")) return json({ error: "Mã phản ánh không hợp lệ." }, 400);
-      const row = await getFeedback(db, body.feedbackId);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.feedbackId || "")) {
+        return json({ error: "Mã phản ánh không hợp lệ." }, 400);
+      }
 
       if (action === "admin_history") {
+        const row = await getFeedback(db, body.feedbackId);
         const [statuses, edits, responses, requests, events] = await Promise.all([
           db.from("feedback_status_history").select("*").eq("feedback_id", row.id).order("created_at"),
           db.from("feedback_content_history").select("*").eq("feedback_id", row.id).order("created_at"),
@@ -153,182 +155,100 @@ Deno.serve(async (req: Request) => {
           db.from("feedback_change_requests").select("*").eq("feedback_id", row.id).order("requested_at", { ascending: false }),
           db.from("feedback_events").select("*").eq("feedback_id", row.id).order("created_at"),
         ]);
-        if ([statuses,edits,responses,requests,events].some(x => x.error)) {
+        if ([statuses, edits, responses, requests, events].some(x => x.error)) {
           throw new Error("Không tải đầy đủ được lịch sử phản ánh.");
         }
         await recordAdminAudit(db, admin, "XEM_LICH_SU_PHAN_ANH", row.id,
           null, { history_sections: ["status", "content", "responses", "requests", "events"] });
         return json({
           success: true,
-          history: { statuses: statuses.data || [], edits: edits.data || [],
-            responses: responses.data || [], requests: requests.data || [], events: events.data || [] },
+          history: {
+            statuses: statuses.data || [], edits: edits.data || [],
+            responses: responses.data || [], requests: requests.data || [],
+            events: events.data || [],
+          },
         });
       }
 
-      if (action === "admin_status") {
-        const next = body.status;
-        const reason = typeof body.reason === "string" ? body.reason.trim() : "";
-        if (!PROCESSING.includes(next)) return json({ error: "Trạng thái xử lý không hợp lệ." }, 400);
-        if (next === row.status) return json({ success: true, unchanged: true });
-        const allowedTransitions: Record<string, string[]> = {
-          "Chờ xử lý": ["Đang xử lý"],
-          "Đang xử lý": ["Đã xử lý"],
-          "Đã xử lý": ["Đang xử lý"],
-        };
-        if (!(allowedTransitions[row.status] || []).includes(next)) {
-          return json({ error: "Không thể chuyển trạng thái theo chiều này. Chỉ được bắt đầu xử lý, xác nhận hoàn thành hoặc mở lại phản ánh đã xử lý." }, 409);
-        }
-        const now = new Date().toISOString();
-        const patch: Record<string, unknown> = { status: next };
-        if (next === "Đang xử lý") {
-          patch.started_at = now;
-          if (row.status === "Đã xử lý") {
-            patch.completed_at = null;
-            patch.resolution_cycle = (row.resolution_cycle || 1) + 1;
+      const mutationActions = new Set([
+        "admin_status", "admin_reply", "admin_archive", "admin_restore",
+        "admin_delete", "admin_review_request",
+      ]);
+      if (!mutationActions.has(action)) return json({ error: "Thao tác không hợp lệ." }, 400);
+
+      let payload: Record<string, unknown>;
+      switch (action) {
+        case "admin_status":
+          if (!PROCESSING.includes(body.status)) return json({ error: "Trạng thái xử lý không hợp lệ." }, 400);
+          payload = { status: body.status, reason: typeof body.reason === "string" ? body.reason.trim() : "" };
+          break;
+        case "admin_reply":
+          if (!validText(body.response, 2, 2000)) return json({ error: "Nội dung phản hồi phải từ 2 đến 2.000 ký tự." }, 400);
+          payload = { response: body.response.trim() };
+          break;
+        case "admin_archive":
+        case "admin_restore":
+          payload = { reason: typeof body.reason === "string" ? body.reason.trim() : "" };
+          break;
+        case "admin_delete":
+          payload = { reason: typeof body.reason === "string" ? body.reason.trim() : "" };
+          break;
+        case "admin_review_request":
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId || "")
+            || !["approve", "reject"].includes(body.decision)
+            || !validText(body.reviewReason, 5, 1000)) {
+            return json({ error: "Thông tin xét duyệt không hợp lệ." }, 400);
           }
-        }
-        if (next === "Đã xử lý") patch.completed_at = now;
-        const { error } = await db.from("feedbacks").update(patch)
-          .eq("id", row.id).eq("status", row.status).eq("archive_status", "Đang quản lý");
-        if (error) throw new Error("Không cập nhật được trạng thái.");
-        const updated = await getFeedback(db, row.id);
-        if (updated.status !== next) return json({ error: "Phản ánh vừa được thay đổi ở phiên khác. Vui lòng tải lại." }, 409);
-        const { error: historyError } = await db.from("feedback_status_history").insert({
-          feedback_id: row.id, old_status: row.status, new_status: next,
-          old_archive_status: row.archive_status, new_archive_status: row.archive_status,
-          actor_type: "admin", actor_user_id: actorId, reason: reason || null,
-        });
-        if (historyError) throw new Error("Đã đổi trạng thái nhưng chưa ghi được lịch sử. Vui lòng báo quản trị.");
-        await recordEvent(db, row.id, next === "Đang xử lý" && row.status === "Đã xử lý" ? "reopened" : "status_changed", "admin", actorId, reason || null, { from: row.status, to: next, cycle: updated.resolution_cycle });
-        await recordAdminAudit(db, admin, "DOI_TRANG_THAI_PHAN_ANH", row.id,
-          { status: row.status, resolution_cycle: row.resolution_cycle || 1 },
-          { status: next, resolution_cycle: updated.resolution_cycle || 1 }, reason || null);
-        return json({ success: true });
+          payload = {
+            requestId: body.requestId,
+            decision: body.decision,
+            reviewReason: body.reviewReason.trim(),
+          };
+          break;
+        default:
+          return json({ error: "Thao tác không hợp lệ." }, 400);
       }
 
-      if (action === "admin_reply") {
-        if (!validText(body.response, 2, 2000)) return json({ error: "Nội dung phản hồi phải từ 2 đến 2.000 ký tự." }, 400);
-        const response = body.response.trim();
-        const { error: responseError } = await db.from("feedback_responses").insert({
-          feedback_id: row.id, response, cycle_no: row.resolution_cycle || 1, created_by: actorId,
-        });
-        if (responseError) throw new Error("Không lưu được lịch sử phản hồi.");
-        const { error } = await db.from("feedbacks").update({ admin_reply: response }).eq("id", row.id);
-        if (error) throw new Error("Không cập nhật được phản hồi mới nhất.");
-        await recordEvent(db, row.id, "admin_replied", "admin", actorId, null, { cycle: row.resolution_cycle || 1 });
-        await recordAdminAudit(db, admin, "PHAN_HOI_PHAN_ANH", row.id,
-          { has_admin_reply: !!row.admin_reply, resolution_cycle: row.resolution_cycle || 1 },
-          { has_admin_reply: true, resolution_cycle: row.resolution_cycle || 1 });
-        return json({ success: true });
-      }
-
-      if (action === "admin_archive" || action === "admin_restore") {
-        const next = action === "admin_archive" ? "Đã lưu trữ" : "Đang quản lý";
-        const reason = typeof body.reason === "string" ? body.reason.trim() : "";
-        if (action === "admin_archive" && row.archive_status !== "Đang quản lý") return json({ error: "Phản ánh đã được lưu trữ." }, 409);
-        if (action === "admin_restore" && row.archive_status !== "Đã lưu trữ") return json({ error: "Phản ánh không nằm trong lưu trữ." }, 409);
-        const patch = next === "Đã lưu trữ"
-          ? { archive_status: next, archived_at: new Date().toISOString() }
-          : { archive_status: next, archived_at: null };
-        const { data: changed, error } = await db.from("feedbacks").update(patch)
-          .eq("id", row.id).eq("archive_status", row.archive_status)
-          .select("id,archive_status").maybeSingle();
-        if (error) throw new Error("Không cập nhật được trạng thái lưu trữ.");
-        if (!changed || changed.archive_status !== next) return json({ error: "Phản ánh vừa được thay đổi ở phiên khác. Vui lòng tải lại." }, 409);
-        const { error: historyError } = await db.from("feedback_status_history").insert({
-          feedback_id: row.id, old_status: row.status, new_status: row.status,
-          old_archive_status: row.archive_status, new_archive_status: next,
-          actor_type: "admin", actor_user_id: actorId, reason: reason || null,
-        });
-        if (historyError) throw new Error("Đã cập nhật lưu trữ nhưng chưa ghi được lịch sử.");
-        await recordEvent(db, row.id, action === "admin_archive" ? "archived" : "restored", "admin", actorId, reason || null);
-        await recordAdminAudit(db, admin, action === "admin_archive" ? "LUU_TRU_PHAN_ANH" : "KHOI_PHUC_PHAN_ANH",
-          row.id, { archive_status: row.archive_status }, { archive_status: next }, reason || null);
-        return json({ success: true });
+      // The RPC commits the feedback mutation, module history, feedback event
+      // and central audit row in one PostgreSQL transaction.
+      const { data: mutation, error: mutationError } = await db.rpc("nx_admin_feedback_mutation", {
+        p_action: action,
+        p_feedback_id: body.feedbackId,
+        p_actor_user_id: actorId,
+        p_actor_email: admin.email ?? null,
+        p_payload: payload,
+      });
+      if (mutationError) throw new Error("Không thực hiện được thao tác nguyên tử trên phản ánh: " + mutationError.message);
+      if (!mutation?.success) {
+        const status = Number.isInteger(mutation?.status) ? mutation.status : 500;
+        return json({ error: mutation?.error || "Không thực hiện được thao tác." }, status);
       }
 
       if (action === "admin_delete") {
-        if (row.archive_status !== "Đã lưu trữ") return json({ error: "Chỉ được xóa vĩnh viễn phản ánh đã lưu trữ." }, 409);
-        const paths = Array.isArray(row.image_paths) && row.image_paths.length
-          ? row.image_paths : (row.image_path ? [row.image_path] : []);
-        const deleteReason = validText(body.reason, 5, 1000) ? body.reason.trim() : "Xóa vĩnh viễn theo xác nhận quản trị";
-        const { data: deleteEvent, error: eventError } = await db.from("feedback_events").insert({
-          feedback_id: row.id, event_type: "permanent_delete_started", actor_type: "admin",
-          actor_user_id: actorId, reason: deleteReason, details: { attachmentCount: paths.length },
-        }).select("id").single();
-        if (eventError || !deleteEvent) throw new Error("Không tạo được nhật ký xóa vĩnh viễn.");
-        await recordAdminAudit(db, admin, "BAT_DAU_XOA_PHAN_ANH", row.id,
-          { archive_status: row.archive_status, attachment_count: paths.length },
-          { deletion_started: true }, deleteReason, "initiated");
-        const { data: deleted, error } = await db.from("feedbacks").delete()
-          .eq("id", row.id).eq("archive_status", "Đã lưu trữ").select("id").maybeSingle();
-        if (error || !deleted) {
-          await db.from("feedback_events").update({ event_type: "permanent_delete_failed" }).eq("id", deleteEvent.id);
-          await recordAdminAudit(db, admin, "XOA_PHAN_ANH_THAT_BAI", row.id,
-            { deletion_started: true }, { deleted: false }, deleteReason, "failure");
-          throw new Error("Không xóa được dữ liệu phản ánh.");
-        }
-        await recordAdminAudit(db, admin, "XOA_PHAN_ANH_VINH_VIEN", row.id,
-          { archive_status: row.archive_status, attachment_count: paths.length },
-          { deleted: true }, deleteReason, "success");
+        const paths = Array.isArray(mutation.attachment_paths) ? mutation.attachment_paths : [];
         let cleanupPending = false;
         if (paths.length) {
           const { error: storageError } = await db.storage.from("feedback-attachments").remove(paths);
           cleanupPending = !!storageError;
         }
-        await db.from("feedback_events").update({
+        const { error: eventUpdateError } = await db.from("feedback_events").update({
           event_type: "permanently_deleted",
-          details: { attachmentCount: paths.length, attachmentCleanupPending: cleanupPending },
-        }).eq("id", deleteEvent.id);
-        return json({ success: true, attachmentCleanupPending: cleanupPending });
+          details: {
+            attachmentCount: paths.length,
+            attachmentCleanupPending: cleanupPending,
+          },
+        }).eq("id", mutation.delete_event_id);
+        if (eventUpdateError) {
+          console.error("Feedback deletion committed but cleanup status could not be recorded:", eventUpdateError);
+        }
+        return json({
+          success: true,
+          attachmentCleanupPending: cleanupPending,
+          cleanupStatusRecorded: !eventUpdateError,
+        });
       }
 
-      if (action === "admin_review_request") {
-        const requestId = body.requestId;
-        const decision = body.decision;
-        const reviewReason = typeof body.reviewReason === "string" ? body.reviewReason.trim() : "";
-        if (!/^[0-9a-f-]{36}$/i.test(requestId || "") || !["approve", "reject"].includes(decision)) {
-          return json({ error: "Thông tin xét duyệt không hợp lệ." }, 400);
-        }
-        if (reviewReason.length < 5 || reviewReason.length > 1000) return json({ error: "Lý do xét duyệt phải từ 5 đến 1.000 ký tự." }, 400);
-        const { data: request, error: requestError } = await db.from("feedback_change_requests").select("*")
-          .eq("id", requestId).eq("feedback_id", row.id).maybeSingle();
-        if (requestError || !request || request.status !== "Chờ xem xét") return json({ error: "Yêu cầu không còn chờ xem xét." }, 409);
-        if (decision === "approve" && request.request_type === "correction") {
-          const proposed = await validateProposed(request.proposed_values);
-          if (!proposed) return json({ error: "Nội dung đính chính không hợp lệ." }, 400);
-          const oldValues = snapshot(row);
-          const newValues = { ...oldValues, ...proposed };
-          const { error: updateError } = await db.from("feedbacks").update(proposed).eq("id", row.id);
-          if (updateError) throw new Error("Không áp dụng được nội dung đính chính.");
-          const { error: historyError } = await db.from("feedback_content_history").insert({
-            feedback_id: row.id, action: "admin_approved_correction", actor_type: "admin",
-            actor_user_id: actorId, old_values: oldValues, new_values: newValues, reason: request.reason,
-          });
-          if (historyError) throw new Error("Đã cập nhật nhưng chưa ghi được lịch sử đính chính.");
-        }
-        if (decision === "approve" && request.request_type === "withdrawal") {
-          const { error: withdrawError } = await db.from("feedbacks").update({
-            citizen_withdrawn_at: new Date().toISOString(), citizen_withdrawal_reason: request.reason,
-          }).eq("id", row.id);
-          if (withdrawError) throw new Error("Không chấp thuận được yêu cầu thu hồi.");
-        }
-        const nextRequestStatus = decision === "approve" ? "Đã chấp thuận" : "Đã từ chối";
-        const { error: reviewError } = await db.from("feedback_change_requests").update({
-          status: nextRequestStatus, review_reason: reviewReason,
-          reviewed_at: new Date().toISOString(), reviewed_by: actorId,
-        }).eq("id", request.id).eq("status", "Chờ xem xét");
-        if (reviewError) throw new Error("Không lưu được kết quả xét duyệt.");
-        await recordEvent(db, row.id, "change_request_" + decision, "admin", actorId, reviewReason, { requestId, requestType: request.request_type });
-        const requestAction = request.request_type === "correction"
-          ? (decision === "approve" ? "DUYET_YEU_CAU_DINH_CHINH" : "TU_CHOI_YEU_CAU_DINH_CHINH")
-          : (decision === "approve" ? "DUYET_YEU_CAU_THU_HOI" : "TU_CHOI_YEU_CAU_THU_HOI");
-        await recordAdminAudit(db, admin, requestAction, row.id,
-          { request_status: request.status, request_type: request.request_type },
-          { request_status: nextRequestStatus, request_type: request.request_type },
-          reviewReason);
-        return json({ success: true });
-      }
+      return json({ success: true, unchanged: mutation.unchanged === true });
     } catch (error) {
       console.error("Admin feedback action failed:", error);
       return json({ error: error instanceof Error ? error.message : "Có lỗi khi xử lý phản ánh." }, 500);
