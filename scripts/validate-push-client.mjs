@@ -50,7 +50,24 @@ verifyPushControlsRefreshPattern();
 requireText(pushControlsRefreshPattern, "push controls refresh after initial Supabase synchronization");
 requireText(/if \(citizenEnable\) citizenEnable\.disabled = !ready;/, "citizen opt-in is disabled while client is not ready");
 requireText(/if \(adminEnable\) adminEnable\.disabled = !ready \|\| !isAdmin\(\);/, "admin opt-in requires both readiness and admin identity");
-requireText(/id="citizenPushEnableBtn"[^>]*disabled/, "citizen opt-in starts disabled");
+const citizenPushControlIdPattern = /id\s*=\s*["']citizenPush(?:Enable|Disable)Btn["']/i;
+
+function verifyCitizenPushControlsRemainAbsent() {
+  const cases = [
+    { name: "no citizen push controls are present", source: '<section id="citizenPushStatus"></section>', expected: false },
+    { name: "citizen enable control is detected", source: '<button id="citizenPushEnableBtn" disabled></button>', expected: true },
+    { name: "citizen disable control is detected", source: '<button id="citizenPushDisableBtn" disabled></button>', expected: true },
+  ];
+
+  for (const testCase of cases) {
+    if (citizenPushControlIdPattern.test(testCase.source) !== testCase.expected) {
+      throw new Error("Push client check self-test failed: " + testCase.name);
+    }
+  }
+}
+
+verifyCitizenPushControlsRemainAbsent();
+forbidText(citizenPushControlIdPattern, "citizen push enable/disable controls remain absent while the feature is disabled");
 requireText(/id="adminPushEnableBtn"[^>]*disabled/, "admin opt-in starts disabled");
 
 // Permission prompts and subscription creation must remain inside an explicit user action.
