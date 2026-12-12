@@ -79,10 +79,10 @@ const feedbackMultipleAttachments = read("20261225000000_feedback_multiple_attac
 const feedbackDocumentAttachments = read("20261226000000_feedback_document_attachments.sql");
 const feedbackIdempotency = read("20261216010000_feedback_idempotency.sql");
 const feedbackDocumentFunction = fs.readFileSync("supabase/functions/feedback-attachment/index.ts", "utf8");
-requireText(feedbackDocumentAttachments, /create table if not exists public\\.feedback_attachments[\\s\\S]*?enable row level security/i, "feedback attachments: private metadata table with RLS");
-requireText(feedbackDocumentAttachments, /revoke all on public\\.feedback_attachments from anon, authenticated/i, "feedback attachments: client table access revoked");
-requireText(feedbackDocumentAttachments, /grant all on public\\.feedback_attachments to service_role/i, "feedback attachments: service role access");
-requireText(feedbackDocumentAttachments, /file_size_limit = 10485760[\\s\\S]*?application\\/pdf[\\s\\S]*?wordprocessingml\\.document[\\s\\S]*?spreadsheetml\\.sheet/i, "feedback attachments: private bucket allows supported document MIME types up to 10 MB");
+requireText(feedbackDocumentAttachments, /create table if not exists public\.feedback_attachments[\\s\\S]*?enable row level security/i, "feedback attachments: private metadata table with RLS");
+requireText(feedbackDocumentAttachments, /revoke all on public\.feedback_attachments from anon, authenticated/i, "feedback attachments: client table access revoked");
+requireText(feedbackDocumentAttachments, /grant all on public\.feedback_attachments to service_role/i, "feedback attachments: service role access");
+requireText(feedbackDocumentAttachments, /file_size_limit = 10485760[\\s\\S]*?application\\/pdf[\\s\\S]*?wordprocessingml\.document[\\s\\S]*?spreadsheetml\.sheet/i, "feedback attachments: private bucket allows supported document MIME types up to 10 MB");
 requireText(feedbackDocumentAttachments, /nx_enforce_feedback_attachment_total[\\s\\S]*?pg_advisory_xact_lock[\\s\\S]*?at most five files/i, "feedback attachments: atomic combined five-file cap");
 requireText(feedbackDocumentFunction, /action === "prepare"[\\s\\S]*?createSignedUploadUrl[\\s\\S]*?MAX_BYTES/i, "feedback attachment endpoint: authenticated private upload preparation");
 requireText(feedbackDocumentFunction, /action === "finalize"[\\s\\S]*?signatureOk[\\s\\S]*?status: "uploaded"/i, "feedback attachment endpoint: server-side upload verification");
