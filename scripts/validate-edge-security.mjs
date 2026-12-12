@@ -26,7 +26,7 @@ function assertNoConsoleLogging(key, code) {
     const approvedMetrics =
       'const metrics = { component: "push-dispatch", claimed: claimedEvents, processed, failed, yielded, duration_ms: durationMs };';
     const approvedMetricsLog =
-      /^[ \\t]*console\\.info\\(JSON\\.stringify\\(metrics\\)\\);[ \\t]*$/gm;
+      /^[ \t]*console\.info\(JSON\.stringify\(metrics\)\);[ \t]*$/gm;
     const matches = [...code.matchAll(approvedMetricsLog)];
 
     if (!code.includes(approvedMetrics) || matches.length !== 1) {
