@@ -2690,7 +2690,12 @@ async function saveNewAdminPassword() {
       const logged = await logTaskEvent(taskId, 'attachment_added', 'Thêm tài liệu đính kèm: ' + file.name, null, {
         attachment_id: meta.id, file_name: file.name, mime_type: mime, file_size: file.size
       });
-      if (!logged) throw new Error(file.name + ': tệp đã tải lên nhưng chưa ghi được lịch sử kiểm toán.');
+      if (!logged) throw new Error(file.name + ': tệp đã tải lên nhưng chưa ghi được lịch sử chi tiết.');
+      const auditOk=await logAudit('THEM_TEP_CONG_VIEC',taskId,{
+        entity_type:'task_attachment',entity_id:meta.id,
+        after_data:{mime_type:mime,file_size:file.size}
+      });
+      if(!auditOk) throw new Error(file.name + ': tệp đã tải lên nhưng nhật ký kiểm toán trung tâm chưa đồng bộ.');
       return meta.id;
     }
     async function uploadTaskFiles(taskId, files) {
@@ -2714,8 +2719,13 @@ async function saveNewAdminPassword() {
           attachment_id: row.id, file_name: row.original_name, status: 'active'
         }, { attachment_id: row.id, file_name: row.original_name, status: 'removed', retained_in_archive: true });
         if (!logged) auditFailed = true;
+        const auditOk=await logAudit('GO_TEP_CONG_VIEC',taskId,{
+          entity_type:'task_attachment',entity_id:row.id,
+          before_data:{status:'active'},after_data:{status:'removed',retained_in_archive:true}
+        });
+        if(!auditOk) auditFailed=true;
       }
-      if (auditFailed) throw new Error('Tệp đã được gỡ khỏi nội dung hiện tại và vẫn được lưu trữ, nhưng có sự kiện chưa ghi được vào lịch sử. Cần kiểm tra nhật ký.');
+      if (auditFailed) throw new Error('Tệp đã được gỡ khỏi nội dung hiện tại và vẫn được lưu trữ, nhưng có sự kiện chưa ghi được vào nhật ký kiểm toán. Cần kiểm tra nhật ký.');
       return data || [];
     }
     async function openTaskAttachmentPreview(id) {
@@ -2778,11 +2788,14 @@ async function saveNewAdminPassword() {
       if(src) linked=await logTaskEvent(data.id,'linked_feedback','Liên kết với phản ánh #'+src.id,null,{source_feedback_id:src.id,source_feedback_type:src.type,source_feedback_location:src.location||null});
       window.nxTaskSourceFeedback=null;
       const uploadErrors = await uploadTaskFiles(data.id, files);
-      await logAudit('THEM_CONG_VIEC', title, { entity_type:'task', entity_id:data.id });
+      const auditOk=await logAudit('THEM_CONG_VIEC', title, { entity_type:'task', entity_id:data.id,
+        after_data:{title,description,assignee:assignee||'Ban điều hành TDP',deadline:deadline||null,status:'Chưa bắt đầu'},
+        before_data:null });
       closeModal();
       await syncAllData();
       showAdminWorkspace('tasks');
-      if (!logged || !linked) alert('Công việc đã lưu nhưng nhật ký hoặc liên kết phản ánh chưa ghi đủ. Vui lòng kiểm tra lịch sử công việc.');
+      if (!logged || !linked) alert('Công việc đã lưu nhưng lịch sử chi tiết hoặc liên kết phản ánh chưa ghi đủ. Vui lòng kiểm tra lịch sử công việc.');
+      if (!auditOk) alert('Công việc đã lưu nhưng nhật ký kiểm toán trung tâm đang chờ đồng bộ.');
       if (uploadErrors.length) alert('Công việc đã được tạo, nhưng một số tệp chưa tải lên thành công:\n' + uploadErrors.join('\n'));
     }
     async function openTaskEditModal(id) {
