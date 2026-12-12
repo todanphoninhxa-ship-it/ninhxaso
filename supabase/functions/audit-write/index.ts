@@ -48,7 +48,7 @@ function isTemporaryServiceError(error:unknown):boolean {
 
 Deno.serve(async(req:Request)=>{
   if (req.method==="OPTIONS") return new Response("ok",{headers:corsHeaders});
-  if (req.method!=="POST") return apiError("METHOD_NOT_ALLOWED","Method not allowed.",405,false);
+  if (req.method !== "POST") return apiError("METHOD_NOT_ALLOWED","Method not allowed.",405,false);
   if (req.headers.get("origin")!==allowedOrigin) return apiError("FORBIDDEN","Origin not allowed.",403,false);
   const contentType=(req.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
   if (contentType!=="application/json") return apiError("UNSUPPORTED_MEDIA_TYPE","Content-Type must be application/json.",415,false);
