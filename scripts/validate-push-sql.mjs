@@ -424,7 +424,7 @@ requireText(auditWriter, /createClient\(url,serviceKey/i, "audit-write uses the 
 requireText(auditWriter, /from\("audit_logs"\)\.insert\(row\)/i, "audit-write retains its INSERT path");
 requireText(auditWriter, /from\("audit_logs"\)[\s\S]*?select\([\s\S]*?\.eq\("id",input\.event_id\)/i, "audit-write retains its duplicate-event SELECT path");
 requireText(auditLogsImmutable, /GRANT SELECT, INSERT ON TABLE public\.audit_logs TO service_role/i, "audit-write service role retains only SELECT and INSERT");
-requireText(auditLogsImmutable, /REVOKE ALL PRIVILEGES ON TABLE public\.audit_logs[\\s\\S]*?FROM PUBLIC, anon, authenticated, service_role/i, "audit log application privileges are reset before narrow grants");
+requireText(auditLogsImmutable, /REVOKE ALL PRIVILEGES ON TABLE public\.audit_logs[\s\S]*?FROM PUBLIC, anon, authenticated, service_role/i, "audit log application privileges are reset before narrow grants");
 requireText(auditLogsImmutable, /BEFORE UPDATE OR DELETE ON public\.audit_logs/i, "audit log row mutations are blocked by a trigger");
 requireText(auditLogsImmutable, /BEFORE TRUNCATE ON public\.audit_logs/i, "audit log truncation is blocked by a statement trigger");
 requireText(auditLogsImmutable, /ERRCODE = '55000'/i, "append-only trigger fails with a stable SQLSTATE");
