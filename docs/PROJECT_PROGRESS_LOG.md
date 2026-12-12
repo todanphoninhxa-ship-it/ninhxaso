@@ -731,3 +731,13 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Cập nhật tiếp sau triển khai: Vercel Staging deployment **dpl_6DhF1NVFN8kfXwwNZMpw45K5vdVp** đã ở trạng thái **READY**, target staging; alias ổn định https://ninhxaso-staging.vercel.app/ đã chuyển sang deployment mới và được đọc lại xác nhận đúng deployment. Bộ file deploy gồm index.html, communication.js, sw.js, manifest.json và hai SVG notification, nằm dưới src/ theo outputDirectory hiện có.
 - GitHub Actions run #654 (ID 48924075048, commit 6683f83f7bd32c733b73b457acc06968d769a277) thất bại tại bước “Validate Service Worker navigation fallback”; các bước sau bị skip. Đã rerun failed job nhưng cùng bước vẫn báo failure. Đối chiếu trực tiếp source sw.js và validator tại đúng commit, sáu biểu thức kiểm tra trong validator đều khớp khi kiểm tra tĩnh trong runtime; chưa lấy được log chi tiết từ runner để xác định nguyên nhân lệch. Không đánh dấu CI đạt; cần tiếp tục chẩn đoán pipeline trước khi kết luận kiểm thử kỹ thuật đầy đủ.
 - Trạng thái hiện tại: **SOURCE ĐÃ CẬP NHẬT; VERCEL STAGING READY VÀ ALIAS ĐÃ TRỎ ĐÚNG; KIỂM TRA TĨNH CÁC ĐIỀU KIỆN GIAO DIỆN ĐẠT; CI CÒN LỖI VALIDATOR SERVICE WORKER CHƯA GIẢI THÍCH; CHƯA NGHIỆM THU iPHONE.**
+
+
+## NX-UI-ADMIN-SCROLL-001 — Đồng bộ hành vi cuộn giữa các trang làm việc (12/12/2026)
+
+- Theo phản hồi người dùng, khi mở các trang Thông báo và tin tức, Quản lý phản ánh và Điều hành công việc, giao diện tự cuộn về đầu trang; hành vi này khác với Soạn tin truyền thông và gây bất tiện.
+- Rà soát mã nguồn xác định nguyên nhân trực tiếp: ba lệnh `window.scrollTo({ top: 0, behavior: 'smooth' })` trong luồng chuyển workspace và chuyển tab thông báo/phản ánh. Không thay đổi hành vi cuộn của các thành phần/modal khác.
+- Trên nhánh `staging/unified-workspace-scroll-2026-12-12`, đã bỏ cả ba lệnh ép cuộn về đầu trang; thay bằng giữ nguyên vị trí cuộn hiện tại khi chuyển giữa các trang/tab nghiệp vụ. Không thay đổi cấu trúc trang, menu, tab, quyền, dữ liệu hoặc quy trình nghiệp vụ.
+- Tăng Service Worker cache từ `ninhxaso-v1.18` lên `ninhxaso-v1.19` để PWA nhận mã giao diện mới; đồng bộ validator `scripts/validate-sw-navigation.mjs` với cache v1.19.
+- Đã cập nhật source `index.html`, `sw.js`, validator CI. Chưa chạy CI, chưa triển khai Vercel Staging và chưa kiểm thử thực tế trên iPhone. Không thay đổi Production, Supabase, dữ liệu nghiệp vụ; không gửi thông báo và không bật Push.
+- Trạng thái: **SOURCE ĐÃ CẬP NHẬT TRÊN NHÁNH STAGING; CHỜ KIỂM TRA TĨNH/CI, DEPLOYMENT STAGING VÀ NGHIỆM THU iPHONE.**
