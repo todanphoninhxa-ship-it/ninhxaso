@@ -131,16 +131,20 @@ console.log("Six Edge Function security invariants passed (static source checks 
 
 
 const auditWriter = source.auditWrite;
-if (!auditWriter.includes('req.method !== "POST"') ||
-    !auditWriter.includes('req.headers.get("origin") !== allowedOrigin') ||
-    !auditWriter.includes('"Access-Control-Allow-Origin":allowedOrigin') ||
-    !auditWriter.includes('authorization.startsWith("Bearer ")') ||
-    !auditWriter.includes("auth.getUser()") ||
-    !auditWriter.includes("ADMIN_UID_BY_PROJECT") ||
-    !auditWriter.includes('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")') ||
-    !auditWriter.includes('created_at:new Date().toISOString()') ||
-    !auditWriter.includes('if(insertError.code==="23505")') ||
-    !auditWriter.includes('status:"ALREADY_RECORDED"')) {
+// Match equivalent formatting while preserving every required security invariant.
+const auditWriterChecks = [
+  /req\.method\s*!==\s*"POST"/,
+  /req\.headers\.get\("origin"\)\s*!==\s*allowedOrigin/,
+  /["']Access-Control-Allow-Origin["']\s*:\s*allowedOrigin/,
+  /authorization\.startsWith\("Bearer "\)/,
+  /auth\.getUser\(\)/,
+  /ADMIN_UID_BY_PROJECT/,
+  /Deno\.env\.get\("SUPABASE_SERVICE_ROLE_KEY"\)/,
+  /created_at\s*:\s*new Date\(\)\.toISOString\(\)/,
+  /if\s*\(\s*insertError\.code\s*===\s*"23505"\s*\)/,
+  /status\s*:\s*"ALREADY_RECORDED"/,
+];
+if (auditWriterChecks.some((pattern) => !pattern.test(auditWriter))) {
   fail("audit writer: server authentication, timestamp, and idempotency invariants missing");
 }
 assertNoConsoleLogging("audit writer", auditWriter);
