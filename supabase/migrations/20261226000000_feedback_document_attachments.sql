@@ -23,7 +23,7 @@ create table if not exists public.feedback_attachments (
 create index if not exists feedback_attachments_feedback_id_idx
   on public.feedback_attachments(feedback_id, created_at);
 alter table public.feedback_attachments enable row level security;
-revoke all on public.feedback_attachments from anon, authenticated;
+revoke all on public.feedback_attachments from public, anon, authenticated;
 grant all on public.feedback_attachments to service_role;
 
 update storage.buckets
@@ -72,7 +72,7 @@ begin
 end;
 $function$;
 
-drop trigger if exists feedback_attachments_total_limit on public.feedback_attachments;
+revoke all on function public.nx_enforce_feedback_attachment_total() from public, anon, authenticated;\n\ndrop trigger if exists feedback_attachments_total_limit on public.feedback_attachments;
 create trigger feedback_attachments_total_limit
 before insert on public.feedback_attachments
 for each row execute function public.nx_enforce_feedback_attachment_total();
