@@ -776,7 +776,12 @@ Người dùng xác nhận áp dụng thống nhất ba nguyên tắc sau cho to
 
 - Bổ sung policy RLS `feedback_attachments_service_role_all` chỉ áp dụng cho `service_role`; xác minh Staging: bảng có RLS bật, không có quyền SELECT cho anon/authenticated, service_role có quyền SELECT, không có dòng tài liệu thử nghiệm còn sót. Bucket private, giới hạn 10,485,760 bytes và MIME allow-list đúng như thiết kế.
 - Kiểm thử SQL trong giao dịch Staging: ba ảnh + hai tài liệu được chấp nhận; thao tác thêm tệp thứ sáu bị trigger từ chối bằng check_violation; dữ liệu thử được dọn trong cùng giao dịch. Đây chỉ là kiểm thử ràng buộc DB, chưa phải kiểm thử upload file end-to-end.
-- Vercel Staging deployment `dpl_AtA2pADEszhenP9Q4icAv1gbRiTR` ở trạng thái **READY**; alias ổn định `https://ninhxaso-staging.vercel.app/` đã được gán và đọc lại xác nhận trỏ tới deployment này. Chưa kiểm thử thao tác thực tế trên iPhone.
+- Vercel Staging deployment `dpl_2EFxRdSCmtYSVP9XYXcBG4tB4Vsd` ở trạng thái **READY**; alias ổn định `https://ninhxaso-staging.vercel.app/` đã được gán và đọc lại xác nhận trỏ tới deployment này. Chưa kiểm thử thao tác thực tế trên iPhone.
 - Trạng thái kiểm tra: GitHub Actions run #681, ID 48936007935 cho commit đang làm việc được tạo và đang chờ kết quả tại thời điểm ghi log. Chưa đánh dấu CI đạt, chưa kiểm thử end-to-end trên iPhone, chưa xác nhận tải lên/thử mở PDF/DOCX/XLSX thực tế.
 - Chưa deploy giao diện Vercel Staging trong mục này; chưa chuyển alias Staging sang bản mới. Chưa hoàn tất nghiệm thu.
+
+- Đã fast-forward nhánh Staging `staging/unified-workspace-scroll-2026-12-12` tới commit `a58bbadf91729e2c1ea16005836a85fab588e823`; nhánh `main`/Production không thay đổi.
+- Vercel deployment cuối hiện tại: `dpl_2EFxRdSCmtYSVP9XYXcBG4tB4Vsd`, trạng thái READY; alias ổn định đã được xác minh trỏ tới deployment này.
+- GitHub Actions run #687 (ID 48936354952) bị **CANCELLED** tại bước Initialize containers; toàn bộ bước kiểm tra mã nguồn bị skipped, nên không có kết quả CI hợp lệ. Cần một lần chạy CI hoàn chỉnh trước khi kết luận kiểm tra tự động đạt.
+
 - Không thay đổi Supabase Production, Vercel Production, `main`, không bật Push, không gửi thông báo cư dân. Tất cả còn chờ CI, deployment Staging và kiểm thử của người dùng.
