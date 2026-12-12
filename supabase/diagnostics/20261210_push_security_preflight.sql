@@ -9,7 +9,7 @@ from pg_catalog.pg_policies
 where schemaname = 'public'
   and tablename in (
     'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
-    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries', 'feedback_attachments'
+    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries', 'feedback_attachments', 'feedback_attachments'
   )
 order by tablename, policyname;
 
@@ -24,7 +24,7 @@ join pg_catalog.pg_namespace n on n.oid = c.relnamespace
 where n.nspname = 'public'
   and c.relname in (
     'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
-    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries'
+    'push_subscriptions', 'feedback_push_links', 'push_outbox', 'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries', 'feedback_attachments'
   )
 order by c.relname;
 
@@ -36,7 +36,7 @@ where table_schema = 'public'
   and table_name in (
     'announcements', 'audit_logs', 'feedbacks', 'public_info', 'tasks',
     'push_subscriptions', 'feedback_push_links', 'push_outbox',
-    'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries'
+    'push_rate_limits', 'push_outbox_recovery_log', 'push_outbox_deliveries', 'feedback_attachments'
   )
 order by table_name, grantee, privilege_type;
 
@@ -55,7 +55,7 @@ select
 from (values
   ('announcements'), ('audit_logs'), ('feedbacks'), ('public_info'), ('tasks'),
   ('push_subscriptions'), ('feedback_push_links'), ('push_outbox'),
-  ('push_rate_limits'), ('push_outbox_recovery_log'), ('push_outbox_deliveries')
+  ('push_rate_limits'), ('push_outbox_recovery_log'), ('push_outbox_deliveries', 'feedback_attachments')
 ) as target_tables(table_name)
 order by table_name;
 
