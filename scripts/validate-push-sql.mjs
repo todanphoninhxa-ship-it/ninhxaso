@@ -432,13 +432,13 @@ requireText(auditLogsImmutable, /BEFORE TRUNCATE ON public\.audit_logs/i, "audit
 requireText(auditLogsImmutable, /ERRCODE = '55000'/i, "append-only trigger fails with a stable SQLSTATE");
 requireText(workflow, /20261227000000_audit_logs_immutable\.sql/i, "PostgreSQL CI applies the audit immutability migration");
 requireText(feedbackAdminAtomic, /create or replace function public\.nx_admin_feedback_mutation/i, "atomic feedback administrator RPC exists");
-requireText(feedbackAdminAtomic, /security definer[\\s\\S]*?set search_path = ''/i, "atomic feedback RPC pins an empty search_path");
+requireText(feedbackAdminAtomic, /security definer[\s\S]*?set search_path = ''/i, "atomic feedback RPC pins an empty search_path");
 requireText(feedbackAdminAtomic, /p_actor_user_id is distinct from '2f555bd7-d87e-4f02-9ac4-553745e5ba3b'::uuid/i, "atomic feedback RPC enforces the fixed administrator UID");
-requireText(feedbackAdminAtomic, /revoke all privileges on function[\\s\\S]*?from public, anon, authenticated, service_role/i, "atomic feedback RPC revokes default execution grants");
-requireText(feedbackAdminAtomic, /grant execute on function[\\s\\S]*?to service_role/i, "atomic feedback RPC grants execution only to service_role");
+requireText(feedbackAdminAtomic, /revoke all privileges on function[\s\S]*?from public, anon, authenticated, service_role/i, "atomic feedback RPC revokes default execution grants");
+requireText(feedbackAdminAtomic, /grant execute on function[\s\S]*?to service_role/i, "atomic feedback RPC grants execution only to service_role");
 requireText(diagnostics, /nx_admin_feedback_mutation/i, "read-only preflight includes the atomic feedback RPC");
-requireText(workflow, /20261228000000_feedback_admin_atomic_audit\\.sql/i, "PostgreSQL CI applies the atomic feedback audit migration");
-requireText(workflow, /feedback-admin-atomic-audit\\.sql/i, "PostgreSQL CI executes atomic feedback audit rollback tests");
+requireText(workflow, /20261228000000_feedback_admin_atomic_audit\.sql/i, "PostgreSQL CI applies the atomic feedback audit migration");
+requireText(workflow, /feedback-admin-atomic-audit\.sql/i, "PostgreSQL CI executes atomic feedback audit rollback tests");
 requireText(workflow, /audit-logs-immutability\.sql/i, "PostgreSQL CI runs audit immutability and service-role write tests");
 
 console.log("Push SQL static checks passed. This is text/structure validation only; it does not parse SQL or execute migrations.");
