@@ -110,6 +110,18 @@ Deno.serve(async (req: Request) => {
   if (action === "admin_list") {
     const admin = await verifyAdmin(db, req);
     if (!admin) return json({ error: "Không có quyền quản trị." }, 403);
+    const { data: staleRows, error: staleError } = await db.from("feedback_attachments")
+      .select("id,storage_path").eq("status", "pending")
+      .lt("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).limit(500);
+    if (staleError) return json({ error: "Không kiểm tra được các lượt tải lên dở dang." }, 500);
+    if (staleRows?.length) {
+      const { error: cleanupError } = await db.storage.from("feedback-attachments")
+        .remove(staleRows.map((item: any) => item.storage_path));
+      if (cleanupError) return json({ error: "Không dọn được tệp tải lên dở dang; vui lòng thử lại." }, 500);
+      const { error: deleteError } = await db.from("feedback_attachments")
+        .delete().in("id", staleRows.map((item: any) => item.id));
+      if (deleteError) return json({ error: "Không dọn được hồ sơ tải lên dở dang." }, 500);
+    }
     const { data, error } = await db.from("feedback_attachments")
       .select("id,feedback_id,original_name,mime_type,size_bytes,status,created_at")
       .order("created_at", { ascending: false }).limit(1000);
