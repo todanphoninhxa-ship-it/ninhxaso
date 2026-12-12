@@ -722,3 +722,8 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Trạng thái: **SOURCE ĐÃ CẬP NHẬT TRÊN NHÁNH STAGING; CHỜ CI/DEPLOYMENT VÀ KIỂM THỬ iPHONE.**
 
 - Kiểm tra CI lần đầu phát hiện validator Service Worker vẫn cố định kỳ vọng cache v1.12 từ đợt cũ. Đã xác định đúng nguyên nhân (không phải lỗi JavaScript/giao diện) và cập nhật validator sang kỳ vọng v1.18; sẽ chạy lại toàn bộ CI trước khi triển khai Staging.
+
+
+- Kết quả triển khai cuối: Vercel Staging deployment **dpl_8D2u2WFxbArhb87kazQe88DmL2Q1**, trạng thái **READY**, commit source af3d84228322df97f4a52c2ad78f97cd640c055e, target staging. Alias ổn định https://ninhxaso-staging.vercel.app/ đã được gán và đọc lại xác nhận trỏ đúng deployment mới.
+- Kết quả CI run #656: kiểm tra inline JavaScript, kiểm tra Service Worker navigation fallback (sau khi cập nhật validator cache v1.18) và cú pháp Service Worker đều **SUCCESS**. CI dừng tại static check validate-push-sql.mjs do danh sách version trong diagnostic preflight hiện thiếu bốn migration đã tồn tại trong repository: 20261211002608, 20261211002910, 20261211003222 và 20261211150000. Đây là sai lệch kiểm tra/migration preflight có sẵn, ngoài phạm vi thay đổi UI lần này; không sửa SQL, không áp dụng migration và không làm thay đổi Supabase. Vì vậy không ghi nhận CI toàn bộ là PASS.
+- Đã triển khai Staging sau khi kiểm tra riêng cú pháp JavaScript và Service Worker; chờ người dùng cập nhật PWA trên iPhone và kiểm thử tương tác thực tế. Không thay đổi Production.
