@@ -23,6 +23,7 @@ const migrations = [
   "20261223000000_push_snapshot_in_database.sql",
   "20261224000000_optimize_rls_and_fk_indexes.sql",
   "20261225000000_feedback_multiple_attachments.sql",
+  "20261227000000_audit_logs_immutable.sql",
 ];
 
 // Check every migration in the folder for a numeric, unique version.
@@ -76,6 +77,7 @@ const fairQueueIndexes = read("20261222000000_push_fair_queue_indexes.sql");
 const databaseSnapshot = read("20261223000000_push_snapshot_in_database.sql");
 const performance = read("20261224000000_optimize_rls_and_fk_indexes.sql");
 const feedbackMultipleAttachments = read("20261225000000_feedback_multiple_attachments.sql");
+const auditLogsImmutable = read("20261227000000_audit_logs_immutable.sql");
 const feedbackIdempotency = read("20261216010000_feedback_idempotency.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
 const workflow = fs.readFileSync(".github/workflows/validate-ninhxa-v1.yml", "utf8");
@@ -413,5 +415,15 @@ requireText(testIntegration, /owner_role\.rolsuper or owner_role\.rolbypassrls/i
 requireText(testIntegration, /setting = 'search_path=""'/i, "SECURITY DEFINER functions must pin an empty search_path");
 requireText(testIntegration, /p\.prosecdef/i, "integration suite verifies protected functions are SECURITY DEFINER");
 
+
+
+requireText(auditLogsImmutable, /FOR SELECT TO authenticated/i, "audit log administrator policy is SELECT-only");
+requireText(auditLogsImmutable, /GRANT SELECT, INSERT ON TABLE public\\.audit_logs TO service_role/i, "audit-write service role retains only SELECT and INSERT");
+requireText(auditLogsImmutable, /REVOKE ALL PRIVILEGES ON TABLE public\\.audit_logs[\\s\\S]*?FROM PUBLIC, anon, authenticated, service_role/i, "audit log application privileges are reset before narrow grants");
+requireText(auditLogsImmutable, /BEFORE UPDATE OR DELETE ON public\\.audit_logs/i, "audit log row mutations are blocked by a trigger");
+requireText(auditLogsImmutable, /BEFORE TRUNCATE ON public\\.audit_logs/i, "audit log truncation is blocked by a statement trigger");
+requireText(auditLogsImmutable, /ERRCODE = '55000'/i, "append-only trigger fails with a stable SQLSTATE");
+requireText(workflow, /20261227000000_audit_logs_immutable\\.sql/i, "PostgreSQL CI applies the audit immutability migration");
+requireText(workflow, /audit-logs-immutability\\.sql/i, "PostgreSQL CI runs audit immutability and service-role write tests");
 
 console.log("Push SQL static checks passed. This is text/structure validation only; it does not parse SQL or execute migrations.");
