@@ -142,15 +142,17 @@ Deno.serve(async (req: Request) => {
     return json({ success: true, url: data.signedUrl, name: row.original_name, mimeType: row.mime_type });
   }
 
+  if (!["prepare", "finalize", "cancel"].includes(action)) return json({ error: "Thao tác không hợp lệ." }, 400);
+  try {
+    // Count every citizen attempt before checking the secret access code to limit brute-force attempts.
+    if (!(await checkLimit(db, req, "access", 20))) return json({ error: "Quá nhiều lần thử. Vui lòng thử lại sau." }, 429);
+  } catch { return json({ error: "Dịch vụ bảo vệ tải lên chưa sẵn sàng." }, 503); }
   const accessCode = typeof body.accessCode === "string" ? body.accessCode.trim().toLowerCase() : "";
   const feedback = await getCitizenFeedback(db, accessCode);
   if (!feedback) return json({ error: "Mã truy cập không đúng hoặc đã hết hiệu lực." }, 401);
   if (feedback.archive_status !== "Đang quản lý" || feedback.citizen_withdrawn_at) {
     return json({ error: "Phản ánh đã được lưu trữ hoặc thu hồi, không thể thêm tài liệu." }, 409);
   }
-  try {
-    if (!(await checkLimit(db, req, "request", 20))) return json({ error: "Quá nhiều lần tải lên. Vui lòng thử lại sau." }, 429);
-  } catch { return json({ error: "Dịch vụ bảo vệ tải lên chưa sẵn sàng." }, 503); }
 
   if (action === "prepare") {
     const name = cleanName(body.name);
