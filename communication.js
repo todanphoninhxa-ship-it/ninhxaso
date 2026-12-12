@@ -189,7 +189,7 @@
   window.closeCommunicationVersionDetail=function(){
     var c=C();c.versionPreview=null;c.versionCompare=null;window.renderCommunicationPanel();
   };
-  window.restoreCommunicationVersion=function(channel,versionNo){
+  window.restoreCommunicationVersion=async function(channel,versionNo){
     if(!admin())return;
     var snapshot=findCommunicationVersion(channel,versionNo);
     if(!snapshot){notify('Không tìm thấy nội dung phiên bản cần khôi phục.');return;}
