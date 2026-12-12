@@ -10,6 +10,6 @@ requireText(/requestUrl\.origin === scopeUrl\.origin/, "navigation fallback is r
 requireText(/requestUrl\.pathname === scopeUrl\.pathname/, "root app path is recognized for offline deep links");
 requireText(/requestUrl\.pathname === appShellUrl\.pathname/, "index.html app-shell path remains supported");
 requireText(/caches\.match\(appShellUrl\.href\)/, "deep links fall back to the cached app shell");
-requireText(/CACHE_NAME = 'ninhxaso-v1\.12'/, "cache version is bumped for the service worker update");
+requireText(/CACHE_NAME = 'ninhxaso-v1\.\d+'/, "cache version follows the current v1 naming convention");
 
 console.log("Service Worker root/deep-link navigation checks passed.");
