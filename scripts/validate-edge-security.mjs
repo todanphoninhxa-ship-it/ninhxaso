@@ -52,7 +52,7 @@ const attachment = source.feedbackAttachment;
 if (!attachment.includes('req.headers.get("origin") !== allowedOrigin') ||
     !attachment.includes('req.method === "OPTIONS"') ||
     !attachment.includes('checkLimit(db, req, "access", 20)') ||
-    attachment.indexOf('checkLimit(db, req, "access", 20)') > attachment.indexOf("getCitizenFeedback(db, accessCode)")) {
+    attachment.indexOf('checkLimit(db, req, "access", 20)') > attachment.indexOf("const feedback = await getCitizenFeedback(db, accessCode)")) {
   fail("feedback attachment: exact origin, preflight, and rate-limit-before-secret validation are required");
 }
 if (!attachment.includes("auth.getUser(token)") ||
