@@ -53,10 +53,6 @@ begin
     pg_catalog.hashtextextended(new.feedback_id::text, 0)
   );
 
-  delete from public.feedback_attachments
-  where feedback_id = new.feedback_id
-    and status = 'pending'
-    and created_at < pg_catalog.now() - interval '24 hours';
 
   select coalesce(cardinality(image_paths), 0)
     into v_image_count
