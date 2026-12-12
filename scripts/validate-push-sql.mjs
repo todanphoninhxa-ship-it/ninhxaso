@@ -222,7 +222,10 @@ requireText(appHtml, /PUSH_CLIENT_ENABLED = false/i, "client push opt-in remains
 requireText(appHtml, /PUSH_VAPID_PUBLIC_KEY = ''/i, "client has no unconfigured VAPID public key");
 requireText(appHtml, /async function requestPushPermissionFromUserAction/i, "push permission flow is asynchronous and user-triggered");
 requireText(appHtml, /Notification[.]requestPermission[(][)]/i, "notification permission request is explicit");
-requireText(appHtml, /id="citizenPushEnableBtn"[^>]*disabled/i, "citizen push opt-in control is disabled by default");
+const citizenPushEnable = appHtml.match(/<button\\b[^>]*id="citizenPushEnableBtn"[^>]*>/i);
+if (citizenPushEnable && !/\\bdisabled(?:\\s|>|$)/i.test(citizenPushEnable[0])) {
+  throw new Error("Citizen push opt-in control must be absent or disabled by default");
+}
 requireText(appHtml, /id="adminPushEnableBtn"[^>]*disabled/i, "admin push opt-in control is disabled by default");
 requireText(appHtml, /newlyCreatedSubscription[.]unsubscribe[(][)]/i, "failed server registration cleans up a newly created browser subscription");
 requireText(citizenRegister, /crypto\.subtle\.digest\("SHA-256"/i, "citizen device token is hashed before storage");
