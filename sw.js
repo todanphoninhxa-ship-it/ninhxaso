@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ninhxaso-audit-diagnostics-temp-v1';
+const CACHE_NAME = 'ninhxaso-v1.21';
 const ASSETS = ['./', './index.html', './communication.js', './manifest.json', './notification-icon.svg', './notification-badge.svg', './audit-diagnostics.html'];
 
 self.addEventListener('install', (e) => {
