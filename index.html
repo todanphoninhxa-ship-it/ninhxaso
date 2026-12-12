@@ -2093,9 +2093,13 @@ async function saveNewAdminPassword() {
           const quality = Math.max(0.38, 0.84 - attempt * 0.055);
           const candidates = [];
           for (const format of ['image/webp','image/jpeg']) {
-            const blob = await canvasToBlob(canvas, format, quality);
-            const actualMimeType = String(blob.type || '').toLowerCase();
-            if (['image/webp','image/jpeg'].includes(actualMimeType)) candidates.push(blob);
+            try {
+              const blob = await canvasToBlob(canvas, format, quality);
+              const actualMimeType = String(blob.type || '').toLowerCase();
+              if (['image/webp','image/jpeg'].includes(actualMimeType)) candidates.push(blob);
+            } catch (_) {
+              // Một định dạng không mã hóa được thì vẫn thử định dạng còn lại.
+            }
           }
           candidates.sort((a, b) => a.size - b.size);
           const blob = candidates[0];
