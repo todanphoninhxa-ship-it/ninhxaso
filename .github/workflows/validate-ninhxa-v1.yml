@@ -102,6 +102,7 @@ jobs:
             supabase/migrations/20261225000000_feedback_multiple_attachments.sql
             supabase/migrations/20261226000000_audit_writer_schema_contract.sql
             supabase/migrations/20261227000000_audit_logs_immutable.sql
+            supabase/migrations/20261228000000_feedback_admin_atomic_audit.sql
           )
           for migration in "${migrations[@]}"; do
             echo "Applying $migration"
@@ -109,6 +110,7 @@ jobs:
           done
           psql -v ON_ERROR_STOP=1 -f scripts/tests/audit-schema-contract.sql
           psql -v ON_ERROR_STOP=1 -f scripts/tests/audit-logs-immutability.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/tests/feedback-admin-atomic-audit.sql
           psql -v ON_ERROR_STOP=1 -f scripts/tests/staging-performance-contract.sql
           psql -v ON_ERROR_STOP=1 -f supabase/diagnostics/20261210_feedback_idempotency_postflight.sql
           psql -v ON_ERROR_STOP=1 -f scripts/tests/push-migrations-integration.sql
