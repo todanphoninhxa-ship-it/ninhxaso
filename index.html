@@ -1818,7 +1818,7 @@ async function saveNewAdminPassword() {
       const n = localStorage.getItem('nx_citizen_name')||'', x = localStorage.getItem('nx_citizen_xom')||'';
       const types = ['Phản ánh sự cố','Góp ý cộng đồng','Vệ sinh môi trường','An ninh trật tự','Hạ tầng, điện, nước, đường giao thông','Khác'];
       const options = types.map(t => `<option value="${t}" ${dt===t?'selected':''}>${t}</option>`).join('');
-      openModal('Gửi Phản ánh / Góp ý', `<div class="form-group"><label>Loại phản ánh *</label><select id="fbType" class="form-control">${options}</select></div><div class="form-group"><label>Người gửi</label><input id="fbAuthor" class="form-control" maxlength="120" value="${esc(n||(x?'Cư dân '+x:'Người dân Ninh Xá'))}"/></div><div class="form-group"><label>Địa điểm xảy ra <span style="font-weight:400;color:#64748b;">(không bắt buộc)</span></label><input id="fbLocation" class="form-control" maxlength="250" placeholder="Ví dụ: xóm 12, gần nhà văn hóa..."/></div><div class="form-group"><label>Nội dung *</label><textarea id="fbContent" class="form-control" maxlength="2000" placeholder="Mô tả cụ thể nội dung phản ánh..."></textarea></div><div class="form-group"><label>Ảnh đính kèm <span style="font-weight:400;color:#64748b;">(không bắt buộc)</span></label><input id="fbImage" class="form-control" type="file" accept="image/jpeg,image/png,image/webp" multiple/><div class="card-meta" style="margin-top:4px;">Tối đa 3 ảnh; mỗi ảnh gốc không quá 10 MB. Chỉ nhận JPG, PNG, WEBP. Ứng dụng tự động nén ảnh trước khi gửi.</div></div><button id="submitFeedbackBtn" class="btn btn-primary btn-block" onclick="submitFeedback()">Gửi tới Ban điều hành</button>`);
+      openModal('Gửi Phản ánh / Góp ý', `<div class="form-group"><label>Loại phản ánh *</label><select id="fbType" class="form-control">${options}</select></div><div class="form-group"><label>Người gửi</label><input id="fbAuthor" class="form-control" maxlength="120" value="${esc(n||(x?'Cư dân '+x:'Người dân Ninh Xá'))}"/></div><div class="form-group"><label>Địa điểm xảy ra <span style="font-weight:400;color:#64748b;">(không bắt buộc)</span></label><input id="fbLocation" class="form-control" maxlength="250" placeholder="Ví dụ: xóm 12, gần nhà văn hóa..."/></div><div class="form-group"><label>Nội dung *</label><textarea id="fbContent" class="form-control" maxlength="2000" placeholder="Mô tả cụ thể nội dung phản ánh..."></textarea></div><div class="form-group"><label>Tệp đính kèm <span style="font-weight:400;color:#64748b;">(không bắt buộc)</span></label><input id="fbImage" class="form-control" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple/><div class="card-meta" style="margin-top:4px;">Tối đa 5 tệp cho mỗi phản ánh; tối đa 3 ảnh và mỗi tài liệu không quá 10 MB. Hỗ trợ JPG, PNG, PDF, DOCX, XLSX. Ảnh được tự động nén; tài liệu giữ nguyên bản.</div></div><button id="submitFeedbackBtn" class="btn btn-primary btn-block" onclick="submitFeedback()">Gửi tới Ban điều hành</button>`);
     }
     async function compressFeedbackImage(file) {
       const maxInputBytes = 10 * 1024 * 1024, maxOutputBytes = 900 * 1024;
@@ -1847,15 +1847,40 @@ async function saveNewAdminPassword() {
         throw new Error('Ảnh quá phức tạp, chưa thể nén đủ nhẹ. Anh/chị vui lòng chọn ảnh khác.');
       } finally { bitmap.close?.(); }
     }
+    async function uploadFeedbackDocument(file, accessCode) {
+      const { data: prepared, error: prepareError } = await sb.functions.invoke('feedback-attachment', {
+        body: { action:'prepare', accessCode, name:file.name, size:file.size, mimeType:file.type }
+      });
+      if (prepareError || !prepared?.success) throw new Error(prepared?.error || prepareError?.message || 'Không cấp được quyền tải tài liệu.');
+      try {
+        const { error: uploadError } = await sb.storage.from('feedback-attachments')
+          .uploadToSignedUrl(prepared.path, prepared.token, file, { contentType:file.type, upsert:false });
+        if (uploadError) throw new Error(uploadError.message || 'Không tải được tài liệu lên kho lưu trữ.');
+        const { data: finalized, error: finalizeError } = await sb.functions.invoke('feedback-attachment', {
+          body: { action:'finalize', accessCode, attachmentId:prepared.attachmentId }
+        });
+        if (finalizeError || !finalized?.success) throw new Error(finalized?.error || finalizeError?.message || 'Chưa xác nhận được tài liệu đã tải lên.');
+      } catch (error) {
+        await sb.functions.invoke('feedback-attachment', {
+          body: { action:'cancel', accessCode, attachmentId:prepared.attachmentId }
+        });
+        throw error;
+      }
+    }
     async function submitFeedback() {
       if (window.nxFeedbackSubmitting) return;
       const c = document.getElementById('fbContent').value.trim();
       if(c.length<5) return alert('Nội dung phản ánh cần ít nhất 5 ký tự.');
       const button = document.getElementById('submitFeedbackBtn');
       const files = Array.from(document.getElementById('fbImage').files || []);
-      if (files.length > 3) return alert('Mỗi phản ánh chỉ được đính kèm tối đa 3 ảnh.');
-      if (files.some(file => file.size > 10 * 1024 * 1024)) return alert('Mỗi ảnh gốc không được vượt quá 10 MB.');
-      if (files.some(file => !['image/jpeg','image/png','image/webp'].includes(file.type))) return alert('Chỉ nhận ảnh JPG, PNG hoặc WEBP.');
+      const imageFiles = files.filter(file => ['image/jpeg','image/png','image/webp'].includes(file.type));
+      const documentFiles = files.filter(file => ['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'].includes(file.type));
+      if (files.length > 5) return alert('Mỗi phản ánh chỉ được đính kèm tối đa 5 tệp.');
+      if (imageFiles.length > 3) return alert('Mỗi phản ánh hiện hỗ trợ tối đa 3 ảnh; tổng số tệp không quá 5.');
+      if (files.length !== imageFiles.length + documentFiles.length) return alert('Tệp không đúng định dạng. Chỉ nhận JPG, PNG, PDF, DOCX hoặc XLSX.');
+      if (documentFiles.some(file => file.size > 10 * 1024 * 1024)) return alert('Mỗi tài liệu không được vượt quá 10 MB.');
+      if (documentFiles.some(file => !file.name || !file.name.match(/\.(pdf|docx|xlsx)$/i))) return alert('Tên tệp tài liệu phải có phần mở rộng PDF, DOCX hoặc XLSX.');
+      if (imageFiles.some(file => file.size > 10 * 1024 * 1024)) return alert('Mỗi ảnh gốc không được vượt quá 10 MB.');
       window.nxFeedbackSubmitting = true;
       if (button) button.disabled = true;
       try {
@@ -1863,8 +1888,8 @@ async function saveNewAdminPassword() {
         const author = document.getElementById('fbAuthor').value.trim() || 'Người dân Ninh Xá';
         const location = document.getElementById('fbLocation').value.trim();
         const images = [];
-        for (const file of files) images.push(await compressFeedbackImage(file));
-        const fingerprintInput = JSON.stringify([type, author, c, location, images]);
+        for (const file of imageFiles) images.push(await compressFeedbackImage(file));
+        const fingerprintInput = JSON.stringify([type, author, c, location, images, documentFiles.map(file => [file.name,file.size,file.lastModified,file.type])]);
         const fingerprintBytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprintInput));
         const fingerprint = Array.from(new Uint8Array(fingerprintBytes), b => b.toString(16).padStart(2, '0')).join('');
         const pendingKey = 'nx_feedback_pending_request';
@@ -1875,6 +1900,12 @@ async function saveNewAdminPassword() {
         const deviceToken = localStorage.getItem('nx_push_device_token') || null;
         const { data, error } = await sb.functions.invoke('feedback-create', { body: { type, author, content: c, location, images, deviceToken, requestId } });
         if (error || !data?.success) { alert('Chưa xác nhận được phản ánh đã gửi. ' + (data?.error || error?.message || 'Vui lòng giữ nguyên nội dung và thử lại.')); return; }
+        let documentUploadedCount = 0;
+        const documentErrors = [];
+        for (const file of documentFiles) {
+          try { await uploadFeedbackDocument(file, data.accessCode); documentUploadedCount++; }
+          catch (uploadError) { documentErrors.push(file.name + ': ' + (uploadError.message || 'lỗi tải lên')); }
+        }
         const savedPending = JSON.parse(localStorage.getItem(pendingKey) || 'null');
         if (savedPending?.requestId === requestId) localStorage.removeItem(pendingKey);
         localStorage.setItem('nx_feedback_last_access_code', data.accessCode);
@@ -1882,9 +1913,10 @@ async function saveNewAdminPassword() {
         closeModal(); switchTab('feedback');
         document.getElementById('citizenFeedbackAccessCode').value = data.accessCode;
         let refreshed = true; try { await syncAllData(); } catch { refreshed = false; }
-        const imageNotice = files.length && data.imageUploadedCount !== files.length ? ' Một số ảnh chưa tải lên được.' : '';
-        openModal('Đã tiếp nhận phản ánh', '<div class="notice-box">Hệ thống đã tiếp nhận phản ánh của anh/chị.'+(refreshed?'':' Danh sách chưa tải lại được, vui lòng mở lại sau.')+esc(imageNotice)+'</div><div class="card-title" style="margin-top:12px;">Mã truy cập riêng</div><div class="card-body" style="word-break:break-all;font-weight:700;letter-spacing:1px;">'+esc(data.accessCode)+'</div><div class="card-meta">Mã này chỉ hiển thị khi gửi thành công. Anh/chị hãy lưu lại để tra cứu, chỉnh sửa hoặc gửi yêu cầu sau này. Không chia sẻ mã này cho người khác.</div><button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="navigator.clipboard.writeText(\''+data.accessCode+'\').then(()=>alert(\'Đã sao chép mã truy cập.\')).catch(()=>alert(\'Anh/chị vui lòng nhấn giữ để sao chép mã.\'))">Sao chép mã truy cập</button><button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="closeModal();lookupCitizenFeedback()">Tra cứu phản ánh ngay</button>');
-      } catch (error) { alert('Chưa xác nhận được phản ánh đã gửi. ' + (error.message || 'Vui lòng giữ nguyên nội dung và thử lại.')); }
+        const imageNotice = files.length && data.imageUploadedCount !== imageFiles.length ? ' Một số ảnh chưa tải lên được.' : '';
+        const documentNotice = documentErrors.length ? ' Một số tài liệu chưa tải lên được: ' + documentErrors.join('; ') + '. Anh/chị có thể giữ mã truy cập để liên hệ Ban điều hành.' : '';
+        openModal('Đã tiếp nhận phản ánh', '<div class="notice-box">Hệ thống đã tiếp nhận phản ánh của anh/chị.'+(refreshed?'':' Danh sách chưa tải lại được, vui lòng mở lại sau.')+esc(imageNotice)+esc(documentNotice)+'</div><div class="card-title" style="margin-top:12px;">Mã truy cập riêng</div><div class="card-body" style="word-break:break-all;font-weight:700;letter-spacing:1px;">'+esc(data.accessCode)+'</div><div class="card-meta">Mã này chỉ hiển thị khi gửi thành công. Anh/chị hãy lưu lại để tra cứu, chỉnh sửa hoặc gửi yêu cầu sau này. Không chia sẻ mã này cho người khác.</div><button class="btn btn-primary btn-block" style="margin-top:10px;" onclick="navigator.clipboard.writeText(\''+data.accessCode+'\').then(()=>alert(\'Đã sao chép mã truy cập.\')).catch(()=>alert(\'Anh/chị vui lòng nhấn giữ để sao chép mã.\'))">Sao chép mã truy cập</button><button class="btn btn-outline btn-block" style="margin-top:8px;" onclick="closeModal();lookupCitizenFeedback()">Tra cứu phản ánh ngay</button>');
+      } catch (error) { alert('Chưa xác nhận được phản ánh đã gửi. ' + (error.message || 'Vui lòng thử lại.')); }
       finally { window.nxFeedbackSubmitting = false; if (button?.isConnected) button.disabled = false; }
     }
     async function openFeedbackImage(id, index=0) {
