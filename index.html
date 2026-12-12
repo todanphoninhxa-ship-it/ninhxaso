@@ -2174,10 +2174,13 @@ async function saveNewAdminPassword() {
       const details = fields.map(key => '<div class="card-meta"><b>'+labels[key]+'</b><br/>Trước: '+esc((item.old_values||{})[key] || '—')+'<br/>Sau: '+esc((item.new_values||{})[key] || '—')+'</div>').join('');
       return '<div class="card-meta">• '+new Date(item.created_at).toLocaleString('vi-VN')+' — '+(item.action==='citizen_edit'?'Người gửi chỉnh sửa':'Đính chính được chấp thuận')+'</div>'+(details||'<div class="card-meta">Không có trường nội dung thay đổi.</div>');
     }
-    function openFeedbackReply(id) {
+    async function openFeedbackReply(id) {
       if (!requireAdmin()) return;
       const item = state.feedbacks.find(f => f.id === id);
       if (!item) return alert('Không tìm thấy phản ánh cần trả lời.');
+      const auditOk=await logAudit('XEM_HO_SO_PHAN_ANH',id,{entity_type:'feedback',entity_id:id,
+        after_data:{status:item.status,archive_status:item.archive_status||'Đang quản lý'}});
+      if(!auditOk) auditNotice('Đã mở hồ sơ phản ánh nhưng nhật ký xem đang chờ đồng bộ.','warning');
       openModal('Phản hồi của Ban điều hành', '<div class="card-meta">Người gửi: '+esc(item.author||'Người dân Ninh Xá')+'</div><div class="card-body" style="margin:8px 0;">'+esc(item.content)+'</div><div class="form-group"><label>Nội dung phản hồi</label><textarea id="feedbackReplyText" class="form-control" maxlength="2000" style="min-height:120px;" placeholder="Nhập kết quả hoặc nội dung phản hồi...">'+esc(item.admin_reply||'')+'</textarea></div><button class="btn btn-primary btn-block" onclick="saveFeedbackReply(\''+id+'\')">Lưu phản hồi</button>');
     }
     async function saveFeedbackReply(id) {
