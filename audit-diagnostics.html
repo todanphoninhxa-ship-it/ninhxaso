@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Chẩn đoán hàng đợi nhật ký – NINH XÁ SỐ</title>
+<style>
+:root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f3f6fb;color:#172033}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);background:#f3f6fb}
+main{max-width:900px;margin:0 auto;padding:22px 0 36px}
+header,.notice,.event{background:#fff;border:1px solid #dbe3ef;border-radius:14px;padding:16px;margin-bottom:12px}
+h1{font-size:20px;line-height:1.3;margin:0 0 8px;color:#12366b}
+p{font-size:14px;line-height:1.5;margin:6px 0;color:#46546a}
+.notice{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}
+.notice strong{color:#12366b}
+#summary{font-weight:600;color:#172033}
+#refresh{appearance:none;border:0;border-radius:10px;background:#174b8c;color:white;font-weight:600;font-size:15px;padding:12px 16px;margin-top:10px;min-height:44px}
+#events{margin-top:14px}
+.event h2{font-size:14px;overflow-wrap:anywhere;margin:0 0 10px;color:#12366b}
+dl{display:grid;grid-template-columns:126px minmax(0,1fr);gap:7px 10px;margin:0;font-size:13px;line-height:1.45}
+dt{color:#64748b}dd{margin:0;overflow-wrap:anywhere;color:#172033}
+.status{font-weight:700}
+.empty{padding:22px;text-align:center;color:#64748b}
+footer{font-size:12px;color:#64748b;padding:8px 4px}
+@media(min-width:650px){.event{display:inline-block;vertical-align:top;width:calc(50% - 7px);margin-right:8px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Chẩn đoán hàng đợi nhật ký kiểm toán</h1>
+<p>Chế độ chỉ đọc trên thiết bị này. Trang chỉ đọc mã sự kiện, tên thao tác, thời điểm, trạng thái và thông báo lỗi đã được lọc.</p>
+<p id="summary" aria-live="polite">Đang đọc hàng đợi cục bộ…</p>
+<button id="refresh" type="button">Đọc lại hàng đợi</button>
+</header>
+<section class="notice">
+<strong>Cam kết an toàn</strong>
+<p>Trang không gửi yêu cầu tới máy chủ, không gửi lại sự kiện, không sửa hoặc xóa dữ liệu. Không hiển thị nội dung sự kiện, tài khoản, đối tượng hay thông tin cá nhân.</p>
+</section>
+<section id="events" aria-live="polite"></section>
+<footer>NINH XÁ SỐ · Công cụ chẩn đoán tạm thời · Chỉ đọc IndexedDB trên đúng địa chỉ website đang mở.</footer>
+</main>
+<script>
+(function(){
+  'use strict';
+  const DB_NAME='nx-audit-queue-v1';
+  const STORE_NAME='events';
+  const summary=document.getElementById('summary');
+  const eventsNode=document.getElementById('events');
+  const knownErrors=new Set([
+    'Tài khoản hiện tại không trùng với tài khoản tạo sự kiện.',
+    'Phiên đăng nhập hết hạn hoặc không hợp lệ.',
+    'Tài khoản không có quyền ghi nhật ký.',
+    'Mã sự kiện đã được dùng cho nội dung khác. Cần kiểm tra thủ công.',
+    'Sự kiện thuộc phiên tài khoản khác; không tự gửi.',
+    'Không kết nối được máy chủ kiểm toán.'
+  ]);
+  const statusNames={
+    pending:'Chờ đồng bộ',sending:'Đang gửi tại thời điểm ghi nhận',
+    retry_wait:'Chờ thử lại',blocked_auth:'Bị chặn do phiên/tài khoản',
+    blocked_permission:'Bị chặn do quyền',conflict:'Xung đột mã sự kiện',
+    invalid:'Dữ liệu nhật ký không hợp lệ'
+  };
+  function el(tag,cls,text){
+    const node=document.createElement(tag);
+    if(cls) node.className=cls;
+    if(text!==undefined) node.textContent=text;
+    return node;
+  }
+  function safeError(value){
+    if(!value) return 'Không có thông báo lỗi được lưu.';
+    if(knownErrors.has(String(value))) return String(value);
+    return 'Có thông báo lỗi; nội dung chi tiết đã được ẩn để bảo vệ dữ liệu.';
+  }
+  function safeAction(item){
+    const action=item && item.payload && item.payload.action;
+    return typeof action==='string' && /^[A-Z0-9_]{1,80}$/.test(action) ? action : 'Không xác định';
+  }
+  function formatTime(value){
+    if(typeof value!=='number' || !Number.isFinite(value) || value<=0) return 'Không có thời điểm hợp lệ';
+    try{return new Intl.DateTimeFormat('vi-VN',{dateStyle:'medium',timeStyle:'medium'}).format(new Date(value));}
+    catch(_){return new Date(value).toLocaleString('vi-VN');}
+  }
+  function render(items){
+    eventsNode.replaceChildren();
+    items.sort((a,b)=>(Number(a.created_at_local)||0)-(Number(b.created_at_local)||0));
+    summary.textContent='Tìm thấy '+items.length+' sự kiện còn trong hàng đợi trên địa chỉ website này.';
+    if(!items.length){eventsNode.appendChild(el('div','event empty','Không tìm thấy sự kiện nào trong hàng đợi của địa chỉ website này.'));return;}
+    items.forEach(function(item){
+      const card=el('article','event');
+      const id=typeof item.event_id==='string'?item.event_id:'Không có mã sự kiện';
+      card.appendChild(el('h2','',id));
+      const dl=el('dl');
+      const rows=[
+        ['Loại thao tác',safeAction(item)],
+        ['Thời điểm tạo',formatTime(item.created_at_local)],
+        ['Trạng thái',statusNames[item.status]||'Trạng thái khác: '+(typeof item.status==='string'?item.status.slice(0,40):'không xác định')],
+        ['Thông báo lỗi',safeError(item.last_error)]
+      ];
+      rows.forEach(function(row){dl.appendChild(el('dt','',row[0]));dl.appendChild(el('dd',row[0]==='Trạng thái'?'status':'',row[1]));});
+      card.appendChild(dl);eventsNode.appendChild(card);
+    });
+  }
+  function readOnlyQueue(){
+    return new Promise(function(resolve,reject){
+      if(!('indexedDB' in window)){reject(new Error('Trình duyệt không hỗ trợ IndexedDB.'));return;}
+      let request;
+      try{request=indexedDB.open(DB_NAME);}catch(e){reject(e);return;}
+      let missing=false;
+      request.onupgradeneeded=function(){
+        // Abort creation if the database does not already exist: this diagnostic must not create or alter it.
+        missing=true;
+        try{request.transaction.abort();}catch(_){}
+      };
+      request.onerror=function(){reject(new Error(missing?'Chưa có cơ sở dữ liệu hàng đợi trên địa chỉ website này.':'Không mở/đọc được cơ sở dữ liệu hàng đợi.'));};
+      request.onblocked=function(){reject(new Error('Cơ sở dữ liệu đang bị khóa bởi một tab khác.'));};
+      request.onsuccess=function(){
+        const db=request.result;
+        if(!db.objectStoreNames.contains(STORE_NAME)){db.close();reject(new Error('Không tìm thấy kho sự kiện trong cơ sở dữ liệu.'));return;}
+        let tx;
+        try{tx=db.transaction(STORE_NAME,'readonly');}catch(e){db.close();reject(e);return;}
+        const get=tx.objectStore(STORE_NAME).getAll();
+        get.onsuccess=function(){const result=get.result||[];db.close();resolve(result);};
+        get.onerror=function(){db.close();reject(new Error('Không đọc được danh sách sự kiện.'));};
+        tx.onabort=function(){db.close();reject(new Error('Giao dịch đọc bị hủy.'));};
+      };
+    });
+  }
+  async function refresh(){
+    summary.textContent='Đang đọc hàng đợi cục bộ…';
+    eventsNode.replaceChildren();
+    try{render(await readOnlyQueue());}
+    catch(error){summary.textContent='Không đọc được hàng đợi.';eventsNode.appendChild(el('div','event',error && error.message ? error.message : 'Lỗi không xác định khi đọc hàng đợi.'));}
+  }
+  document.getElementById('refresh').addEventListener('click',refresh);
+  refresh();
+})();
+</script>
+</body>
+</html>
