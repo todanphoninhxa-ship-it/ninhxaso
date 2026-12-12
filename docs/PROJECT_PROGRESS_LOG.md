@@ -720,3 +720,5 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Chỉ sửa index.html, communication.js và sw.js; tăng cache Service Worker ninhxaso-v1.17 lên ninhxaso-v1.18 và version query communication.js v4 lên v5 để iPhone nhận giao diện mới. Không sửa schema/dữ liệu Supabase, không gửi thông báo, không bật Push, không thay đổi Production.
 - Kiểm tra tĩnh sau cập nhật: xác nhận ba trang admin riêng và menu điều hướng còn nguyên; xác nhận hai trường ngày/giờ có class ô riêng và hai ID dữ liệu gốc còn nguyên; cache/version query đã tăng. Chưa thực hiện kiểm thử tương tác thực tế trên iPhone; chờ deployment Staging READY và người dùng nghiệm thu.
 - Trạng thái: **SOURCE ĐÃ CẬP NHẬT TRÊN NHÁNH STAGING; CHỜ CI/DEPLOYMENT VÀ KIỂM THỬ iPHONE.**
+
+- Kiểm tra CI lần đầu phát hiện validator Service Worker vẫn cố định kỳ vọng cache v1.12 từ đợt cũ. Đã xác định đúng nguyên nhân (không phải lỗi JavaScript/giao diện) và cập nhật validator sang kỳ vọng v1.18; sẽ chạy lại toàn bộ CI trước khi triển khai Staging.
