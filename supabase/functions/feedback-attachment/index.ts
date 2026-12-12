@@ -65,8 +65,28 @@ function cleanName(value: unknown): string {
 }
 function signatureOk(bytes: Uint8Array, ext: string): boolean {
   if (ext === "pdf") return bytes.length >= 5 && new TextDecoder().decode(bytes.slice(0, 5)) === "%PDF-";
-  if (ext === "docx" || ext === "xlsx") return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
-  return false;
+  if (ext !== "docx" && ext !== "xlsx") return false;
+  if (bytes.length < 22 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) return false;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) return false;
+  const entries = view.getUint16(eocd + 10, true);
+  let offset = view.getUint32(eocd + 16, true);
+  const names = new Set<string>();
+  for (let i = 0; i < entries && offset + 46 <= bytes.length; i++) {
+    if (view.getUint32(offset, true) !== 0x02014b50) return false;
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    if (offset + 46 + nameLength + extraLength + commentLength > bytes.length) return false;
+    names.add(new TextDecoder().decode(bytes.slice(offset + 46, offset + 46 + nameLength)));
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  if (!names.has("[Content_Types].xml")) return false;
+  return ext === "docx" ? names.has("word/document.xml") : names.has("xl/workbook.xml");
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -127,6 +147,14 @@ Deno.serve(async (req: Request) => {
     const size = Number(body.size);
     if (!spec || body.mimeType !== spec.mime) return json({ error: "Chỉ nhận PDF, DOCX và XLSX dưới đúng định dạng tệp." }, 400);
     if (!Number.isSafeInteger(size) || size < 1 || size > MAX_BYTES) return json({ error: "Mỗi tài liệu không được vượt quá 10 MB." }, 400);
+    const { data: stale, error: staleError } = await db.from("feedback_attachments")
+      .select("id,storage_path").eq("feedback_id", feedback.id).eq("status", "pending")
+      .lt("created_at", new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString());
+    if (staleError) return json({ error: "Không kiểm tra được các lượt tải lên trước." }, 500);
+    if (stale?.length) {
+      await db.storage.from("feedback-attachments").remove(stale.map((item: any) => item.storage_path));
+      await db.from("feedback_attachments").delete().in("id", stale.map((item: any) => item.id));
+    }
     const { data: existing, error: listError } = await db.from("feedback_attachments").select("id,status")
       .eq("feedback_id", feedback.id);
     if (listError) return json({ error: "Không kiểm tra được số lượng tài liệu." }, 500);
@@ -171,9 +199,9 @@ Deno.serve(async (req: Request) => {
       await db.storage.from("feedback-attachments").remove([row.storage_path]);
       return json({ error: "Dung lượng tài liệu thực tế không khớp thông tin đã khai báo." }, 400);
     }
-    const head = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
+    const fileBytes = new Uint8Array(await blob.arrayBuffer());
     const ext = row.original_name.toLowerCase().split(".").pop() || "";
-    if (!signatureOk(head, ext)) {
+    if (!signatureOk(fileBytes, ext)) {
       await db.storage.from("feedback-attachments").remove([row.storage_path]);
       return json({ error: "Nội dung tệp không đúng định dạng đã khai báo." }, 400);
     }
