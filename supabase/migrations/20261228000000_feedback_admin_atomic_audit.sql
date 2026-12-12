@@ -297,7 +297,8 @@ BEGIN
     WHERE id = v_request.id AND status = 'Chờ xem xét';
 
     IF NOT FOUND THEN
-      RETURN jsonb_build_object('success', false, 'status', 409, 'error', 'Yêu cầu vừa được xử lý ở phiên khác.');
+      RAISE EXCEPTION 'Yêu cầu vừa được xử lý ở phiên khác; hủy toàn bộ giao dịch.'
+        USING ERRCODE = '40001';
     END IF;
 
     INSERT INTO public.feedback_events (
@@ -372,7 +373,8 @@ BEGIN
     WHERE id = p_feedback_id AND archive_status = 'Đã lưu trữ';
 
     IF NOT FOUND THEN
-      RETURN jsonb_build_object('success', false, 'status', 409, 'error', 'Phản ánh vừa được thay đổi; không thể xóa.');
+      RAISE EXCEPTION 'Phản ánh vừa được thay đổi; hủy toàn bộ giao dịch.'
+        USING ERRCODE = '40001';
     END IF;
 
     INSERT INTO public.audit_logs (
