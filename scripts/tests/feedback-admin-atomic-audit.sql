@@ -35,8 +35,13 @@ BEGIN
   END IF;
   IF has_table_privilege('anon','public.feedback_attachment_cleanup_jobs','SELECT')
      OR has_table_privilege('authenticated','public.feedback_attachment_cleanup_jobs','SELECT')
-     OR has_table_privilege('service_role','public.feedback_attachment_cleanup_jobs','SELECT') THEN
-    RAISE EXCEPTION 'Attachment cleanup queue must not be directly readable by API roles';
+     OR NOT has_table_privilege('service_role','public.feedback_attachment_cleanup_jobs','SELECT') THEN
+    RAISE EXCEPTION 'Attachment cleanup queue SELECT must be limited to service_role';
+  END IF;
+  IF has_table_privilege('service_role','public.feedback_attachment_cleanup_jobs','INSERT')
+     OR has_table_privilege('service_role','public.feedback_attachment_cleanup_jobs','UPDATE')
+     OR has_table_privilege('service_role','public.feedback_attachment_cleanup_jobs','DELETE') THEN
+    RAISE EXCEPTION 'service_role must not directly mutate the cleanup queue';
   END IF;
 END
 $privileges$;

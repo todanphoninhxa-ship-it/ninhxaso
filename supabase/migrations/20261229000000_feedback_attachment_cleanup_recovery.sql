@@ -20,6 +20,7 @@ CREATE TABLE public.feedback_attachment_cleanup_jobs (
 );
 ALTER TABLE public.feedback_attachment_cleanup_jobs ENABLE ROW LEVEL SECURITY;
 REVOKE ALL PRIVILEGES ON TABLE public.feedback_attachment_cleanup_jobs FROM PUBLIC,anon,authenticated,service_role;
+GRANT SELECT ON TABLE public.feedback_attachment_cleanup_jobs TO service_role;
 CREATE INDEX feedback_attachment_cleanup_retry_idx ON public.feedback_attachment_cleanup_jobs(status,lease_until,created_at);
 
 CREATE OR REPLACE FUNCTION public.nx_capture_feedback_attachment_cleanup()
