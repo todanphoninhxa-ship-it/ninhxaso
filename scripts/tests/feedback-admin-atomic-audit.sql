@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 BEGIN;
 
 DO $privileges$
@@ -156,8 +156,8 @@ BEGIN
       'DUYET_YEU_CAU_DINH_CHINH', 'TU_CHOI_YEU_CAU_THU_HOI',
       'BAT_DAU_XOA_PHAN_ANH', 'XOA_PHAN_ANH_VINH_VIEN'
     );
-  IF v_action_count <> 10 THEN
-    RAISE EXCEPTION 'Expected 10 central audit events for the successful scenario, found %', v_action_count;
+  IF v_action_count <> 11 THEN
+    RAISE EXCEPTION 'Expected 11 central audit events for the successful scenario, found %', v_action_count;
   END IF;
 END
 $atomic_success$;
