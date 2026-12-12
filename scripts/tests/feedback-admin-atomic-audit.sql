@@ -22,6 +22,22 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Feedback RPC must pin an empty search_path';
   END IF;
+
+  IF has_function_privilege('anon','public.nx_claim_feedback_attachment_cleanup(uuid,uuid)','EXECUTE')
+     OR has_function_privilege('authenticated','public.nx_claim_feedback_attachment_cleanup(uuid,uuid)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.nx_claim_feedback_attachment_cleanup(uuid,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Attachment cleanup claim RPC grants are incorrect';
+  END IF;
+  IF has_function_privilege('anon','public.nx_finish_feedback_attachment_cleanup(uuid,uuid,text,uuid,boolean,text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.nx_finish_feedback_attachment_cleanup(uuid,uuid,text,uuid,boolean,text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.nx_finish_feedback_attachment_cleanup(uuid,uuid,text,uuid,boolean,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'Attachment cleanup finish RPC grants are incorrect';
+  END IF;
+  IF has_table_privilege('anon','public.feedback_attachment_cleanup_jobs','SELECT')
+     OR has_table_privilege('authenticated','public.feedback_attachment_cleanup_jobs','SELECT')
+     OR has_table_privilege('service_role','public.feedback_attachment_cleanup_jobs','SELECT') THEN
+    RAISE EXCEPTION 'Attachment cleanup queue must not be directly readable by API roles';
+  END IF;
 END
 $privileges$;
 

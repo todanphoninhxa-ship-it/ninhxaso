@@ -29,6 +29,7 @@ const migrations = [
   "20261226000000_audit_writer_schema_contract.sql",
   "20261227000000_audit_logs_immutable.sql",
   "20261228000000_feedback_admin_atomic_audit.sql",
+  "20261229000000_feedback_attachment_cleanup_recovery.sql",
 ];
 
 // Check every migration in the folder for a numeric, unique version.
@@ -84,6 +85,7 @@ const performance = read("20261224000000_optimize_rls_and_fk_indexes.sql");
 const feedbackMultipleAttachments = read("20261225000000_feedback_multiple_attachments.sql");
 const auditLogsImmutable = read("20261227000000_audit_logs_immutable.sql");
 const feedbackAdminAtomic = read("20261228000000_feedback_admin_atomic_audit.sql");
+const feedbackAttachmentCleanup = read("20261229000000_feedback_attachment_cleanup_recovery.sql");
 const auditWriter = fs.readFileSync("supabase/functions/audit-write/index.ts", "utf8");
 const feedbackIdempotency = read("20261216010000_feedback_idempotency.sql");
 const diagnostics = fs.readFileSync(diagnosticsPath, "utf8");
@@ -441,6 +443,13 @@ requireText(feedbackAdminAtomic, /revoke all privileges on function[\s\S]*?from 
 requireText(feedbackAdminAtomic, /grant execute on function[\s\S]*?to service_role/i, "atomic feedback RPC grants execution only to service_role");
 requireText(diagnostics, /nx_admin_feedback_mutation/i, "read-only preflight includes the atomic feedback RPC");
 requireText(workflow, /20261228000000_feedback_admin_atomic_audit\.sql/i, "PostgreSQL CI applies the atomic feedback audit migration");
+requireText(feedbackAttachmentCleanup, /create table public\.feedback_attachment_cleanup_jobs/i, "durable feedback attachment cleanup queue exists");
+requireText(feedbackAttachmentCleanup, /before delete on public\.feedbacks/i, "attachment paths are captured transactionally before feedback deletion");
+requireText(feedbackAttachmentCleanup, /security definer[\s\S]*?set search_path=''/i, "attachment cleanup RPCs pin an empty search_path");
+requireText(feedbackAttachmentCleanup, /revoke all privileges on function[\s\S]*?from public,anon,authenticated,service_role/i, "attachment cleanup RPCs revoke default execute grants");
+requireText(feedbackAttachmentCleanup, /grant execute on function[\s\S]*?to service_role/i, "attachment cleanup RPCs grant execute only to service_role");
+requireText(workflow, /20261229000000_feedback_attachment_cleanup_recovery\.sql/i, "PostgreSQL CI applies the durable attachment cleanup migration");
+requireText(workflow, /feedback-admin-atomic-audit\.sql/i, "PostgreSQL CI exercises attachment cleanup retry state transitions");
 requireText(workflow, /feedback-admin-atomic-audit\.sql/i, "PostgreSQL CI executes atomic feedback audit rollback tests");
 requireText(workflow, /audit-logs-immutability\.sql/i, "PostgreSQL CI runs audit immutability and service-role write tests");
 

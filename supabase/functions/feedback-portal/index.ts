@@ -86,6 +86,7 @@ async function runAttachmentCleanup(db: any, admin: any, jobId: string) {
   if (claimError) throw new Error("Không nhận được tác vụ dọn tệp: " + claimError.message);
   if (!claim?.success) return {
     success: false, cleanupPending: true, status: claim?.status || 409,
+    attempts: 0, removed: 0, alreadyMissing: 0,
     error: claim?.error || "Tác vụ dọn tệp chưa thể nhận.",
   };
 
