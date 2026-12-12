@@ -44,12 +44,13 @@
       if(target==='comms'){
         if(!admin())return;
         var workspace=ensureCommunicationWorkspace();
-        originalShowAdminWorkspace('home');
+        window.__nxPreserveWorkspaceScroll = true;
+        try { originalShowAdminWorkspace('home'); }
+        finally { window.__nxPreserveWorkspaceScroll = false; }
         document.querySelectorAll('#adminArea .admin-workspace-page').forEach(function(el){
           el.classList.remove('active');el.style.display='none';
         });
         workspace.classList.add('active');workspace.style.display='block';
-        window.scrollTo({top:0,behavior:'smooth'});
         return;
       }
       return originalShowAdminWorkspace(target);
