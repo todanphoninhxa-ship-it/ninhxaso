@@ -54,9 +54,14 @@ const financeFeedbackLabels = [
   "Tài chính · Công khai báo cáo", "Tài chính · Số dư quỹ", "Tài chính · Chứng từ",
   "Tài chính · Khác",
 ];
+// The UI builds finance option values dynamically from the approved topic list.
+if (!appHtml.includes("const financeTopics = ['Khoản thu','Khoản chi','Miễn giảm','Công khai báo cáo','Số dư quỹ','Chứng từ','Khác']") ||
+    !appHtml.includes("const value = 'Tài chính · ' + topic")) {
+  fail("shared feedback form must dynamically expose the approved finance topics");
+}
 for (const label of financeFeedbackLabels) {
-  if (!appHtml.includes(label) || !source.feedback.includes(label)) {
-    fail("shared feedback form and server validation must both include approved finance label: " + label);
+  if (!source.feedback.includes(label)) {
+    fail("server validation must include approved finance label: " + label);
   }
 }
 const attachment = source.feedbackAttachment;
