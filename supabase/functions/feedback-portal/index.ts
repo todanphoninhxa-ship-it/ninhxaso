@@ -218,7 +218,24 @@ Deno.serve(async (req: Request) => {
         p_actor_email: admin.email ?? null,
         p_payload: payload,
       });
-      if (mutationError) throw new Error("Không thực hiện được thao tác nguyên tử trên phản ánh: " + mutationError.message);
+      if (mutationError) {
+        // A PostgreSQL error with a SQLSTATE means the RPC transaction rolled back.
+        // Record a failed permanent-delete attempt separately; a transport error
+        // without a database code is ambiguous and must not be mislabeled.
+        if (action === "admin_delete" && mutationError.code) {
+          const failureReason = typeof body.reason === "string" ? body.reason.trim() : "";
+          try {
+            await recordEvent(db, body.feedbackId, "permanent_delete_failed", "admin", actorId,
+              failureReason || null, { phase: "database_transaction", rolledBack: true });
+            await recordAdminAudit(db, admin, "XOA_PHAN_ANH_THAT_BAI", body.feedbackId,
+              { deletion_started: false }, { deleted: false, transaction_rolled_back: true },
+              failureReason || null, "failure");
+          } catch (failureAuditError) {
+            console.error("Could not persist permanent-delete failure audit:", failureAuditError);
+          }
+        }
+        throw new Error("Không thực hiện được thao tác nguyên tử trên phản ánh: " + mutationError.message);
+      }
       if (!mutation?.success) {
         const status = Number.isInteger(mutation?.status) ? mutation.status : 500;
         return json({ error: mutation?.error || "Không thực hiện được thao tác." }, status);
