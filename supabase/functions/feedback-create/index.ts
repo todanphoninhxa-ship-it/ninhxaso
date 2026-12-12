@@ -135,7 +135,7 @@ Deno.serve(async (req: Request) => {
     { feedback_id: feedbackId, token_hash: accessHash },
     { onConflict: "feedback_id", ignoreDuplicates: true },
   );
-  if (tokenError) {
+  if (credentialError) {
     return json({ error: "Đã tiếp nhận yêu cầu nhưng chưa tạo được mã tra cứu. Anh/chị vui lòng gửi lại đúng nội dung sau ít phút." }, 503);
   }
 
