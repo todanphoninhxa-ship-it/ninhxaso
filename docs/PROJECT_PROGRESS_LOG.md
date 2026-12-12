@@ -711,3 +711,12 @@ Xác nhận một Supabase staging project tách biệt hoàn toàn production; 
 - Trạng thái NX-QA-004: **SOURCE / MIGRATION / EDGE FUNCTION / CI / DEPLOYMENT STAGING ĐÃ ĐẠT; CHỜ KIỂM THỬ iPHONE VỚI NHIỀU ẢNH.**
 - Bổ sung an toàn PWA sau khi triển khai: đã tăng Service Worker cache từ v1.11 lên **v1.12** để buộc iPhone tải lại giao diện nhiều ảnh; validator validate-sw-navigation.mjs đã đồng bộ. CI run **#513**, ID 48576103887, commit 06a8ff4a0a739700988b805feeee6d4ddbc94010: **SUCCESS** toàn bộ.
 - Deployment Staging ban đầu dpl_BudGSrU7EyzAWm85yTN4dxdZcUy5 được thay bằng deployment cuối cùng **dpl_3eEBJN5takTBvCnEv56hHrxk6cd2**, READY. Alias https://ninhxaso-staging.vercel.app/ đã chuyển sang deployment cuối và được đọc lại xác nhận trỏ đúng.
+
+## NX-UI-ADMIN-WORKSPACES-002 — Đồng bộ trang làm việc và tách trường lịch truyền thông (12/12/2026)
+
+- Đã rà soát mã nguồn Staging trước khi chỉnh sửa: các phân hệ **Thông báo và tin tức** (adminAnnouncementsPage), **Quản lý phản ánh** (adminFeedbackPage) và **Điều hành công việc** (adminTaskPage) đã có trang làm việc riêng, được điều hướng bằng showAdminWorkspace; mỗi trang có nút quay lại Trang chủ và các tab nội bộ. Giữ nguyên các trang, tab, chức năng, quy trình và điều hướng hiện hữu; không tạo trang trùng lặp.
+- Đồng bộ giao diện tiêu đề trang dùng chung cho các trang làm việc Quản lý, gồm ba phân hệ trên và Soạn tin truyền thông; chỉ thay đổi phần trình bày tiêu đề/trang, không đổi cấu trúc nghiệp vụ.
+- Trong tab Soạn nội dung mới của Soạn tin truyền thông, đánh dấu riêng hai trường Ngày dự kiến và Thời gian thành hai ô có khung riêng; giữ nguyên input id nxCommsDate/nxCommsTime, kiểu date/time, tên cột planned_date/planned_time và logic lưu dữ liệu. Trên màn hình phổ thông hai ô nằm cạnh nhau; chỉ xếp dọc ở màn hình rất hẹp (<=360px).
+- Chỉ sửa index.html, communication.js và sw.js; tăng cache Service Worker ninhxaso-v1.17 lên ninhxaso-v1.18 và version query communication.js v4 lên v5 để iPhone nhận giao diện mới. Không sửa schema/dữ liệu Supabase, không gửi thông báo, không bật Push, không thay đổi Production.
+- Kiểm tra tĩnh sau cập nhật: xác nhận ba trang admin riêng và menu điều hướng còn nguyên; xác nhận hai trường ngày/giờ có class ô riêng và hai ID dữ liệu gốc còn nguyên; cache/version query đã tăng. Chưa thực hiện kiểm thử tương tác thực tế trên iPhone; chờ deployment Staging READY và người dùng nghiệm thu.
+- Trạng thái: **SOURCE ĐÃ CẬP NHẬT TRÊN NHÁNH STAGING; CHỜ CI/DEPLOYMENT VÀ KIỂM THỬ iPHONE.**
