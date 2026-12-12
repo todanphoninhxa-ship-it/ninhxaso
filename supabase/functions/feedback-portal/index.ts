@@ -225,8 +225,12 @@ Deno.serve(async (req: Request) => {
 
       if (action === "admin_delete") {
         if (row.archive_status !== "Đã lưu trữ") return json({ error: "Chỉ được xóa vĩnh viễn phản ánh đã lưu trữ." }, 409);
-        const paths = Array.isArray(row.image_paths) && row.image_paths.length
+        const imagePaths = Array.isArray(row.image_paths) && row.image_paths.length
           ? row.image_paths : (row.image_path ? [row.image_path] : []);
+        const { data: documentRows, error: documentError } = await db.from("feedback_attachments")
+          .select("storage_path").eq("feedback_id", row.id);
+        if (documentError) throw new Error("Không tải được danh sách tài liệu để xóa an toàn.");
+        const paths = [...imagePaths, ...(documentRows || []).map((item: any) => item.storage_path)];
         const deleteReason = validText(body.reason, 5, 1000) ? body.reason.trim() : "Xóa vĩnh viễn theo xác nhận quản trị";
         const { data: deleteEvent, error: eventError } = await db.from("feedback_events").insert({
           feedback_id: row.id, event_type: "permanent_delete_started", actor_type: "admin",
@@ -246,7 +250,7 @@ Deno.serve(async (req: Request) => {
         }
         await db.from("feedback_events").update({
           event_type: "permanently_deleted",
-          details: { attachmentCount: paths.length, attachmentCleanupPending: cleanupPending },
+          details: { attachmentCount: paths.length, imageCount: imagePaths.length, documentCount: (documentRows || []).length, attachmentCleanupPending: cleanupPending },
         }).eq("id", deleteEvent.id);
         return json({ success: true, attachmentCleanupPending: cleanupPending });
       }
