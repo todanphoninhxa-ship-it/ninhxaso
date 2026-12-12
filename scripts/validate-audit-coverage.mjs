@@ -4,6 +4,7 @@ const read = (path) => fs.readFileSync(path, 'utf8');
 const html = read('index.html');
 const core = read('supabase/functions/audit-write/audit-core.ts');
 const feedback = read('supabase/functions/feedback-portal/index.ts');
+const atomicMigration = read('supabase/migrations/20261228000000_feedback_admin_atomic_audit.sql');
 const communication = read('communication.js');
 
 const clientBlock = html.match(/const modules=\{([\s\S]*?)\n\s*\};/);
@@ -29,7 +30,7 @@ const feedbackActions = [
   'TU_CHOI_YEU_CAU_THU_HOI','XEM_LICH_SU_PHAN_ANH'
 ];
 for (const action of feedbackActions) {
-  if (!feedback.includes(action)) throw new Error('Feedback server audit action not wired: ' + action);
+  if (!feedback.includes(action) && !atomicMigration.includes(action)) throw new Error('Feedback server audit action not wired: ' + action);
 }
 const communicationActions = [
   'TAO_NOI_DUNG_TRUYEN_THONG','SUA_NOI_DUNG_TRUYEN_THONG',
@@ -46,5 +47,19 @@ if (!html.includes("window.nxLogAudit = logAudit;")) throw new Error('Communicat
 if (!html.includes("logAudit('XEM_CHI_TIET_CONG_VIEC'")) throw new Error('Task detail view audit is missing.');
 if (!html.includes("logAudit('THEM_TEP_CONG_VIEC'")) throw new Error('Task attachment add audit is missing.');
 if (!html.includes("logAudit('GO_TEP_CONG_VIEC'")) throw new Error('Task attachment removal audit is missing.');
+
+
+if (!feedback.includes('db.rpc("nx_admin_feedback_mutation"')) {
+  throw new Error('Feedback admin mutations are not routed through the atomic audit RPC.');
+}
+for (const invariant of [
+  'SECURITY DEFINER',
+  "SET search_path = ''",
+  'REVOKE ALL PRIVILEGES ON FUNCTION public.nx_admin_feedback_mutation',
+  'TO service_role',
+  '2f555bd7-d87e-4f02-9ac4-553745e5ba3b'
+]) {
+  if (!atomicMigration.includes(invariant)) throw new Error('Atomic feedback RPC security invariant missing: ' + invariant);
+}
 
 console.log('Audit coverage validated: ' + client.size + ' synchronized action/module mappings; feedback, communication and task hooks present.');
