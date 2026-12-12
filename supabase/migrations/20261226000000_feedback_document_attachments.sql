@@ -36,3 +36,47 @@ set public = false,
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     ]
 where id = 'feedback-attachments';
+
+-- Enforce the combined five-file limit under a per-feedback transaction lock.
+-- The existing image limit remains three; images and documents share the total cap.
+create or replace function public.nx_enforce_feedback_attachment_total()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_image_count integer;
+  v_document_count integer;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(new.feedback_id::text, 0)
+  );
+
+  delete from public.feedback_attachments
+  where feedback_id = new.feedback_id
+    and status = 'pending'
+    and created_at < pg_catalog.now() - interval '24 hours';
+
+  select coalesce(cardinality(image_paths), 0)
+    into v_image_count
+  from public.feedbacks
+  where id = new.feedback_id
+  for update;
+
+  select count(*)::integer
+    into v_document_count
+  from public.feedback_attachments
+  where feedback_id = new.feedback_id;
+
+  if coalesce(v_image_count, 0) + coalesce(v_document_count, 0) >= 5 then
+    raise exception 'A feedback item may contain at most five files';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists feedback_attachments_total_limit on public.feedback_attachments;
+create trigger feedback_attachments_total_limit
+before insert on public.feedback_attachments
+for each row execute function public.nx_enforce_feedback_attachment_total();
