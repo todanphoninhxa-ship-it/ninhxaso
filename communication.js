@@ -15,19 +15,59 @@
   function notify(m){alert(m);}
   function dateText(v){if(!v)return 'Chưa xác định';var d=new Date(v);return isNaN(d.getTime())?String(v):d.toLocaleString('vi-VN');}
   function client(){return window.sb || sb;}
+  function ensureCommunicationWorkspace(){
+    var page=document.getElementById('adminCommunicationPage');
+    if(page)return page;
+    var anchor=document.getElementById('adminHomePage');
+    if(!anchor||!anchor.parentNode)throw new Error('Không tìm thấy vùng trang Quản lý để mở Soạn tin truyền thông.');
+    page=document.createElement('section');
+    page.id='adminCommunicationPage';
+    page.className='admin-workspace-page';
+    page.style.display='none';
+    page.innerHTML='<div class="admin-page-heading">'
+      +'<button class="admin-back-btn" type="button" onclick="showAdminWorkspace(\\'home\\')">‹ Trang chủ</button>'
+      +'<div><h2>Soạn tin truyền thông</h2><p>Biên tập, quản lý và sử dụng nội dung trên các kênh truyền thông.</p></div>'
+      +'</div><div class="nx-comms-tabs" role="tablist" aria-label="Soạn tin truyền thông">'
+      +'<button type="button" id="nxCommsTabCompose" class="nx-comms-tab active" role="tab" aria-selected="true" onclick="switchCommunicationTab(\\'compose\\')">Soạn nội dung</button>'
+      +'<button type="button" id="nxCommsTabTemplates" class="nx-comms-tab" role="tab" aria-selected="false" onclick="switchCommunicationTab(\\'templates\\')">Thư viện mẫu</button>'
+      +'<button type="button" id="nxCommsTabHistory" class="nx-comms-tab" role="tab" aria-selected="false" onclick="switchCommunicationTab(\\'history\\')">Lịch sử soạn tin</button>'
+      +'<button type="button" id="nxCommsTabHelp" class="nx-comms-tab" role="tab" aria-selected="false" onclick="switchCommunicationTab(\\'help\\')">Hướng dẫn sử dụng</button>'
+      +'</div><div id="nxCommsPanel"><p class="card-meta">Đang tải dữ liệu...</p></div>';
+    anchor.parentNode.appendChild(page);
+    return page;
+  }
+  var originalShowAdminWorkspace=window.showAdminWorkspace;
+  if(typeof originalShowAdminWorkspace==='function'){
+    window.showAdminWorkspace=function(target){
+      var page=document.getElementById('adminCommunicationPage');
+      if(page){page.classList.remove('active');page.style.display='none';}
+      if(target==='comms'){
+        if(!admin())return;
+        var workspace=ensureCommunicationWorkspace();
+        originalShowAdminWorkspace('home');
+        document.querySelectorAll('#adminArea .admin-workspace-page').forEach(function(el){
+          el.classList.remove('active');el.style.display='none';
+        });
+        workspace.classList.add('active');workspace.style.display='block';
+        window.scrollTo({top:0,behavior:'smooth'});
+        return;
+      }
+      return originalShowAdminWorkspace(target);
+    };
+  }
   window.openCommunicationComposer=async function(){
     if(!admin())return;
-    var c=C();c.tab='compose';c.section='active';c.selectedId=null;c.selectedContent=null;c.versions=[];c.templateEditingId=null;
-    openModal('Soạn tin truyền thông',
-      '<div class="nx-comms-tabs" role="tablist" aria-label="Soạn tin truyền thông">'
-      +'<button type="button" id="nxCommsTabCompose" class="nx-comms-tab active" role="tab" aria-selected="true" onclick="switchCommunicationTab(\'compose\')">Soạn nội dung</button>'
-      +'<button type="button" id="nxCommsTabTemplates" class="nx-comms-tab" role="tab" aria-selected="false" onclick="switchCommunicationTab(\'templates\')">Thư viện mẫu</button>'
-      +'<button type="button" id="nxCommsTabHistory" class="nx-comms-tab" role="tab" aria-selected="false" onclick="switchCommunicationTab(\'history\')">Lịch sử soạn tin</button>'
-      +'<button type="button" id="nxCommsTabHelp" class="nx-comms-tab" role="tab" aria-selected="false" onclick="switchCommunicationTab(\'help\')">Hướng dẫn sử dụng</button>'
-      +'</div><div id="nxCommsPanel"><p class="card-meta">Đang tải dữ liệu...</p></div>');
-    document.getElementById('appModal').classList.add('communication-composer-backdrop');
-    document.querySelector('#appModal .modal')?.classList.add('communication-composer-modal');
-    await window.reloadCommunicationData();
+    var c=C();
+    c.tab='compose';c.section='active';c.selectedId=null;c.selectedContent=null;
+    c.versions=[];c.versionHistory=[];c.templateEditingId=null;
+    c.versionPreview=null;c.versionCompare=null;c.restoreNotice=null;
+    try{
+      ensureCommunicationWorkspace();
+      window.showAdminWorkspace('comms');
+      await window.reloadCommunicationData();
+    }catch(e){
+      notify('Không mở được trang Soạn tin truyền thông: '+(e.message||e));
+    }
   };
   window.reloadCommunicationData=async function(){
     if(!admin())return;
