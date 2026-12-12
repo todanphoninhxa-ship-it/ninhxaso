@@ -90,10 +90,10 @@ ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Quan tri xem lich su thong bao" ON public.announcement_history
   FOR SELECT TO authenticated
-  USING (auth.uid()='96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid);
+  USING ((SELECT auth.uid())='96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid);
 CREATE POLICY "Quan tri ghi lich su thong bao" ON public.announcement_history
   FOR INSERT TO authenticated
-  WITH CHECK (auth.uid()='96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid);
+  WITH CHECK ((SELECT auth.uid())='96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid);
 CREATE POLICY "Dan xem thong bao cong khai" ON public.announcements
   FOR SELECT TO anon, authenticated USING (is_published IS TRUE);
 CREATE POLICY "Dan xem thong tin chung" ON public.public_info
