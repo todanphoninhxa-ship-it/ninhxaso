@@ -12,9 +12,26 @@ export type AuditInput = {
 };
 export const ACTION_MODULE: Record<string,string> = {
   TAO_THONG_BAO:"announcements", SUA_THONG_BAO:"announcements",
+  THU_HOI_THONG_BAO:"announcements", LUU_TRU_THONG_BAO:"announcements",
+  KHOI_PHUC_THONG_BAO:"announcements", GHIM_THONG_BAO:"announcements",
+  XEM_LICH_SU_THONG_BAO:"announcements",
   THEM_CONG_VIEC:"tasks", SUA_CONG_VIEC:"tasks",
   CAP_NHAT_KET_QUA_CONG_VIEC:"tasks", DOI_TRANG_THAI_VIEC:"tasks",
   LUU_TRU_CONG_VIEC:"tasks", KHOI_PHUC_CONG_VIEC:"tasks",
+  XEM_CHI_TIET_CONG_VIEC:"tasks", THEM_TEP_CONG_VIEC:"tasks", GO_TEP_CONG_VIEC:"tasks",
+  XEM_HO_SO_PHAN_ANH:"feedbacks", XEM_LICH_SU_PHAN_ANH:"feedbacks",
+  PHAN_HOI_PHAN_ANH:"feedbacks", DOI_TRANG_THAI_PHAN_ANH:"feedbacks",
+  LUU_TRU_PHAN_ANH:"feedbacks", KHOI_PHUC_PHAN_ANH:"feedbacks",
+  BAT_DAU_XOA_PHAN_ANH:"feedbacks", XOA_PHAN_ANH_VINH_VIEN:"feedbacks",
+  XOA_PHAN_ANH_THAT_BAI:"feedbacks",
+  DUYET_YEU_CAU_DINH_CHINH:"feedbacks", TU_CHOI_YEU_CAU_DINH_CHINH:"feedbacks",
+  DUYET_YEU_CAU_THU_HOI:"feedbacks", TU_CHOI_YEU_CAU_THU_HOI:"feedbacks",
+  TAO_NOI_DUNG_TRUYEN_THONG:"communication", SUA_NOI_DUNG_TRUYEN_THONG:"communication",
+  CAP_NHAT_PHIEN_BAN_KENH:"communication", KHOI_PHUC_PHIEN_BAN_SOAN:"communication",
+  TAO_MAU_TRUYEN_THONG:"communication", SUA_MAU_TRUYEN_THONG:"communication",
+  LUU_TRU_MAU_TRUYEN_THONG:"communication", KHOI_PHUC_MAU_TRUYEN_THONG:"communication",
+  TAO_NOI_DUNG_TU_MAU:"communication", LUU_TRU_NOI_DUNG_TRUYEN_THONG:"communication",
+  KHOI_PHUC_NOI_DUNG_TRUYEN_THONG:"communication", XEM_PHIEN_BAN_TRUYEN_THONG:"communication",
   CAP_NHAT_THONG_TIN:"public_info",
 };
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

@@ -9,9 +9,11 @@ on:
     branches:
       - feature/audit-push-notifications-2026-12-10
       - 'staging/**'
+      - 'review/audit-coverage-implementation-2026-12-12'
   pull_request:
     branches:
       - main
+      - 'staging/**'
 
 jobs:
   validate:
@@ -48,6 +50,9 @@ jobs:
           NODE
           node --check /tmp/ninhxa-inline.js
 
+      - name: Check communication workspace JavaScript
+        run: node --check communication.js
+
       - name: Validate Service Worker navigation fallback
         run: node scripts/validate-sw-navigation.mjs
 
@@ -80,6 +85,9 @@ jobs:
             supabase/migrations/20261210000000_web_push_tables.sql
             supabase/migrations/20261210144024_feedback_location_private_attachments.sql
             supabase/migrations/20261211000000_feedback_push_atomic_rpc.sql
+            supabase/migrations/20261211002608_feedback_lifecycle_access_history.sql
+            supabase/migrations/20261211002910_feedback_service_role_policies_and_pending_guard.sql
+            supabase/migrations/20261211003222_feedback_legacy_state_baseline.sql
             supabase/migrations/20261212000000_announcement_push_events.sql
             supabase/migrations/20261213000000_web_push_worker_rpc.sql
             supabase/migrations/20261214000000_push_rate_limits.sql
@@ -97,6 +105,8 @@ jobs:
             supabase/migrations/20261225000000_feedback_multiple_attachments.sql
             supabase/migrations/20261226000000_audit_writer_schema_contract.sql
             supabase/migrations/20261227000000_audit_logs_immutable.sql
+            supabase/migrations/20261228000000_feedback_admin_atomic_audit.sql
+            supabase/migrations/20261229000000_feedback_attachment_cleanup_recovery.sql
           )
           for migration in "${migrations[@]}"; do
             echo "Applying $migration"
@@ -104,6 +114,7 @@ jobs:
           done
           psql -v ON_ERROR_STOP=1 -f scripts/tests/audit-schema-contract.sql
           psql -v ON_ERROR_STOP=1 -f scripts/tests/audit-logs-immutability.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/tests/feedback-admin-atomic-audit.sql
           psql -v ON_ERROR_STOP=1 -f scripts/tests/staging-performance-contract.sql
           psql -v ON_ERROR_STOP=1 -f supabase/diagnostics/20261210_feedback_idempotency_postflight.sql
           psql -v ON_ERROR_STOP=1 -f scripts/tests/push-migrations-integration.sql
@@ -122,6 +133,9 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Validate cross-module audit coverage
+        run: node scripts/validate-audit-coverage.mjs
+
       - name: Test audit writer validation and idempotency
         run: deno test scripts/tests/audit-write.test.ts
 
@@ -134,9 +148,14 @@ jobs:
       - name: Test provider and lease fault injection
         run: deno test scripts/tests/push-delivery.test.ts
 
+      - name: Test feedback attachment cleanup recovery
+        run: deno test supabase/functions/feedback-portal/attachment-cleanup.test.ts
+
       - name: Type-check Supabase Edge Functions
         run: |
           deno check supabase/functions/feedback-create/index.ts
+          deno check supabase/functions/feedback-portal/attachment-cleanup.ts
+          deno check supabase/functions/feedback-portal/index.ts
           deno check supabase/functions/push-register-citizen/index.ts
           deno check supabase/functions/push-register-admin/index.ts
           deno check supabase/functions/push-unregister-citizen/index.ts

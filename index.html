@@ -1907,10 +1907,31 @@ async function saveNewAdminPassword() {
       return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
     }
     function auditModuleForAction(action) {
-      if (action==='TAO_THONG_BAO'||action==='SUA_THONG_BAO') return 'announcements';
-      if (['THEM_CONG_VIEC','SUA_CONG_VIEC','CAP_NHAT_KET_QUA_CONG_VIEC','DOI_TRANG_THAI_VIEC','LUU_TRU_CONG_VIEC','KHOI_PHUC_CONG_VIEC'].includes(action)) return 'tasks';
-      if (action==='CAP_NHAT_THONG_TIN') return 'public_info';
-      return '';
+      const modules={
+        TAO_THONG_BAO:'announcements',SUA_THONG_BAO:'announcements',
+        THU_HOI_THONG_BAO:'announcements',LUU_TRU_THONG_BAO:'announcements',
+        KHOI_PHUC_THONG_BAO:'announcements',GHIM_THONG_BAO:'announcements',
+        XEM_LICH_SU_THONG_BAO:'announcements',
+        THEM_CONG_VIEC:'tasks',SUA_CONG_VIEC:'tasks',
+        CAP_NHAT_KET_QUA_CONG_VIEC:'tasks',DOI_TRANG_THAI_VIEC:'tasks',
+        LUU_TRU_CONG_VIEC:'tasks',KHOI_PHUC_CONG_VIEC:'tasks',
+        XEM_CHI_TIET_CONG_VIEC:'tasks',THEM_TEP_CONG_VIEC:'tasks',GO_TEP_CONG_VIEC:'tasks',
+        PHAN_HOI_PHAN_ANH:'feedbacks',DOI_TRANG_THAI_PHAN_ANH:'feedbacks',
+        LUU_TRU_PHAN_ANH:'feedbacks',KHOI_PHUC_PHAN_ANH:'feedbacks',
+        XOA_PHAN_ANH_VINH_VIEN:'feedbacks',BAT_DAU_XOA_PHAN_ANH:'feedbacks',
+        XOA_PHAN_ANH_THAT_BAI:'feedbacks',DUYET_YEU_CAU_DINH_CHINH:'feedbacks',
+        TU_CHOI_YEU_CAU_DINH_CHINH:'feedbacks',DUYET_YEU_CAU_THU_HOI:'feedbacks',
+        TU_CHOI_YEU_CAU_THU_HOI:'feedbacks',XEM_HO_SO_PHAN_ANH:'feedbacks',
+        XEM_LICH_SU_PHAN_ANH:'feedbacks',
+        TAO_NOI_DUNG_TRUYEN_THONG:'communication',SUA_NOI_DUNG_TRUYEN_THONG:'communication',
+        CAP_NHAT_PHIEN_BAN_KENH:'communication',KHOI_PHUC_PHIEN_BAN_SOAN:'communication',
+        TAO_MAU_TRUYEN_THONG:'communication',SUA_MAU_TRUYEN_THONG:'communication',
+        LUU_TRU_MAU_TRUYEN_THONG:'communication',KHOI_PHUC_MAU_TRUYEN_THONG:'communication',
+        TAO_NOI_DUNG_TU_MAU:'communication',LUU_TRU_NOI_DUNG_TRUYEN_THONG:'communication',
+        KHOI_PHUC_NOI_DUNG_TRUYEN_THONG:'communication',XEM_PHIEN_BAN_TRUYEN_THONG:'communication',
+        CAP_NHAT_THONG_TIN:'public_info'
+      };
+      return modules[action]||'';
     }
     async function sendAuditEvent(item, session) {
       if (!session?.access_token || session.user?.id !== item.actor_user_id) {
@@ -2031,6 +2052,8 @@ async function saveNewAdminPassword() {
         return false;
       }
     }
+    // Expose a narrow bridge for the separately loaded communication workspace.
+    window.nxLogAudit = logAudit;
     async function resumeAuditQueue() {
       try {
         if (navigator.storage?.persist) await navigator.storage.persist().catch(()=>false);
@@ -2055,24 +2078,53 @@ async function saveNewAdminPassword() {
       const bitmap = await createImageBitmap(file);
       try {
         let scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
-        for (let attempt = 0; attempt < 10; attempt++) {
+        const canvasToBlob = (canvas, type, quality) => new Promise((resolve, reject) => {
+          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Không nén được ảnh.')), type, quality);
+        });
+        for (let attempt = 0; attempt < 12; attempt++) {
           const canvas = document.createElement('canvas');
           canvas.width = Math.max(1, Math.round(bitmap.width * scale));
           canvas.height = Math.max(1, Math.round(bitmap.height * scale));
           const ctx = canvas.getContext('2d');
           if (!ctx) throw new Error('Thiết bị không hỗ trợ xử lý ảnh.');
           ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-          const quality = Math.max(0.48, 0.84 - (attempt % 4) * 0.12);
-          const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Không nén được ảnh.')), 'image/webp', quality));
-          if (blob.size <= maxOutputBytes) {
-            const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => reject(new Error('Không đọc được ảnh đã nén.')); reader.readAsDataURL(blob); });
-            const base64 = String(dataUrl).split(',')[1] || '';
-            if (!base64) throw new Error('Ảnh sau nén không hợp lệ.');
-            return { base64, mimeType: 'image/webp' };
+
+          // Giảm chất lượng theo một chiều; không quay lại mức cao ở các lượt sau.
+          const quality = Math.max(0.38, 0.84 - attempt * 0.055);
+          const candidates = [];
+          for (const format of ['image/webp','image/jpeg']) {
+            try {
+              const blob = await canvasToBlob(canvas, format, quality);
+              const actualMimeType = String(blob.type || '').toLowerCase();
+              if (['image/webp','image/jpeg'].includes(actualMimeType)) candidates.push(blob);
+            } catch (_) {
+              // Một định dạng không mã hóa được thì vẫn thử định dạng còn lại.
+            }
           }
-          if (attempt % 4 === 3) scale *= 0.82;
+          candidates.sort((a, b) => a.size - b.size);
+          const blob = candidates[0];
+          if (!blob) throw new Error('Trình duyệt không tạo được ảnh JPG hoặc WEBP sau nén.');
+
+          if (blob.size <= maxOutputBytes) {
+            const outputMimeType = String(blob.type || '').toLowerCase();
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ''));
+              reader.onerror = () => reject(new Error('Không đọc được ảnh đã nén.'));
+              reader.readAsDataURL(blob);
+            });
+            const dataUrlMatch = /^data:([^;,]+);base64,/i.exec(String(dataUrl));
+            const base64 = String(dataUrl).split(',')[1] || '';
+            if (!base64 || !dataUrlMatch || dataUrlMatch[1].toLowerCase() !== outputMimeType) {
+              throw new Error('Ảnh sau nén không hợp lệ hoặc sai định dạng.');
+            }
+            return { base64, mimeType: outputMimeType };
+          }
+
+          // Hạ kích thước sau mỗi hai lượt để ảnh nhiều chi tiết vẫn có cơ hội đạt giới hạn.
+          if (attempt % 2 === 1) scale *= 0.88;
         }
-        throw new Error('Ảnh quá phức tạp, chưa thể nén đủ nhẹ. Anh/chị vui lòng chọn ảnh khác.');
+        throw new Error('Ảnh vẫn vượt giới hạn 900 KB sau nhiều mức nén. Anh/chị vui lòng chọn ảnh khác hoặc cắt gọn ảnh.');
       } finally { bitmap.close?.(); }
     }
     async function submitFeedback() {
@@ -2151,10 +2203,13 @@ async function saveNewAdminPassword() {
       const details = fields.map(key => '<div class="card-meta"><b>'+labels[key]+'</b><br/>Trước: '+esc((item.old_values||{})[key] || '—')+'<br/>Sau: '+esc((item.new_values||{})[key] || '—')+'</div>').join('');
       return '<div class="card-meta">• '+new Date(item.created_at).toLocaleString('vi-VN')+' — '+(item.action==='citizen_edit'?'Người gửi chỉnh sửa':'Đính chính được chấp thuận')+'</div>'+(details||'<div class="card-meta">Không có trường nội dung thay đổi.</div>');
     }
-    function openFeedbackReply(id) {
+    async function openFeedbackReply(id) {
       if (!requireAdmin()) return;
       const item = state.feedbacks.find(f => f.id === id);
       if (!item) return alert('Không tìm thấy phản ánh cần trả lời.');
+      const auditOk=await logAudit('XEM_HO_SO_PHAN_ANH',id,{entity_type:'feedback',entity_id:id,
+        after_data:{status:item.status,archive_status:item.archive_status||'Đang quản lý'}});
+      if(!auditOk) auditNotice('Đã mở hồ sơ phản ánh nhưng nhật ký xem đang chờ đồng bộ.','warning');
       openModal('Phản hồi của Ban điều hành', '<div class="card-meta">Người gửi: '+esc(item.author||'Người dân Ninh Xá')+'</div><div class="card-body" style="margin:8px 0;">'+esc(item.content)+'</div><div class="form-group"><label>Nội dung phản hồi</label><textarea id="feedbackReplyText" class="form-control" maxlength="2000" style="min-height:120px;" placeholder="Nhập kết quả hoặc nội dung phản hồi...">'+esc(item.admin_reply||'')+'</textarea></div><button class="btn btn-primary btn-block" onclick="saveFeedbackReply(\''+id+'\')">Lưu phản hồi</button>');
     }
     async function saveFeedbackReply(id) {
@@ -2461,11 +2516,15 @@ async function saveNewAdminPassword() {
       const { data:savedRows, error } = await query;
       if (error) return alert('Chưa lưu được thông báo: '+error.message);
       if (id && (!savedRows || savedRows.length === 0)) return alert('Thông báo đã bị thu hồi hoặc thay đổi trạng thái trong lúc anh chỉnh sửa. Hệ thống không lưu thay đổi này.');
-      await logAudit(id?'SUA_THONG_BAO':'TAO_THONG_BAO', title, { entity_type:'announcement', entity_id:savedRows?.[0]?.id || id || null });
+      const auditOk = await logAudit(id?'SUA_THONG_BAO':'TAO_THONG_BAO', title, {
+        entity_type:'announcement', entity_id:savedRows?.[0]?.id || id || null,
+        before_data:id?{title:(state.news||[]).find(a=>a.id===id)?.title||null,status:(state.news||[]).find(a=>a.id===id)?.status||null}:null,
+        after_data:{title,category:row.category,status:row.status,starts_at:row.starts_at,ends_at:row.ends_at}
+      });
       await syncAllData();
       closeModal();
       openAnnouncementManager();
-      alert(mode==='draft'?'Đã lưu bản nháp.':mode==='scheduled'?'Đã lên lịch thông báo.':'Đã đăng thông báo.');
+      alert((mode==='draft'?'Đã lưu bản nháp.':mode==='scheduled'?'Đã lên lịch thông báo.':'Đã đăng thông báo.')+(auditOk?'':' Nhật ký kiểm toán đang chờ đồng bộ; vui lòng kiểm tra trạng thái nhật ký.'));
     }
     async function changeAnnouncementState(id, action) {
       if (!requireAdmin()) return;
@@ -2494,8 +2553,14 @@ async function saveNewAdminPassword() {
       }
       const {error} = await sb.from('announcements').update({...row,updated_by:state.user.id}).eq('id',id);
       if (error) return alert('Không cập nhật được trạng thái: '+error.message);
+      const actionMap={withdraw:'THU_HOI_THONG_BAO',archive:'LUU_TRU_THONG_BAO',restore:'KHOI_PHUC_THONG_BAO'};
+      const auditOk=await logAudit(actionMap[action],id,{entity_type:'announcement',entity_id:id,
+        before_data:{status:item.status,archived_at:item.archived_at||null,is_published:item.is_published},
+        after_data:{status:row.status||'published',archived_at:row.archived_at||null,is_published:row.is_published},
+        reason:row.withdraw_reason||row.archive_reason||null});
       await syncAllData();
       openAnnouncementManager();
+      if(!auditOk) alert('Thao tác đã lưu nhưng nhật ký kiểm toán chưa đồng bộ; cần kiểm tra hàng đợi.');
     }
     async function toggleAnnouncementPin(id) {
       if (!requireAdmin()) return;
@@ -2503,13 +2568,18 @@ async function saveNewAdminPassword() {
       if (!item || announcementEffectiveStatus(item) !== 'published') return alert('Chỉ ghim thông báo đang hiển thị.');
       const {error} = await sb.from('announcements').update({is_pinned:!item.is_pinned,updated_by:state.user.id}).eq('id',id);
       if (error) return alert('Không cập nhật được trạng thái ghim: '+error.message);
+      const auditOk=await logAudit('GHIM_THONG_BAO',id,{entity_type:'announcement',entity_id:id,
+        before_data:{is_pinned:!!item.is_pinned},after_data:{is_pinned:!item.is_pinned}});
       await syncAllData();
       openAnnouncementManager();
+      if(!auditOk) alert('Đã đổi trạng thái ghim nhưng nhật ký đang chờ đồng bộ.');
     }
     async function openAnnouncementHistory(id) {
       if (!requireAdmin()) return;
       const {data,error} = await sb.from('announcement_history').select('*').eq('announcement_id',id).order('created_at',{ascending:false});
       if (error) return alert('Không tải được lịch sử: '+error.message);
+      const auditOk=await logAudit('XEM_LICH_SU_THONG_BAO',id,{entity_type:'announcement',entity_id:id});
+      if(!auditOk) auditNotice('Đã mở lịch sử thông báo nhưng nhật ký xem đang chờ đồng bộ.','warning');
       const labels = {created:'Tạo thông báo',content_edited:'Chỉnh sửa nội dung',schedule_changed:'Thay đổi lịch/thời hạn',published:'Đăng thông báo',pinned:'Ghim thông báo',unpinned:'Bỏ ghim',withdrawn:'Thu hồi',archived:'Lưu trữ',restored:'Khôi phục',other_updated:'Cập nhật thông tin'};
       const html = (data||[]).map(h => {
         const before = h.before_data || {}, after = h.after_data || {};
@@ -2652,7 +2722,12 @@ async function saveNewAdminPassword() {
       const logged = await logTaskEvent(taskId, 'attachment_added', 'Thêm tài liệu đính kèm: ' + file.name, null, {
         attachment_id: meta.id, file_name: file.name, mime_type: mime, file_size: file.size
       });
-      if (!logged) throw new Error(file.name + ': tệp đã tải lên nhưng chưa ghi được lịch sử kiểm toán.');
+      if (!logged) throw new Error(file.name + ': tệp đã tải lên nhưng chưa ghi được lịch sử chi tiết.');
+      const auditOk=await logAudit('THEM_TEP_CONG_VIEC',taskId,{
+        entity_type:'task_attachment',entity_id:meta.id,
+        after_data:{mime_type:mime,file_size:file.size}
+      });
+      if(!auditOk) throw new Error(file.name + ': tệp đã tải lên nhưng nhật ký kiểm toán trung tâm chưa đồng bộ.');
       return meta.id;
     }
     async function uploadTaskFiles(taskId, files) {
@@ -2676,8 +2751,13 @@ async function saveNewAdminPassword() {
           attachment_id: row.id, file_name: row.original_name, status: 'active'
         }, { attachment_id: row.id, file_name: row.original_name, status: 'removed', retained_in_archive: true });
         if (!logged) auditFailed = true;
+        const auditOk=await logAudit('GO_TEP_CONG_VIEC',taskId,{
+          entity_type:'task_attachment',entity_id:row.id,
+          before_data:{status:'active'},after_data:{status:'removed',retained_in_archive:true}
+        });
+        if(!auditOk) auditFailed=true;
       }
-      if (auditFailed) throw new Error('Tệp đã được gỡ khỏi nội dung hiện tại và vẫn được lưu trữ, nhưng có sự kiện chưa ghi được vào lịch sử. Cần kiểm tra nhật ký.');
+      if (auditFailed) throw new Error('Tệp đã được gỡ khỏi nội dung hiện tại và vẫn được lưu trữ, nhưng có sự kiện chưa ghi được vào nhật ký kiểm toán. Cần kiểm tra nhật ký.');
       return data || [];
     }
     async function openTaskAttachmentPreview(id) {
@@ -2740,11 +2820,14 @@ async function saveNewAdminPassword() {
       if(src) linked=await logTaskEvent(data.id,'linked_feedback','Liên kết với phản ánh #'+src.id,null,{source_feedback_id:src.id,source_feedback_type:src.type,source_feedback_location:src.location||null});
       window.nxTaskSourceFeedback=null;
       const uploadErrors = await uploadTaskFiles(data.id, files);
-      await logAudit('THEM_CONG_VIEC', title, { entity_type:'task', entity_id:data.id });
+      const auditOk=await logAudit('THEM_CONG_VIEC', title, { entity_type:'task', entity_id:data.id,
+        after_data:{title,description,assignee:assignee||'Ban điều hành TDP',deadline:deadline||null,status:'Chưa bắt đầu'},
+        before_data:null });
       closeModal();
       await syncAllData();
       showAdminWorkspace('tasks');
-      if (!logged || !linked) alert('Công việc đã lưu nhưng nhật ký hoặc liên kết phản ánh chưa ghi đủ. Vui lòng kiểm tra lịch sử công việc.');
+      if (!logged || !linked) alert('Công việc đã lưu nhưng lịch sử chi tiết hoặc liên kết phản ánh chưa ghi đủ. Vui lòng kiểm tra lịch sử công việc.');
+      if (!auditOk) alert('Công việc đã lưu nhưng nhật ký kiểm toán trung tâm đang chờ đồng bộ.');
       if (uploadErrors.length) alert('Công việc đã được tạo, nhưng một số tệp chưa tải lên thành công:\n' + uploadErrors.join('\n'));
     }
     async function openTaskEditModal(id) {
@@ -2790,9 +2873,12 @@ async function saveNewAdminPassword() {
         try { await markTaskAttachmentsRemoved(id, removeIds); }
         catch (error) { removalError = error.message || 'Không gỡ được tệp.'; }
       }
-      await logAudit('SUA_CONG_VIEC', id, { entity_type:'task', entity_id:id });
+      const auditOk=await logAudit('SUA_CONG_VIEC', id, { entity_type:'task', entity_id:id,
+        before_data:{title:before?.title||null,description:before?.description||null,assignee:before?.assignee||null,deadline:before?.deadline||null},
+        after_data:{title:patch.title,description:patch.description,assignee:patch.assignee,deadline:patch.deadline} });
       closeModal(); await syncAllData(); showAdminWorkspace('tasks');
-      if (!logged) alert('Đã cập nhật công việc nhưng chưa ghi được lịch sử thay đổi.');
+      if (!logged) alert('Đã cập nhật công việc nhưng chưa ghi được lịch sử chi tiết.');
+      if (!auditOk) alert('Nhật ký kiểm toán trung tâm đang chờ đồng bộ; cần kiểm tra hàng đợi.');
       if (uploadErrors.length) alert('Thông tin công việc đã lưu, nhưng một số tệp tải lên chưa thành công. Các tệp cũ được giữ nguyên:\n' + uploadErrors.join('\n'));
       else if (removalError) alert(removalError);
 
@@ -2815,9 +2901,11 @@ async function saveNewAdminPassword() {
       const { error } = await sb.from('tasks').update(patch).eq('id', id);
       if (error) return alert('Không lưu được kết quả: ' + error.message);
       const logged = await logTaskEvent(id, 'result_updated', 'Cập nhật kết quả thực hiện', { result: before?.result || '' }, { result: resultText });
-      await logAudit('CAP_NHAT_KET_QUA_CONG_VIEC', id, { entity_type:'task', entity_id:id });
+      const auditOk=await logAudit('CAP_NHAT_KET_QUA_CONG_VIEC', id, { entity_type:'task', entity_id:id,
+        before_data:{result:before?.result||''},after_data:{result:resultText} });
       closeModal(); await syncAllData(); showAdminWorkspace('tasks');
-      if (!logged) alert('Đã lưu kết quả nhưng chưa ghi được lịch sử.');
+      if (!logged) alert('Đã lưu kết quả nhưng chưa ghi được lịch sử chi tiết.');
+      if (!auditOk) alert('Nhật ký kiểm toán trung tâm đang chờ đồng bộ; cần kiểm tra hàng đợi.');
     }
     async function setTaskStatus(id, nextStatus) {
       if (!requireAdmin()) return;
@@ -2836,9 +2924,11 @@ async function saveNewAdminPassword() {
       const { error } = await sb.from('tasks').update({ status: nextStatus, updated_at: new Date().toISOString() }).eq('id', id);
       if (error) return alert('Không cập nhật được trạng thái: ' + error.message);
       const logged = await logTaskEvent(id, 'status_changed', 'Chuyển trạng thái: '+(before.status || 'Chưa bắt đầu')+' → '+nextStatus, { status: before.status || 'Chưa bắt đầu' }, { status: nextStatus });
-      await logAudit('DOI_TRANG_THAI_VIEC', id, { entity_type:'task', entity_id:id });
+      const auditOk=await logAudit('DOI_TRANG_THAI_VIEC', id, { entity_type:'task', entity_id:id,
+        before_data:{status:before.status||'Chưa bắt đầu'},after_data:{status:nextStatus} });
       await syncAllData(); showAdminWorkspace('tasks');
-      if (!logged) alert('Đã đổi trạng thái nhưng chưa ghi được lịch sử.');
+      if (!logged) alert('Đã đổi trạng thái nhưng chưa ghi được lịch sử chi tiết.');
+      if (!auditOk) alert('Nhật ký kiểm toán trung tâm đang chờ đồng bộ; cần kiểm tra hàng đợi.');
     }
     async function archiveTask(id) {
       if (!requireAdmin()) return;
@@ -2849,9 +2939,11 @@ async function saveNewAdminPassword() {
       const { error } = await sb.from('tasks').update({ archived_at: now, updated_at: now }).eq('id', id);
       if (error) return alert('Không lưu trữ được công việc: ' + error.message);
       const logged = await logTaskEvent(id, 'archived', 'Đưa công việc vào Kho lưu trữ', { archived_at: null }, { archived_at: now });
-      await logAudit('LUU_TRU_CONG_VIEC', id, { entity_type:'task', entity_id:id });
+      const auditOk=await logAudit('LUU_TRU_CONG_VIEC', id, { entity_type:'task', entity_id:id,
+        before_data:{archived_at:before.archived_at||null},after_data:{archived_at:now} });
       await syncAllData(); showAdminWorkspace('tasks');
-      if (!logged) alert('Đã lưu trữ nhưng chưa ghi được lịch sử.');
+      if (!logged) alert('Đã lưu trữ nhưng chưa ghi được lịch sử chi tiết.');
+      if (!auditOk) alert('Nhật ký kiểm toán trung tâm đang chờ đồng bộ; cần kiểm tra hàng đợi.');
     }
     async function restoreTask(id) {
       if (!requireAdmin()) return;
@@ -2860,9 +2952,11 @@ async function saveNewAdminPassword() {
       const { error } = await sb.from('tasks').update({ archived_at: null, updated_at: new Date().toISOString() }).eq('id', id);
       if (error) return alert('Không khôi phục được công việc: ' + error.message);
       const logged = await logTaskEvent(id, 'restored', 'Khôi phục công việc khỏi Kho lưu trữ', { archived_at: before.archived_at }, { archived_at: null });
-      await logAudit('KHOI_PHUC_CONG_VIEC', id, { entity_type:'task', entity_id:id });
+      const auditOk=await logAudit('KHOI_PHUC_CONG_VIEC', id, { entity_type:'task', entity_id:id,
+        before_data:{archived_at:before.archived_at||null},after_data:{archived_at:null} });
       await syncAllData(); showAdminWorkspace('tasks');
-      if (!logged) alert('Đã khôi phục nhưng chưa ghi được lịch sử.');
+      if (!logged) alert('Đã khôi phục nhưng chưa ghi được lịch sử chi tiết.');
+      if (!auditOk) alert('Nhật ký kiểm toán trung tâm đang chờ đồng bộ; cần kiểm tra hàng đợi.');
     }
     async function openTaskDetail(id) {
       if (!requireAdmin()) return;
@@ -2870,6 +2964,8 @@ async function saveNewAdminPassword() {
       if (!t) return alert('Không tìm thấy công việc.');
       window.nxTaskDetailAttachments = [];
       window.nxTaskAttachmentUrls = {};
+      const auditOk=await logAudit('XEM_CHI_TIET_CONG_VIEC',id,{entity_type:'task',entity_id:id});
+      if(!auditOk) auditNotice('Đã mở chi tiết công việc nhưng nhật ký xem đang chờ đồng bộ.','warning');
       openModal('Chi tiết công việc', '<div class="card"><span class="badge">' + esc(t.status || 'Chưa bắt đầu') + '</span><div class="card-title">' + esc(t.title) + '</div><div class="card-meta">Phụ trách: ' + esc(t.assignee || 'Chưa phân công') + '</div><div class="card-meta">Hạn: ' + formatTaskDate(t.deadline) + '</div>' + (t.description ? '<div class="task-detail-line">' + esc(t.description) + '</div>' : '') + '<div class="section-header"><h3>Kết quả thực hiện</h3></div><div class="card-body">' + esc(t.result || 'Chưa cập nhật kết quả.') + '</div></div><div class="section-header"><h3>Tài liệu và hình ảnh đính kèm</h3></div><div id="taskEvidenceList"><p class="card-meta">Đang tải tài liệu và hình ảnh...</p></div><div class="section-header"><h3>Lịch sử công việc</h3></div><div id="taskHistoryList"><p class="card-meta">Đang tải lịch sử...</p></div>');
       const [eventResult, attachmentResult] = await Promise.all([
         sb.from('task_events').select('*').eq('task_id', id).order('created_at', { ascending: false }).limit(50),
@@ -2905,8 +3001,14 @@ async function saveNewAdminPassword() {
     }
     async function savePublicInfo(k) {
       if (!requireAdmin()) return;
-      const { error } = await sb.from('public_info').upsert({ key: k, content: document.getElementById('infoEditInput').value.trim(), updated_at: new Date().toISOString() });
-      if(error) return alert(error.message); await logAudit('CAP_NHAT_THONG_TIN', k, { entity_type:'public_info', entity_id:k }); closeModal(); syncAllData();
+      const nextContent=document.getElementById('infoEditInput').value.trim();
+      const beforeContent=String(state.info[k]||'');
+      const { error } = await sb.from('public_info').upsert({ key: k, content: nextContent, updated_at: new Date().toISOString() });
+      if(error) return alert(error.message);
+      const auditOk=await logAudit('CAP_NHAT_THONG_TIN', k, { entity_type:'public_info', entity_id:k,
+        before_data:{content_length:beforeContent.length},after_data:{content_length:nextContent.length} });
+      closeModal(); syncAllData();
+      if(!auditOk) alert('Đã cập nhật thông tin nhưng nhật ký kiểm toán đang chờ đồng bộ.');
     }
     function genComms() { document.getElementById('commsOut').value = `📢 THÔNG BÁO TDP NINH XÁ\nKính gửi nhân dân các xóm 11–17 và Tân Lập:\nBan điều hành thông báo: ${document.getElementById('commsTopic').value.trim()||'[CẦN BỔ SUNG]'}.\n- Thời gian, địa điểm: ${document.getElementById('commsTime').value.trim()||'[CẦN BỔ SUNG]'}.\nTrân trọng!`; }
 

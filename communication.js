@@ -13,6 +13,16 @@
   function admin(){return typeof requireAdmin==='function' && requireAdmin() && window.sb !== null;}
   function escv(v){return typeof esc==='function'?esc(String(v==null?'':v)):String(v==null?'':v).replace(/[&<>"']/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];});}
   function notify(m){alert(m);}
+  async function auditCommunication(action,id,beforeData,afterData){
+    if(typeof window.nxLogAudit!=='function')return false;
+    return window.nxLogAudit(action,String(id||''),{
+      entity_type:'communication_record',entity_id:id||null,
+      before_data:beforeData||null,after_data:afterData||null
+    });
+  }
+  function communicationAuditWarning(ok){
+    if(!ok)notify('Thao tác đã lưu nhưng nhật ký kiểm toán trung tâm chưa xác nhận đồng bộ. Vui lòng kiểm tra hàng đợi nhật ký.');
+  }
   function dateText(v){if(!v)return 'Chưa xác định';var d=new Date(v);return isNaN(d.getTime())?String(v):d.toLocaleString('vi-VN');}
   function client(){return window.sb || sb;}
   function ensureCommunicationWorkspace(){
@@ -163,9 +173,14 @@
   function findCommunicationVersion(channel,versionNo){
     return channelVersionSnapshots(channel).find(function(v){return v.version_no===Number(versionNo);})||null;
   }
-  window.viewCommunicationVersion=function(channel,versionNo){
-    var c=C();c.versionPreview={channel:channel,versionNo:Number(versionNo)};c.versionCompare=null;
+  window.viewCommunicationVersion=async function(channel,versionNo){
+    var c=C(),snapshot=findCommunicationVersion(channel,versionNo);
+    c.versionPreview={channel:channel,versionNo:Number(versionNo)};c.versionCompare=null;
     window.renderCommunicationPanel();
+    var ok=await auditCommunication('XEM_PHIEN_BAN_TRUYEN_THONG',c.selectedId,{
+      channel:channel,version_no:Number(versionNo)-1
+    },{channel:channel,version_no:Number(versionNo)});
+    communicationAuditWarning(ok);
   };
   window.compareCommunicationVersion=function(channel,versionNo){
     var c=C();c.versionCompare={channel:channel,versionNo:Number(versionNo)};c.versionPreview=null;
@@ -174,13 +189,15 @@
   window.closeCommunicationVersionDetail=function(){
     var c=C();c.versionPreview=null;c.versionCompare=null;window.renderCommunicationPanel();
   };
-  window.restoreCommunicationVersion=function(channel,versionNo){
+  window.restoreCommunicationVersion=async function(channel,versionNo){
     if(!admin())return;
     var snapshot=findCommunicationVersion(channel,versionNo);
     if(!snapshot){notify('Không tìm thấy nội dung phiên bản cần khôi phục.');return;}
     C().restoreNotice={channel:channel,versionNo:Number(versionNo)};
     C().versionPreview=null;C().versionCompare=null;
     window.renderCommunicationPanel();
+    var ok=await auditCommunication('KHOI_PHUC_PHIEN_BAN_SOAN',C().selectedId,null,{channel:channel,source_version_no:Number(versionNo)});
+    communicationAuditWarning(ok);
     notify('Đã đưa nội dung Phiên bản '+versionNo+' vào ô soạn. Đây chưa phải thao tác lưu; nhấn “Lưu phiên bản” để tạo phiên bản mới và giữ nguyên lịch sử cũ.');
   };
   window.renderCommunicationEditor=function(item){
@@ -234,11 +251,14 @@
     if(!admin())return;var c=C(),row=readForm();if(!row.title){notify('Anh vui lòng nhập tiêu đề nội dung.');return;}
     row.status=status==='completed'?'completed':'draft';
     try{
-      var r;
+      var before=c.selectedContent?{title:c.selectedContent.title,category:c.selectedContent.category,priority:c.selectedContent.priority,status:c.selectedContent.status,planned_date:c.selectedContent.planned_date,planned_time:c.selectedContent.planned_time,location:c.selectedContent.location,content_length:(c.selectedContent.original_content||'').length}:null;
+      var isNew=!c.selectedId,r;
       if(c.selectedId)r=await client().from('communication_contents').update(row).eq('id',c.selectedId).select('*').single();
       else{row.created_by=state.user.id;r=await client().from('communication_contents').insert(row).select('*').single();}
       if(r.error)throw r.error;c.selectedId=r.data.id;c.selectedContent=r.data;
-      await window.reloadCommunicationData();notify(status==='completed'?'Đã lưu nội dung ở trạng thái Hoàn thiện.':'Đã lưu bản nháp.');
+      var after={title:r.data.title,category:r.data.category,priority:r.data.priority,status:r.data.status,planned_date:r.data.planned_date,planned_time:r.data.planned_time,location:r.data.location,content_length:(r.data.original_content||'').length};
+      var auditOk=await auditCommunication(isNew?'TAO_NOI_DUNG_TRUYEN_THONG':'SUA_NOI_DUNG_TRUYEN_THONG',r.data.id,before,after);
+      await window.reloadCommunicationData();notify(status==='completed'?'Đã lưu nội dung ở trạng thái Hoàn thiện.':'Đã lưu bản nháp.');communicationAuditWarning(auditOk);
     }catch(e){notify('Chưa lưu được nội dung: '+(e.message||e));}
   };
   window.saveCommunicationChannel=async function(channel){
@@ -250,8 +270,11 @@
       if(!old)row.created_by=state.user.id;
       var r=await client().from('communication_channel_versions').upsert(row,{onConflict:'content_id,channel'}).select('*').single();
       if(r.error)throw r.error;
+      var auditOk=await auditCommunication('CAP_NHAT_PHIEN_BAN_KENH',c.selectedId,
+        old?{channel:channel,version_no:old.version_no,status:old.status,body_length:(old.body||'').length}:null,
+        {channel:channel,version_no:r.data.version_no,status:r.data.status,body_length:(r.data.body||'').length});
       var vr=await client().from('communication_channel_versions').select('*').eq('content_id',c.selectedId).order('channel');
-      if(vr.error)throw vr.error;c.versions=vr.data||[];await loadCommunicationVersionHistory(c.selectedId);c.restoreNotice=null;c.versionPreview=null;c.versionCompare=null;window.renderCommunicationPanel();notify('Đã lưu phiên bản mới. Lịch sử các phiên bản trước vẫn được giữ nguyên.');
+      if(vr.error)throw vr.error;c.versions=vr.data||[];await loadCommunicationVersionHistory(c.selectedId);c.restoreNotice=null;c.versionPreview=null;c.versionCompare=null;window.renderCommunicationPanel();notify('Đã lưu phiên bản mới. Lịch sử các phiên bản trước vẫn được giữ nguyên.');communicationAuditWarning(auditOk);
     }catch(e){notify('Chưa lưu được phiên bản: '+(e.message||e));}
   };
   window.copyCommunicationChannel=async function(channel){
@@ -262,12 +285,17 @@
   window.backToCommunicationList=function(){var c=C();c.selectedId=null;c.selectedContent=null;c.versions=[];c.versionHistory=[];c.versionPreview=null;c.versionCompare=null;c.restoreNotice=null;window.renderCommunicationPanel();};
   window.archiveCommunicationContent=async function(id){
     if(!admin()||!confirm('Lưu trữ nội dung này? Nội dung và lịch sử vẫn được giữ lại.'))return;
+    var item=C().contents.find(function(x){return x.id===id;});
     var r=await client().from('communication_contents').update({archived_at:new Date().toISOString(),archived_by:state.user.id,updated_by:state.user.id}).eq('id',id);
-    if(r.error){notify('Chưa lưu trữ được: '+r.error.message);return;}await window.reloadCommunicationData();
+    if(r.error){notify('Chưa lưu trữ được: '+r.error.message);return;}
+    var auditOk=await auditCommunication('LUU_TRU_NOI_DUNG_TRUYEN_THONG',id,{archived_at:item&&item.archived_at||null},{archived_at:true});
+    await window.reloadCommunicationData();communicationAuditWarning(auditOk);
   };
   window.restoreCommunicationContent=async function(id){
     if(!admin())return;var r=await client().from('communication_contents').update({archived_at:null,archived_by:null,updated_by:state.user.id}).eq('id',id);
-    if(r.error){notify('Chưa khôi phục được: '+r.error.message);return;}await window.reloadCommunicationData();
+    if(r.error){notify('Chưa khôi phục được: '+r.error.message);return;}
+    var auditOk=await auditCommunication('KHOI_PHUC_NOI_DUNG_TRUYEN_THONG',id,{archived_at:true},{archived_at:null});
+    await window.reloadCommunicationData();communicationAuditWarning(auditOk);
   };
   window.renderCommunicationTemplates=function(){
     var c=C(),archived=c.templateSection==='archive',rows=c.templates.filter(function(x){return x.id!=='__new__'&&(archived?!!x.archived_at:!x.archived_at);});
@@ -284,21 +312,39 @@
     if(!admin())return;var c=C(),id=c.templateEditingId,title=document.getElementById('nxTemplateTitle')?.value.trim()||'',body=document.getElementById('nxTemplateBody')?.value||'';
     if(!title||!body.trim()){notify('Tên mẫu và nội dung mẫu là bắt buộc.');return;}
     var row={title:title,category:document.getElementById('nxTemplateCategory')?.value.trim()||'Chưa phân loại',channel:document.getElementById('nxTemplateChannel')?.value||null,description:document.getElementById('nxTemplateDescription')?.value||null,template_content:body,updated_by:state.user.id};
-    try{var r;if(id==='__new__'){row.created_by=state.user.id;r=await client().from('communication_templates').insert(row).select('*').single();}else r=await client().from('communication_templates').update(row).eq('id',id).select('*').single();if(r.error)throw r.error;c.templateEditingId=null;await window.reloadCommunicationData();window.switchCommunicationTab('templates');notify('Đã lưu mẫu. Mẫu gốc được giữ riêng trong thư viện.');}
+    try{
+      var oldTemplate=id==='__new__'?null:c.templates.find(function(x){return x.id===id;});
+      var r;if(id==='__new__'){row.created_by=state.user.id;r=await client().from('communication_templates').insert(row).select('*').single();}else r=await client().from('communication_templates').update(row).eq('id',id).select('*').single();
+      if(r.error)throw r.error;
+      var auditOk=await auditCommunication(id==='__new__'?'TAO_MAU_TRUYEN_THONG':'SUA_MAU_TRUYEN_THONG',r.data.id,
+        oldTemplate?{title:oldTemplate.title,category:oldTemplate.category,channel:oldTemplate.channel}:null,
+        {title:r.data.title,category:r.data.category,channel:r.data.channel,content_length:(r.data.template_content||'').length});
+      c.templateEditingId=null;await window.reloadCommunicationData();window.switchCommunicationTab('templates');notify('Đã lưu mẫu. Mẫu gốc được giữ riêng trong thư viện.');communicationAuditWarning(auditOk);
+    }
     catch(e){notify('Chưa lưu được mẫu: '+(e.message||e));}
   };
   window.archiveCommunicationTemplate=async function(id){
     if(!admin()||!confirm('Lưu trữ mẫu này? Mẫu gốc và lịch sử vẫn được giữ.'))return;
+    var item=C().templates.find(function(x){return x.id===id;});
     var r=await client().from('communication_templates').update({archived_at:new Date().toISOString(),archived_by:state.user.id,updated_by:state.user.id}).eq('id',id);
-    if(r.error){notify('Chưa lưu trữ được mẫu: '+r.error.message);return;}await window.reloadCommunicationData();
+    if(r.error){notify('Chưa lưu trữ được mẫu: '+r.error.message);return;}
+    var auditOk=await auditCommunication('LUU_TRU_MAU_TRUYEN_THONG',id,{archived_at:item&&item.archived_at||null},{archived_at:true});
+    await window.reloadCommunicationData();communicationAuditWarning(auditOk);
   };
   window.restoreCommunicationTemplate=async function(id){
     if(!admin())return;var r=await client().from('communication_templates').update({archived_at:null,archived_by:null,updated_by:state.user.id}).eq('id',id);
-    if(r.error){notify('Chưa khôi phục được mẫu: '+r.error.message);return;}await window.reloadCommunicationData();
+    if(r.error){notify('Chưa khôi phục được mẫu: '+r.error.message);return;}
+    var auditOk=await auditCommunication('KHOI_PHUC_MAU_TRUYEN_THONG',id,{archived_at:true},{archived_at:null});
+    await window.reloadCommunicationData();communicationAuditWarning(auditOk);
   };
   window.useCommunicationTemplate=async function(id){
     if(!admin())return;var c=C(),t=c.templates.find(function(x){return x.id===id;});if(!t)return;
-    try{var r=await client().from('communication_contents').insert({title:t.title,category:t.category||'Chưa phân loại',original_content:t.template_content,status:'draft',created_by:state.user.id,updated_by:state.user.id}).select('*').single();if(r.error)throw r.error;c.selectedId=r.data.id;c.selectedContent=r.data;c.versions=[];c.tab='compose';await window.reloadCommunicationData();window.switchCommunicationTab('compose');notify('Đã tạo bản nội dung độc lập từ mẫu. Mẫu gốc không bị thay đổi.');}
+    try{
+      var r=await client().from('communication_contents').insert({title:t.title,category:t.category||'Chưa phân loại',original_content:t.template_content,status:'draft',created_by:state.user.id,updated_by:state.user.id}).select('*').single();
+      if(r.error)throw r.error;
+      var auditOk=await auditCommunication('TAO_NOI_DUNG_TU_MAU',r.data.id,null,{template_id:id,title:r.data.title,status:r.data.status,content_length:(r.data.original_content||'').length});
+      c.selectedId=r.data.id;c.selectedContent=r.data;c.versions=[];c.tab='compose';await window.reloadCommunicationData();window.switchCommunicationTab('compose');notify('Đã tạo bản nội dung độc lập từ mẫu. Mẫu gốc không bị thay đổi.');communicationAuditWarning(auditOk);
+    }
     catch(e){notify('Chưa tạo được nội dung từ mẫu: '+(e.message||e));}
   };
   function historyField(label,value){

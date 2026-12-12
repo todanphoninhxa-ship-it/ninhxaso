@@ -17,6 +17,7 @@ where schemaname = 'public'
     'feedback_responses',
     'feedback_change_requests',
     'feedback_events',
+    'feedback_attachment_cleanup_jobs',
     'feedback_access_rate_limits',
     'public_info',
     'tasks',
@@ -48,6 +49,7 @@ where n.nspname = 'public'
     'feedback_responses',
     'feedback_change_requests',
     'feedback_events',
+    'feedback_attachment_cleanup_jobs',
     'feedback_access_rate_limits',
     'public_info',
     'tasks',
@@ -75,6 +77,7 @@ where table_schema = 'public'
     'feedback_responses',
     'feedback_change_requests',
     'feedback_events',
+    'feedback_attachment_cleanup_jobs',
     'feedback_access_rate_limits',
     'public_info',
     'tasks',
@@ -146,7 +149,11 @@ where n.nspname = 'public'
     'nx_record_push_delivery',
     'nx_check_feedback_rate_limit',
     'nx_check_push_rate_limit',
-    'nx_yield_push_outbox'
+    'nx_yield_push_outbox',
+    'nx_admin_feedback_mutation',
+    'nx_capture_feedback_attachment_cleanup',
+    'nx_claim_feedback_attachment_cleanup',
+    'nx_finish_feedback_attachment_cleanup'
   )
 order by p.proname;
 
@@ -190,7 +197,9 @@ where version in (
   '20261224000000',
   '20261225000000',
   '20261226000000',
-  '20261227000000'
+  '20261227000000',
+  '20261228000000',
+  '20261229000000'
 )
 order by version;
 

@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { removeFeedbackAttachmentObjects } from "./attachment-cleanup.ts";
 
 const allowedOrigin = Deno.env.get("NX_ALLOWED_ORIGIN") || "https://ninhxaso-staging.vercel.app";
 const corsHeaders = {
@@ -50,6 +51,20 @@ async function recordEvent(db: any, feedbackId: string, eventType: string, actor
   });
   if (error) throw new Error("Không ghi được lịch sử thao tác.");
 }
+async function recordAdminAudit(
+  db: any, actor: any, action: string, feedbackId: string,
+  beforeData: Record<string, unknown> | null, afterData: Record<string, unknown> | null,
+  reason: string | null = null, result = "success",
+) {
+  const { error } = await db.from("audit_logs").insert({
+    id: crypto.randomUUID(), actor_user_id: actor.id, actor_email: actor.email ?? null,
+    action, detail: "Phản ánh #" + feedbackId, module: "feedbacks",
+    entity_type: "feedback", entity_id: feedbackId,
+    before_data: beforeData, after_data: afterData, reason,
+    result, source: "web", created_at: new Date().toISOString(),
+  });
+  if (error) throw new Error("Không ghi được nhật ký kiểm toán trung tâm; thao tác chưa được xác nhận hoàn tất.");
+}
 async function getFeedback(db: any, id: string) {
   const { data, error } = await db.from("feedbacks").select("*").eq("id", id).maybeSingle();
   if (error || !data) throw new Error("Không tìm thấy phản ánh.");
@@ -62,6 +77,39 @@ async function verifyAdmin(db: any, req: Request) {
   const { data, error } = await db.auth.getUser(token);
   if (error || !data?.user || data.user.id !== ADMIN_UID) return null;
   return data.user;
+}
+
+async function runAttachmentCleanup(db: any, admin: any, jobId: string) {
+  const { data: claim, error: claimError } = await db.rpc("nx_claim_feedback_attachment_cleanup", {
+    p_job_id: jobId, p_actor_user_id: admin.id,
+  });
+  if (claimError) throw new Error("Không nhận được tác vụ dọn tệp: " + claimError.message);
+  if (!claim?.success) return {
+    success: false, cleanupPending: true, status: claim?.status || 409,
+    attempts: 0, removed: 0, alreadyMissing: 0,
+    error: claim?.error || "Tác vụ dọn tệp chưa thể nhận.",
+  };
+
+  let cleanupError: string | null = null;
+  let cleanupResult = { removed: 0, alreadyMissing: 0 };
+  try {
+    cleanupResult = await removeFeedbackAttachmentObjects(db.storage, claim.feedback_id, claim.attachment_paths);
+  } catch (error) {
+    cleanupError = error instanceof Error ? error.message : "Storage cleanup failed.";
+  }
+
+  const { data: finished, error: finishError } = await db.rpc("nx_finish_feedback_attachment_cleanup", {
+    p_job_id: jobId, p_actor_user_id: admin.id, p_actor_email: admin.email ?? null,
+    p_lease_token: claim.lease_token, p_success: cleanupError === null, p_error: cleanupError,
+  });
+  if (finishError) throw new Error("Không ghi được kết quả dọn tệp; tác vụ sẽ được nhận lại sau khi lease hết hạn.");
+  if (!finished?.success) throw new Error(finished?.error || "Không xác nhận được kết quả dọn tệp.");
+
+  return {
+    success: true, cleanupPending: finished.status !== "completed",
+    status: finished.status, attempts: finished.attempts,
+    removed: cleanupResult.removed, alreadyMissing: cleanupResult.alreadyMissing,
+  };
 }
 async function validateProposed(values: any) {
   if (!values || typeof values !== "object" || Array.isArray(values)) return null;
@@ -106,7 +154,7 @@ Deno.serve(async (req: Request) => {
   const action = body.action;
 
   // Admin actions are authenticated with the existing fixed administrator account.
-  const adminActions = new Set(["admin_status", "admin_reply", "admin_archive", "admin_restore", "admin_delete", "admin_review_request", "admin_list_requests", "admin_history", "admin_list_deleted"]);
+  const adminActions = new Set(["admin_status", "admin_reply", "admin_archive", "admin_restore", "admin_delete", "admin_review_request", "admin_list_requests", "admin_history", "admin_list_deleted", "admin_retry_attachment_cleanup"]);
   if (adminActions.has(action)) {
     const admin = await verifyAdmin(db, req);
     if (!admin) return json({ error: "Không có quyền quản trị." }, 403);
@@ -120,18 +168,38 @@ Deno.serve(async (req: Request) => {
         return json({ success: true, requests: data || [] });
       }
       if (action === "admin_list_deleted") {
-        const { data, error } = await db.from("feedback_events")
-          .select("feedback_id,event_type,actor_user_id,reason,details,created_at")
-          .in("event_type", ["permanently_deleted","permanent_delete_failed","permanent_delete_started"])
-          .order("created_at", { ascending: false }).limit(100);
-        if (error) throw new Error("Không tải được nhật ký xóa.");
-        return json({ success: true, events: data || [] });
+        const [eventsResult, jobsResult] = await Promise.all([
+          db.from("feedback_events")
+            .select("feedback_id,event_type,actor_user_id,reason,details,created_at")
+            .in("event_type", ["permanently_deleted","permanent_delete_failed","permanent_delete_started"])
+            .order("created_at", { ascending: false }).limit(100),
+          db.from("feedback_attachment_cleanup_jobs")
+            .select("id,feedback_id,status,attempts,last_error,created_at,updated_at,completed_at")
+            .order("created_at", { ascending: false }).limit(100),
+        ]);
+        if (eventsResult.error || jobsResult.error) throw new Error("Không tải được nhật ký xóa và trạng thái dọn tệp.");
+        return json({ success: true, events: eventsResult.data || [], cleanupJobs: jobsResult.data || [] });
       }
 
-      if (!/^[0-9a-f-]{36}$/i.test(body.feedbackId || "")) return json({ error: "Mã phản ánh không hợp lệ." }, 400);
-      const row = await getFeedback(db, body.feedbackId);
+      if (action === "admin_retry_attachment_cleanup") {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.cleanupJobId || "")) {
+          return json({ error: "Mã tác vụ dọn tệp không hợp lệ." }, 400);
+        }
+        const result = await runAttachmentCleanup(db, admin, body.cleanupJobId);
+        return json({
+          success: result.success, cleanupPending: result.cleanupPending === true,
+          cleanupStatus: result.status || null, attempts: result.attempts || null,
+          removed: result.removed || 0, alreadyMissing: result.alreadyMissing || 0,
+          error: result.error || null,
+        }, result.success ? 200 : (result.status || 409));
+      }
+
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.feedbackId || "")) {
+        return json({ error: "Mã phản ánh không hợp lệ." }, 400);
+      }
 
       if (action === "admin_history") {
+        const row = await getFeedback(db, body.feedbackId);
         const [statuses, edits, responses, requests, events] = await Promise.all([
           db.from("feedback_status_history").select("*").eq("feedback_id", row.id).order("created_at"),
           db.from("feedback_content_history").select("*").eq("feedback_id", row.id).order("created_at"),
@@ -139,157 +207,131 @@ Deno.serve(async (req: Request) => {
           db.from("feedback_change_requests").select("*").eq("feedback_id", row.id).order("requested_at", { ascending: false }),
           db.from("feedback_events").select("*").eq("feedback_id", row.id).order("created_at"),
         ]);
-        if ([statuses,edits,responses,requests,events].some(x => x.error)) {
+        if ([statuses, edits, responses, requests, events].some(x => x.error)) {
           throw new Error("Không tải đầy đủ được lịch sử phản ánh.");
         }
+        await recordAdminAudit(db, admin, "XEM_LICH_SU_PHAN_ANH", row.id,
+          null, { history_sections: ["status", "content", "responses", "requests", "events"] });
         return json({
           success: true,
-          history: { statuses: statuses.data || [], edits: edits.data || [],
-            responses: responses.data || [], requests: requests.data || [], events: events.data || [] },
+          history: {
+            statuses: statuses.data || [], edits: edits.data || [],
+            responses: responses.data || [], requests: requests.data || [],
+            events: events.data || [],
+          },
         });
       }
 
-      if (action === "admin_status") {
-        const next = body.status;
-        const reason = typeof body.reason === "string" ? body.reason.trim() : "";
-        if (!PROCESSING.includes(next)) return json({ error: "Trạng thái xử lý không hợp lệ." }, 400);
-        if (next === row.status) return json({ success: true, unchanged: true });
-        const allowedTransitions: Record<string, string[]> = {
-          "Chờ xử lý": ["Đang xử lý"],
-          "Đang xử lý": ["Đã xử lý"],
-          "Đã xử lý": ["Đang xử lý"],
-        };
-        if (!(allowedTransitions[row.status] || []).includes(next)) {
-          return json({ error: "Không thể chuyển trạng thái theo chiều này. Chỉ được bắt đầu xử lý, xác nhận hoàn thành hoặc mở lại phản ánh đã xử lý." }, 409);
-        }
-        const now = new Date().toISOString();
-        const patch: Record<string, unknown> = { status: next };
-        if (next === "Đang xử lý") {
-          patch.started_at = now;
-          if (row.status === "Đã xử lý") {
-            patch.completed_at = null;
-            patch.resolution_cycle = (row.resolution_cycle || 1) + 1;
+      const mutationActions = new Set([
+        "admin_status", "admin_reply", "admin_archive", "admin_restore",
+        "admin_delete", "admin_review_request",
+      ]);
+      if (!mutationActions.has(action)) return json({ error: "Thao tác không hợp lệ." }, 400);
+
+      let payload: Record<string, unknown>;
+      switch (action) {
+        case "admin_status":
+          if (!PROCESSING.includes(body.status)) return json({ error: "Trạng thái xử lý không hợp lệ." }, 400);
+          payload = { status: body.status, reason: typeof body.reason === "string" ? body.reason.trim() : "" };
+          break;
+        case "admin_reply":
+          if (!validText(body.response, 2, 2000)) return json({ error: "Nội dung phản hồi phải từ 2 đến 2.000 ký tự." }, 400);
+          payload = { response: body.response.trim() };
+          break;
+        case "admin_archive":
+        case "admin_restore":
+          payload = { reason: typeof body.reason === "string" ? body.reason.trim() : "" };
+          break;
+        case "admin_delete":
+          payload = { reason: typeof body.reason === "string" ? body.reason.trim() : "" };
+          break;
+        case "admin_review_request":
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId || "")
+            || !["approve", "reject"].includes(body.decision)
+            || !validText(body.reviewReason, 5, 1000)) {
+            return json({ error: "Thông tin xét duyệt không hợp lệ." }, 400);
+          }
+          payload = {
+            requestId: body.requestId,
+            decision: body.decision,
+            reviewReason: body.reviewReason.trim(),
+          };
+          break;
+        default:
+          return json({ error: "Thao tác không hợp lệ." }, 400);
+      }
+
+      // The RPC commits the feedback mutation, module history, feedback event
+      // and central audit row in one PostgreSQL transaction.
+      const { data: mutation, error: mutationError } = await db.rpc("nx_admin_feedback_mutation", {
+        p_action: action,
+        p_feedback_id: body.feedbackId,
+        p_actor_user_id: actorId,
+        p_actor_email: admin.email ?? null,
+        p_payload: payload,
+      });
+      if (mutationError) {
+        // A PostgreSQL error with a SQLSTATE means the RPC transaction rolled back.
+        // Record a failed permanent-delete attempt separately; a transport error
+        // without a database code is ambiguous and must not be mislabeled.
+        if (action === "admin_delete" && mutationError.code) {
+          const failureReason = typeof body.reason === "string" ? body.reason.trim() : "";
+          try {
+            await recordEvent(db, body.feedbackId, "permanent_delete_failed", "admin", actorId,
+              failureReason || null, { phase: "database_transaction", rolledBack: true });
+            await recordAdminAudit(db, admin, "XOA_PHAN_ANH_THAT_BAI", body.feedbackId,
+              { deletion_started: false }, { deleted: false, transaction_rolled_back: true },
+              failureReason || null, "failure");
+          } catch (failureAuditError) {
+            console.error("Could not persist permanent-delete failure audit:", failureAuditError);
           }
         }
-        if (next === "Đã xử lý") patch.completed_at = now;
-        const { error } = await db.from("feedbacks").update(patch)
-          .eq("id", row.id).eq("status", row.status).eq("archive_status", "Đang quản lý");
-        if (error) throw new Error("Không cập nhật được trạng thái.");
-        const updated = await getFeedback(db, row.id);
-        if (updated.status !== next) return json({ error: "Phản ánh vừa được thay đổi ở phiên khác. Vui lòng tải lại." }, 409);
-        const { error: historyError } = await db.from("feedback_status_history").insert({
-          feedback_id: row.id, old_status: row.status, new_status: next,
-          old_archive_status: row.archive_status, new_archive_status: row.archive_status,
-          actor_type: "admin", actor_user_id: actorId, reason: reason || null,
-        });
-        if (historyError) throw new Error("Đã đổi trạng thái nhưng chưa ghi được lịch sử. Vui lòng báo quản trị.");
-        await recordEvent(db, row.id, next === "Đang xử lý" && row.status === "Đã xử lý" ? "reopened" : "status_changed", "admin", actorId, reason || null, { from: row.status, to: next, cycle: updated.resolution_cycle });
-        return json({ success: true });
+        throw new Error("Không thực hiện được thao tác nguyên tử trên phản ánh: " + mutationError.message);
       }
-
-      if (action === "admin_reply") {
-        if (!validText(body.response, 2, 2000)) return json({ error: "Nội dung phản hồi phải từ 2 đến 2.000 ký tự." }, 400);
-        const response = body.response.trim();
-        const { error: responseError } = await db.from("feedback_responses").insert({
-          feedback_id: row.id, response, cycle_no: row.resolution_cycle || 1, created_by: actorId,
-        });
-        if (responseError) throw new Error("Không lưu được lịch sử phản hồi.");
-        const { error } = await db.from("feedbacks").update({ admin_reply: response }).eq("id", row.id);
-        if (error) throw new Error("Không cập nhật được phản hồi mới nhất.");
-        await recordEvent(db, row.id, "admin_replied", "admin", actorId, null, { cycle: row.resolution_cycle || 1 });
-        return json({ success: true });
-      }
-
-      if (action === "admin_archive" || action === "admin_restore") {
-        const next = action === "admin_archive" ? "Đã lưu trữ" : "Đang quản lý";
-        const reason = typeof body.reason === "string" ? body.reason.trim() : "";
-        if (action === "admin_archive" && row.archive_status !== "Đang quản lý") return json({ error: "Phản ánh đã được lưu trữ." }, 409);
-        if (action === "admin_restore" && row.archive_status !== "Đã lưu trữ") return json({ error: "Phản ánh không nằm trong lưu trữ." }, 409);
-        const patch = next === "Đã lưu trữ"
-          ? { archive_status: next, archived_at: new Date().toISOString() }
-          : { archive_status: next, archived_at: null };
-        const { data: changed, error } = await db.from("feedbacks").update(patch)
-          .eq("id", row.id).eq("archive_status", row.archive_status)
-          .select("id,archive_status").maybeSingle();
-        if (error) throw new Error("Không cập nhật được trạng thái lưu trữ.");
-        if (!changed || changed.archive_status !== next) return json({ error: "Phản ánh vừa được thay đổi ở phiên khác. Vui lòng tải lại." }, 409);
-        const { error: historyError } = await db.from("feedback_status_history").insert({
-          feedback_id: row.id, old_status: row.status, new_status: row.status,
-          old_archive_status: row.archive_status, new_archive_status: next,
-          actor_type: "admin", actor_user_id: actorId, reason: reason || null,
-        });
-        if (historyError) throw new Error("Đã cập nhật lưu trữ nhưng chưa ghi được lịch sử.");
-        await recordEvent(db, row.id, action === "admin_archive" ? "archived" : "restored", "admin", actorId, reason || null);
-        return json({ success: true });
+      if (!mutation?.success) {
+        const status = Number.isInteger(mutation?.status) ? mutation.status : 500;
+        return json({ error: mutation?.error || "Không thực hiện được thao tác." }, status);
       }
 
       if (action === "admin_delete") {
-        if (row.archive_status !== "Đã lưu trữ") return json({ error: "Chỉ được xóa vĩnh viễn phản ánh đã lưu trữ." }, 409);
-        const paths = Array.isArray(row.image_paths) && row.image_paths.length
-          ? row.image_paths : (row.image_path ? [row.image_path] : []);
-        const deleteReason = validText(body.reason, 5, 1000) ? body.reason.trim() : "Xóa vĩnh viễn theo xác nhận quản trị";
-        const { data: deleteEvent, error: eventError } = await db.from("feedback_events").insert({
-          feedback_id: row.id, event_type: "permanent_delete_started", actor_type: "admin",
-          actor_user_id: actorId, reason: deleteReason, details: { attachmentCount: paths.length },
-        }).select("id").single();
-        if (eventError || !deleteEvent) throw new Error("Không tạo được nhật ký xóa vĩnh viễn.");
-        const { data: deleted, error } = await db.from("feedbacks").delete()
-          .eq("id", row.id).eq("archive_status", "Đã lưu trữ").select("id").maybeSingle();
-        if (error || !deleted) {
-          await db.from("feedback_events").update({ event_type: "permanent_delete_failed" }).eq("id", deleteEvent.id);
-          throw new Error("Không xóa được dữ liệu phản ánh.");
+        const paths = Array.isArray(mutation.attachment_paths) ? mutation.attachment_paths : [];
+        const { data: job, error: jobError } = await db.from("feedback_attachment_cleanup_jobs")
+          .select("id").eq("delete_event_id", mutation.delete_event_id).maybeSingle();
+
+        if (jobError) {
+          console.error("Feedback deletion committed but cleanup queue could not be read:", jobError);
+          return json({ success: true, attachmentCleanupPending: paths.length > 0, cleanupStatusRecorded: false });
         }
-        let cleanupPending = false;
-        if (paths.length) {
-          const { error: storageError } = await db.storage.from("feedback-attachments").remove(paths);
-          cleanupPending = !!storageError;
+        if (!job && paths.length === 0) {
+          const { error: eventUpdateError } = await db.from("feedback_events").update({
+            event_type: "permanently_deleted",
+            details: { attachmentCount: 0, attachmentCleanupPending: false, attachmentCleanupStatus: "not_required" },
+          }).eq("id", mutation.delete_event_id);
+          if (eventUpdateError) console.error("Could not record no-attachment deletion status:", eventUpdateError);
+          return json({ success: true, attachmentCleanupPending: false, cleanupStatusRecorded: !eventUpdateError });
         }
-        await db.from("feedback_events").update({
-          event_type: "permanently_deleted",
-          details: { attachmentCount: paths.length, attachmentCleanupPending: cleanupPending },
-        }).eq("id", deleteEvent.id);
-        return json({ success: true, attachmentCleanupPending: cleanupPending });
+        if (!job) {
+          console.error("Feedback deletion committed but durable attachment cleanup job is missing.");
+          await db.from("feedback_events").update({
+            event_type: "permanently_deleted",
+            details: { attachmentCount: paths.length, attachmentCleanupPending: true, attachmentCleanupStatus: "queue_missing" },
+          }).eq("id", mutation.delete_event_id);
+          return json({ success: true, attachmentCleanupPending: true, cleanupStatusRecorded: false });
+        }
+        try {
+          const cleanup = await runAttachmentCleanup(db, admin, job.id);
+          return json({
+            success: true, attachmentCleanupPending: cleanup.cleanupPending === true,
+            cleanupStatus: cleanup.status, cleanupAttempts: cleanup.attempts,
+            cleanupStatusRecorded: true,
+          });
+        } catch (cleanupError) {
+          console.error("Feedback deletion committed; attachment cleanup remains recoverable:", cleanupError);
+          return json({ success: true, attachmentCleanupPending: true, cleanupStatusRecorded: false });
+        }
       }
 
-      if (action === "admin_review_request") {
-        const requestId = body.requestId;
-        const decision = body.decision;
-        const reviewReason = typeof body.reviewReason === "string" ? body.reviewReason.trim() : "";
-        if (!/^[0-9a-f-]{36}$/i.test(requestId || "") || !["approve", "reject"].includes(decision)) {
-          return json({ error: "Thông tin xét duyệt không hợp lệ." }, 400);
-        }
-        if (reviewReason.length < 5 || reviewReason.length > 1000) return json({ error: "Lý do xét duyệt phải từ 5 đến 1.000 ký tự." }, 400);
-        const { data: request, error: requestError } = await db.from("feedback_change_requests").select("*")
-          .eq("id", requestId).eq("feedback_id", row.id).maybeSingle();
-        if (requestError || !request || request.status !== "Chờ xem xét") return json({ error: "Yêu cầu không còn chờ xem xét." }, 409);
-        if (decision === "approve" && request.request_type === "correction") {
-          const proposed = await validateProposed(request.proposed_values);
-          if (!proposed) return json({ error: "Nội dung đính chính không hợp lệ." }, 400);
-          const oldValues = snapshot(row);
-          const newValues = { ...oldValues, ...proposed };
-          const { error: updateError } = await db.from("feedbacks").update(proposed).eq("id", row.id);
-          if (updateError) throw new Error("Không áp dụng được nội dung đính chính.");
-          const { error: historyError } = await db.from("feedback_content_history").insert({
-            feedback_id: row.id, action: "admin_approved_correction", actor_type: "admin",
-            actor_user_id: actorId, old_values: oldValues, new_values: newValues, reason: request.reason,
-          });
-          if (historyError) throw new Error("Đã cập nhật nhưng chưa ghi được lịch sử đính chính.");
-        }
-        if (decision === "approve" && request.request_type === "withdrawal") {
-          const { error: withdrawError } = await db.from("feedbacks").update({
-            citizen_withdrawn_at: new Date().toISOString(), citizen_withdrawal_reason: request.reason,
-          }).eq("id", row.id);
-          if (withdrawError) throw new Error("Không chấp thuận được yêu cầu thu hồi.");
-        }
-        const nextRequestStatus = decision === "approve" ? "Đã chấp thuận" : "Đã từ chối";
-        const { error: reviewError } = await db.from("feedback_change_requests").update({
-          status: nextRequestStatus, review_reason: reviewReason,
-          reviewed_at: new Date().toISOString(), reviewed_by: actorId,
-        }).eq("id", request.id).eq("status", "Chờ xem xét");
-        if (reviewError) throw new Error("Không lưu được kết quả xét duyệt.");
-        await recordEvent(db, row.id, "change_request_" + decision, "admin", actorId, reviewReason, { requestId, requestType: request.request_type });
-        return json({ success: true });
-      }
+      return json({ success: true, unchanged: mutation.unchanged === true });
     } catch (error) {
       console.error("Admin feedback action failed:", error);
       return json({ error: error instanceof Error ? error.message : "Có lỗi khi xử lý phản ánh." }, 500);
