@@ -761,3 +761,18 @@ Người dùng xác nhận áp dụng thống nhất ba nguyên tắc sau cho to
 **Phạm vi:** Quy chuẩn áp dụng chung cho tất cả phân hệ hiện có và các phân hệ tiếp theo thuộc NINH XÁ SỐ V1. Đây là quy chuẩn vận hành/phát triển; không phải yêu cầu thực hiện thêm thay đổi mã nguồn ngay tại thời điểm ghi nhận.
 
 **Cách áp dụng:** Trước mỗi thay đổi, đối chiếu quy chuẩn này và các quyết định riêng đã duyệt cho phân hệ; nếu có điểm chưa rõ hoặc có nguy cơ ảnh hưởng cấu trúc/chức năng, phải hỏi người dùng trước khi thực hiện. Ghi rõ bằng chứng và trạng thái kiểm tra; không đồng nhất CI hoặc HTTP 200 với nghiệm thu người dùng.
+
+
+## NX-QA-005 — Mở rộng tệp đính kèm dùng chung cho phân hệ Gửi phản ánh (12/12/2026)
+
+- Người dùng phê duyệt mở rộng dùng chung cho mọi loại phản ánh: tối đa 5 tệp/phản ánh, tối đa 10 MB/tệp; hỗ trợ PDF, JPG/PNG, DOCX, XLSX; ảnh tiếp tục được nén trước khi gửi; tài liệu gốc giữ nguyên. Giới hạn ảnh hiện hữu tối đa 3 ảnh được giữ lại; tổng số ảnh và tài liệu không vượt quá 5.
+- Đã tạo nhánh làm việc riêng `feature/feedback-doc-attachments-2026-12-12` từ nhánh Staging `staging/unified-workspace-scroll-2026-12-12`. Không sửa `main`/Production.
+- Đã thêm migration `20261226000000_feedback_document_attachments.sql`: bảng metadata tài liệu riêng tư, RLS bật và thu hồi quyền anon/authenticated, chỉ service_role được truy cập; bucket feedback-attachments vẫn private, cho phép PDF/DOCX/XLSX và ảnh hiện có, giới hạn 10 MB/tệp. Bổ sung trigger dùng advisory lock để kiểm tra tổng số ảnh + tài liệu tối đa 5.
+- Đã áp dụng migration nền trên Supabase Staging project `myxzhantovuukuxqldah`; sau đó cập nhật hàm trigger và hai trigger kiểm soát tổng số tệp bằng SQL. Chưa có tệp người dân thật nào được tải lên trong quá trình thay đổi.
+- Đã tạo Edge Function `feedback-attachment` với các thao tác: cấp signed upload URL sau khi xác thực mã truy cập phản ánh; xác minh kích thước và chữ ký nội dung PDF/DOCX/XLSX sau tải lên; hủy lượt tải chưa hoàn tất; danh sách và signed download URL chỉ dành cho tài khoản quản trị cố định. Function đã ACTIVE trên Staging, version 3, verify_jwt=false nhưng tự xác thực Origin, mã truy cập hoặc UID quản trị trong handler.
+- Đã cập nhật Edge Function `feedback-portal` version 7 trên Staging để khi xóa vĩnh viễn phản ánh đã lưu trữ, dọn cả ảnh cũ và tài liệu mới; giữ nguyên điều kiện xóa hiện có.
+- Đã cập nhật giao diện nguồn: biểu mẫu Người dân chọn chung ảnh/tài liệu; ảnh đi theo luồng nén cũ; tài liệu tải lên bằng signed upload URL; tổng số tệp và dung lượng được kiểm tra; workspace Quản lý phản ánh hiển thị nút tải tài liệu cho hồ sơ tương ứng. Giữ tương thích dữ liệu ảnh cũ.
+- Đã tăng Service Worker cache từ v1.19 lên v1.20 và đồng bộ validator để PWA tải giao diện mới.
+- Trạng thái kiểm tra: GitHub Actions run #681, ID 48936007935 cho commit đang làm việc được tạo và đang chờ kết quả tại thời điểm ghi log. Chưa đánh dấu CI đạt, chưa kiểm thử end-to-end trên iPhone, chưa xác nhận tải lên/thử mở PDF/DOCX/XLSX thực tế.
+- Chưa deploy giao diện Vercel Staging trong mục này; chưa chuyển alias Staging sang bản mới. Chưa hoàn tất nghiệm thu.
+- Không thay đổi Supabase Production, Vercel Production, `main`, không bật Push, không gửi thông báo cư dân. Tất cả còn chờ CI, deployment Staging và kiểm thử của người dùng.
