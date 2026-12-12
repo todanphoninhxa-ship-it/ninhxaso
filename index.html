@@ -1498,7 +1498,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         const images = (Array.isArray(f.image_paths) && f.image_paths.length ? f.image_paths : (f.image_path ? [f.image_path] : []))
           .map((path,index) => '<button class="btn btn-outline btn-sm" style="margin:6px 5px 0 0;" onclick="openFeedbackImage(\''+f.id+'\','+index+')">Xem ảnh '+(index+1)+'</button>').join('');
         const documents = (state.feedbackAttachments || []).filter(item => item.feedback_id === f.id && item.status === 'uploaded')
-          .map(item => '<button class="btn btn-outline btn-sm" style="margin:6px 5px 0 0;" onclick="openFeedbackAttachment(\\''+item.id+'\\')">Tải tài liệu: '+esc(item.original_name)+'</button>').join('');
+          .map(item => '<button class="btn btn-outline btn-sm" style="margin:6px 5px 0 0;" onclick="openFeedbackAttachment(\''+item.id+'\')">Tải tài liệu: '+esc(item.original_name)+'</button>').join('');
         const withdrawn = f.citizen_withdrawn_at ? '<div class="notice-box" style="margin-top:8px;">Người gửi đã thu hồi phản ánh.</div>' : '';
         const common = '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span class="badge warning">'+esc(f.type)+'</span><span class="badge '+(f.citizen_withdrawn_at?'warning':(f.status==='Đã xử lý'?'success':''))+'">'+esc(f.citizen_withdrawn_at?'Đã thu hồi':f.status)+'</span></div>'
           + '<div class="card-title">'+esc(f.author||'Người dân Ninh Xá')+'</div><div class="card-meta">'+(f.created_at?new Date(f.created_at).toLocaleString('vi-VN'):'')+'</div>'
