@@ -2088,10 +2088,17 @@ async function saveNewAdminPassword() {
           const quality = Math.max(0.48, 0.84 - (attempt % 4) * 0.12);
           const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Không nén được ảnh.')), 'image/webp', quality));
           if (blob.size <= maxOutputBytes) {
+            const outputMimeType = String(blob.type || '').toLowerCase();
+            if (!['image/jpeg','image/png','image/webp'].includes(outputMimeType)) {
+              throw new Error('Trình duyệt trả về định dạng ảnh sau nén không được hỗ trợ.');
+            }
             const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => reject(new Error('Không đọc được ảnh đã nén.')); reader.readAsDataURL(blob); });
+            const dataUrlMatch = /^data:([^;,]+);base64,/i.exec(String(dataUrl));
             const base64 = String(dataUrl).split(',')[1] || '';
-            if (!base64) throw new Error('Ảnh sau nén không hợp lệ.');
-            return { base64, mimeType: 'image/webp' };
+            if (!base64 || !dataUrlMatch || dataUrlMatch[1].toLowerCase() !== outputMimeType) {
+              throw new Error('Ảnh sau nén không hợp lệ hoặc sai định dạng.');
+            }
+            return { base64, mimeType: outputMimeType };
           }
           if (attempt % 4 === 3) scale *= 0.82;
         }
