@@ -33,8 +33,8 @@ Deno.test("same idempotency key and payload matches only same actor",()=>{
  assert(!matchesExisting(existing,result.input,"admin-2"),"different actor matched");
  assert(!matchesExisting({...existing,detail:"different"},result.input,"admin-1"),"different payload matched");
 });
-Deno.test("rejects oversized detail and non-object snapshots",()=>{
- assert(!validateAuditBody({...event,detail:"x".repeat(1001)}).ok,"oversized detail accepted");
+Deno.test("rejects detail over 2000 characters and non-object snapshots",()=>{
+ assert(!validateAuditBody({...event,detail:"x".repeat(2001)}).ok,"oversized detail accepted");
  assert(!validateAuditBody({...event,before_data:["not","object"]}).ok,"array snapshot accepted");
 });
 
