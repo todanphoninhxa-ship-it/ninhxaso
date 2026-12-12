@@ -303,7 +303,7 @@ BEGIN
     INSERT INTO public.feedback_events (
       feedback_id, event_type, actor_type, actor_user_id, reason, details
     ) VALUES (
-      p_feedback_id, 'change_request_' || p_payload->>'decision',
+      p_feedback_id, 'change_request_' || (p_payload->>'decision'),
       'admin', p_actor_user_id, v_review_reason,
       jsonb_build_object('requestId', v_request.id, 'requestType', v_request.request_type)
     );
