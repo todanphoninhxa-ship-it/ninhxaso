@@ -2,6 +2,7 @@ import fs from "node:fs";
 
 const functions = [
   "feedback-create",
+  "feedback-attachment",
   "push-register-citizen",
   "push-register-admin",
   "push-unregister-citizen",
