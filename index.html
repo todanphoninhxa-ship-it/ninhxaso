@@ -1935,11 +1935,13 @@ async function saveNewAdminPassword() {
     }
     async function openFeedbackAttachment(id) {
       if (!requireAdmin()) return;
+      const opened = window.open('about:blank', '_blank');
       try {
         const { data, error } = await sb.functions.invoke('feedback-attachment', { body: { action:'admin_url', attachmentId:id } });
         if (error || !data?.success || !data.url) throw new Error(data?.error || error?.message || 'Không mở được tài liệu.');
-        window.open(data.url, '_blank', 'noopener');
-      } catch (error) { alert(error.message || 'Không mở được tài liệu.'); }
+        if (opened) opened.location.href = data.url;
+        else openModal('Tài liệu đính kèm', '<p class="card-body">Tài liệu: '+esc(data.name)+'</p><a class="btn btn-primary btn-block" href="'+esc(data.url)+'" target="_blank" rel="noopener">Mở / tải tài liệu</a>');
+      } catch (error) { if (opened) opened.close(); alert(error.message || 'Không mở được tài liệu.'); }
     }
     async function openFeedbackImage(id, index=0) {
       if (!requireAdmin()) return;
