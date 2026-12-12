@@ -20,7 +20,23 @@ const consoleApiCall =
   /\bconsole\s*(?:\?\.|\.)\s*[A-Za-z_$][\w$]*\s*\(|\bconsole\s*\[\s*(?:"[^"]+"|'[^']+')\s*\]\s*\(/;
 
 function assertNoConsoleLogging(key, code) {
-  if (consoleApiCall.test(code)) {
+  let checkedCode = code;
+
+  if (key === "dispatcher") {
+    const approvedMetrics =
+      'const metrics = { component: "push-dispatch", claimed: claimedEvents, processed, failed, yielded, duration_ms: durationMs };';
+    const approvedMetricsLog =
+      /^[ \\t]*console\\.info\\(JSON\\.stringify\\(metrics\\)\\);[ \\t]*$/gm;
+    const matches = [...code.matchAll(approvedMetricsLog)];
+
+    if (!code.includes(approvedMetrics) || matches.length !== 1) {
+      fail("dispatcher: approved metrics-only logging invariant missing or changed");
+    }
+
+    checkedCode = code.replace(approvedMetricsLog, "");
+  }
+
+  if (consoleApiCall.test(checkedCode)) {
     fail(`${key}: console API calls are forbidden; remove logging to prevent data or secret exposure`);
   }
 }
