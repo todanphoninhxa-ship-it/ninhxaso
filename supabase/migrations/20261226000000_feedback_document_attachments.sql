@@ -25,6 +25,9 @@ create index if not exists feedback_attachments_feedback_id_idx
 alter table public.feedback_attachments enable row level security;
 revoke all on public.feedback_attachments from public, anon, authenticated;
 grant all on public.feedback_attachments to service_role;
+drop policy if exists feedback_attachments_service_role_all on public.feedback_attachments;
+create policy feedback_attachments_service_role_all on public.feedback_attachments
+  for all to service_role using (true) with check (true);
 
 update storage.buckets
 set public = false,
