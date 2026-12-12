@@ -14,7 +14,12 @@ BEGIN
       AND position('auth.uid()' in lower(coalesce(qual, '') || ' ' || coalesce(with_check, ''))) > 0
       AND position('select auth.uid()' in lower(coalesce(qual, '') || ' ' || coalesce(with_check, ''))) = 0
   ) THEN
-    RAISE EXCEPTION 'A public RLS policy still calls auth.uid() without scalar SELECT';
+    RAISE EXCEPTION 'A public RLS policy still calls auth.uid() without scalar SELECT: %',
+      (SELECT string_agg(tablename || '.' || policyname, ', ' ORDER BY tablename, policyname)
+       FROM pg_policies
+       WHERE schemaname = 'public'
+         AND position('auth.uid()' in lower(coalesce(qual, '') || ' ' || coalesce(with_check, ''))) > 0
+         AND position('select auth.uid()' in lower(coalesce(qual, '') || ' ' || coalesce(with_check, ''))) = 0);
   END IF;
   -- One effective permissive SELECT policy per role/action on each public-read table.
   SELECT count(*) INTO v_count
