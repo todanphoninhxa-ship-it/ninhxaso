@@ -124,3 +124,4 @@ Deno.serve(async(req:Request)=>{
     ? apiError("AUDIT_SERVICE_UNAVAILABLE","Audit database is temporarily unavailable.",503,true)
     : apiError("AUDIT_WRITE_FAILED","Could not write audit event.",500,true);
 });
+
