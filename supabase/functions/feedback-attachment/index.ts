@@ -87,6 +87,16 @@ Deno.serve(async (req: Request) => {
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const action = body.action;
 
+  if (action === "admin_list") {
+    const admin = await verifyAdmin(db, req);
+    if (!admin) return json({ error: "Không có quyền quản trị." }, 403);
+    const { data, error } = await db.from("feedback_attachments")
+      .select("id,feedback_id,original_name,mime_type,size_bytes,status,created_at")
+      .order("created_at", { ascending: false }).limit(1000);
+    if (error) return json({ error: "Không tải được danh sách tài liệu đính kèm." }, 500);
+    return json({ success: true, attachments: data || [] });
+  }
+
   if (action === "admin_url") {
     const admin = await verifyAdmin(db, req);
     if (!admin) return json({ error: "Không có quyền quản trị." }, 403);
