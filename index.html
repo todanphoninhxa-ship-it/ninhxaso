@@ -2083,8 +2083,8 @@ async function saveNewAdminPassword() {
       input.disabled = atLimit;
       if (notice) {
         notice.style.display = count ? 'block' : 'none';
-        notice.textContent = atLimit
-          ? 'Bạn chỉ được đính kèm tối đa 3 ảnh'
+        notice.textContent = count === 3
+          ? 'Đã chọn 3/3 ảnh.'
           : (count ? 'Đã chọn ' + count + '/3 ảnh.' : '');
       }
       if (clearButton) clearButton.style.display = count ? 'inline-flex' : 'none';
