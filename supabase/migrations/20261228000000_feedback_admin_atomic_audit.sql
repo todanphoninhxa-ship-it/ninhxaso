@@ -67,7 +67,7 @@ BEGIN
     IF v_next_status = v_feedback.status THEN
       RETURN jsonb_build_object('success', true, 'unchanged', true);
     END IF;
-    IF NOT (
+    IF v_feedback.status IS NULL OR NOT (
       (v_feedback.status = 'Chờ xử lý' AND v_next_status = 'Đang xử lý')
       OR (v_feedback.status = 'Đang xử lý' AND v_next_status = 'Đã xử lý')
       OR (v_feedback.status = 'Đã xử lý' AND v_next_status = 'Đang xử lý')
