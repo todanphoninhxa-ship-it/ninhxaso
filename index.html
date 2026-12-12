@@ -1599,7 +1599,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       archiveTab.classList.toggle('active', showArchive);
       activeTab.setAttribute('aria-selected', String(!showArchive));
       archiveTab.setAttribute('aria-selected', String(showArchive));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // Giữ nguyên vị trí cuộn khi chuyển trang/tab nghiệp vụ; không ép người dùng về đầu trang.
     }
     function showAdminWorkspace(page) {
       if (!requireAdmin()) return;
@@ -1617,7 +1617,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
         // NX-FIX-ADMIN-WORKSPACE-001: đặt display inline để trạng thái trang không phụ thuộc CSS cascade.
         el.style.display = isTarget ? 'block' : 'none';
       });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // Giữ nguyên vị trí cuộn khi chuyển trang/tab nghiệp vụ; không ép người dùng về đầu trang.
       if (target === 'feedback') { showAdminFeedbackSection('active'); loadAdminFeedbackRequests(); }
       if (target === 'tasks') renderAdminTaskPage();
       if (target === 'announcements') renderAnnouncementManager();
@@ -2138,7 +2138,7 @@ async function saveNewAdminPassword() {
       activeTab.setAttribute('aria-selected', String(!showArchive));
       archiveTab.setAttribute('aria-selected', String(showArchive));
       renderAnnouncementManager();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // Giữ nguyên vị trí cuộn khi chuyển trang/tab nghiệp vụ; không ép người dùng về đầu trang.
     }
     function renderAnnouncementManager() {
       if (!requireAdmin()) return;
