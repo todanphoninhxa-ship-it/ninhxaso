@@ -2,6 +2,7 @@ import fs from "node:fs";
 
 const files = {
   feedback: "supabase/functions/feedback-create/index.ts",
+  feedbackAttachment: "supabase/functions/feedback-attachment/index.ts",
   citizenRegister: "supabase/functions/push-register-citizen/index.ts",
   adminRegister: "supabase/functions/push-register-admin/index.ts",
   citizenUnregister: "supabase/functions/push-unregister-citizen/index.ts",
@@ -19,7 +20,7 @@ for (const [key, code] of Object.entries(source)) {
   if (/console\.(?:log|warn|error)\s*\(/.test(code)) fail(`${key}: avoid logging request data or secrets`);
 }
 
-for (const key of ["feedback", "citizenRegister", "adminRegister", "citizenUnregister", "adminUnregister"]) {
+for (const key of ["feedback", "feedbackAttachment", "citizenRegister", "adminRegister", "citizenUnregister", "adminUnregister"]) {
   const code = source[key];
   if (!code.includes('req.method === "OPTIONS"')) fail(`${key}: OPTIONS preflight handler missing`);
   if (!code.includes('req.headers.get("origin") !== allowedOrigin')) fail(`${key}: exact Origin allow-list check missing`);
@@ -46,6 +47,27 @@ for (const key of ["adminRegister", "adminUnregister"]) {
 for (const key of ["feedback", "citizenRegister", "adminRegister", "citizenUnregister"]) {
   if (!source[key].includes("checkRateLimit(")) fail(`${key}: rate-limit check missing`);
 }
+
+const attachment = source.feedbackAttachment;
+if (!attachment.includes('req.headers.get("origin") !== allowedOrigin') ||
+    !attachment.includes('req.method === "OPTIONS"') ||
+    !attachment.includes('checkLimit(db, req, "access", 20)') ||
+    attachment.indexOf('checkLimit(db, req, "access", 20)') > attachment.indexOf("getCitizenFeedback(db, accessCode)")) {
+  fail("feedback attachment: exact origin, preflight, and rate-limit-before-secret validation are required");
+}
+if (!attachment.includes("auth.getUser(token)") ||
+    !attachment.includes('data?.user?.id === ADMIN_UID') ||
+    !attachment.includes("createSignedUploadUrl") ||
+    !attachment.includes("createSignedUrl") ||
+    !attachment.includes("feedback-attachments")) {
+  fail("feedback attachment: server-side admin verification and private signed storage access are required");
+}
+if (!attachment.includes("signatureOk(fileBytes, ext)") ||
+    !attachment.includes("blob.size !== Number(row.size_bytes)") ||
+    !attachment.includes("MAX_BYTES = 10 * 1024 * 1024")) {
+  fail("feedback attachment: size and file-signature validation are required");
+}
+
 
 for (const key of ["feedback", "citizenRegister", "adminRegister", "citizenUnregister"]) {
   const code = source[key];
