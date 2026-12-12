@@ -1,5 +1,10 @@
 import { canonicalJson, matchesExisting, validateAuditBody } from "../../supabase/functions/audit-write/audit-core.ts";
-function assert(condition:boolean,message:string){if(!condition)throw new Error(message);}
+function assert(
+  condition: boolean,
+  message: string,
+): asserts condition {
+  if (!condition) throw new Error(message);
+}
 const event={
   event_id:"11111111-1111-4111-8111-111111111111",
   request_id:"22222222-2222-4222-8222-222222222222",
