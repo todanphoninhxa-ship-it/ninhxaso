@@ -83,6 +83,9 @@ BEFORE UPDATE OR DELETE ON public.audit_logs
 FOR EACH ROW
 EXECUTE FUNCTION public.nx_reject_audit_logs_mutation();
 
+ALTER TABLE public.audit_logs
+  ENABLE ALWAYS TRIGGER nx_audit_logs_append_only_rows;
+
 -- TRUNCATE does not fire row triggers, so protect it separately.
 DROP TRIGGER IF EXISTS nx_audit_logs_append_only_truncate
   ON public.audit_logs;
@@ -91,5 +94,8 @@ CREATE TRIGGER nx_audit_logs_append_only_truncate
 BEFORE TRUNCATE ON public.audit_logs
 FOR EACH STATEMENT
 EXECUTE FUNCTION public.nx_reject_audit_logs_mutation();
+
+ALTER TABLE public.audit_logs
+  ENABLE ALWAYS TRIGGER nx_audit_logs_append_only_truncate;
 
 COMMIT;
