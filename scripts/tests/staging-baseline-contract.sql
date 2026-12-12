@@ -19,7 +19,8 @@ BEGIN
   ) THEN RAISE EXCEPTION 'RLS is not enabled on every V1 base table'; END IF;
 
   IF (SELECT count(*) FROM pg_policies WHERE schemaname='public'
-      AND qual LIKE '%96770e00-51d0-494e-91f9-12d2f2dd58fa%') <> 5
+      AND tablename IN ('announcements','feedbacks','tasks','public_info','audit_logs')
+      AND coalesce(qual,'') || coalesce(with_check,'') LIKE '%96770e00-51d0-494e-91f9-12d2f2dd58fa%') <> 5
   THEN RAISE EXCEPTION 'Expected fixed-admin UID policy on all five V1 base tables'; END IF;
 
   IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public'
