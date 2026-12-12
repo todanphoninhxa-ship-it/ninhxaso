@@ -796,3 +796,15 @@ Người dùng xác nhận áp dụng thống nhất ba nguyên tắc sau cho to
 - Đã tạo Vercel Staging deployment `dpl_i9ZLZwCc4yrBGv4msiuYYW2w5v43`, trạng thái **READY**; alias ổn định `https://ninhxaso-staging.vercel.app/` đã được gán và xác minh trỏ đúng deployment này.
 - Trạng thái nghiệm thu: **đã triển khai lên Staging, chưa kiểm thử end-to-end trên iPhone và chưa được người dùng nghiệm thu**. Chưa có tệp thật được tải lên; chưa gửi thông báo/push cho cư dân.
 - Không thay đổi Supabase Production, Vercel Production hoặc nhánh `main`; không bật Push. Nhánh tính năng vẫn cần đối chiếu/cập nhật với commit mới nhất của nhánh Staging trước khi xem xét hợp nhất; chưa tạo PR hoặc merge.
+
+
+### Bổ sung kết quả triển khai NX-QA-005 — 12/12/2026
+
+- Đã bổ sung nhãn chính **Tài chính** và 7 nhãn phụ đã được người dùng duyệt vào đúng biểu mẫu **Gửi phản ánh** dùng chung: Khoản thu; Khoản chi; Miễn giảm; Công khai báo cáo; Số dư quỹ; Chứng từ; Khác. Giá trị nhãn được lưu cùng trường loại phản ánh hiện có theo dạng `Tài chính · [nhãn phụ]`; không tạo phân hệ, hộp thư hoặc quy trình phản ánh tài chính riêng.
+- Workspace **Quản lý phản ánh** được bổ sung bộ lọc lĩnh vực Tài chính (tất cả) và từng nhãn phụ; vẫn xử lý trong danh sách phản ánh hiện hữu. Tài liệu đính kèm không tự động chuyển vào kho tài liệu công khai của Quản lý tài chính.
+- Sửa kiểm tra CI và bộ dữ liệu dựng nền: bổ sung bảng `announcement_history` vào baseline kiểm thử theo cấu trúc Staging, đồng bộ RLS policy dùng scalar `(SELECT auth.uid())`; không thay đổi dữ liệu Staging thật ở phần này.
+- GitHub Actions run **#713**, ID `48937633329`, commit `9efd875b02d8e9d5c9dc65ee5ecc48d0a914f11b`: **SUCCESS** toàn bộ các bước, gồm kiểm tra JavaScript giao diện, Service Worker, kiểm tra tĩnh SQL/Push/CORS, chạy toàn bộ migration trong PostgreSQL kiểm thử, kiểm tra bảo mật Edge Function, kiểm thử Retry-After, kiểm thử fault-injection và Deno type-check.
+- Supabase Staging project `myxzhantovuukuxqldah`: Edge Functions hiện ACTIVE — `feedback-create` version 12, `feedback-attachment` version 6, `feedback-portal` version 8. Các function này có `verify_jwt=false` nhưng tự kiểm tra Origin, mã truy cập phản ánh hoặc UID quản trị ở phía server. Không bật Push.
+- Vercel Staging deployment `dpl_8Jax1CufbtHpgLCh7hdAEqzmWy14`: **READY**, source branch `feature/feedback-doc-attachments-2026-12-12`, commit `9efd875b02d8e9d5c9dc65ee5ecc48d0a914f11b`. Alias ổn định `https://ninhxaso-staging.vercel.app/` đã được gán và đối chiếu trong danh sách alias của deployment.
+- **Chưa nghiệm thu end-to-end trên iPhone**: chưa gửi phản ánh thử có tài liệu từ giao diện mới; chưa xác minh thực tế từng định dạng PDF/DOCX/XLSX trên thiết bị; chưa xác minh người quản lý tải mở tệp và luồng lỗi/hủy tải trên thiết bị. Chưa gửi phản ánh thật của người dân.
+- Trạng thái: **MÃ NGUỒN VÀ CI ĐẠT; SUPABASE STAGING VÀ VERCEL STAGING ĐÃ CẬP NHẬT; CHỜ NGƯỜI DÙNG KIỂM THỬ TRÊN iPHONE VÀ NGHIỆM THU.** Production, main và dữ liệu người dân không bị thay đổi.
