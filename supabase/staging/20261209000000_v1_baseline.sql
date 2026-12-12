@@ -14,7 +14,7 @@ BEGIN
     SELECT 1 FROM pg_catalog.pg_class c
     JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname='public'
-      AND c.relname IN ('announcements','feedbacks','tasks','public_info','audit_logs')
+      AND c.relname IN ('announcements','announcement_history','feedbacks','tasks','public_info','audit_logs')
       AND c.relkind IN ('r','p')
   ) THEN
     RAISE EXCEPTION 'Staging baseline refused: one or more V1 base tables already exist';
@@ -39,6 +39,17 @@ CREATE TABLE public.announcements (
   content text NOT NULL,
   is_published boolean DEFAULT true,
   created_at timestamptz DEFAULT now()
+);
+CREATE TABLE public.announcement_history (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  announcement_id uuid NOT NULL REFERENCES public.announcements(id) ON DELETE RESTRICT,
+  action text NOT NULL CHECK (action IN ('created','content_edited','schedule_changed','published','pinned','unpinned','withdrawn','archived','restored','other_updated')),
+  actor_id uuid,
+  actor_type text NOT NULL DEFAULT 'admin' CHECK (actor_type IN ('admin','system')),
+  before_data jsonb,
+  after_data jsonb,
+  reason text,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE public.feedbacks (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -71,11 +82,18 @@ CREATE TABLE public.audit_logs (
 );
 
 ALTER TABLE public.announcements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.announcement_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.feedbacks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.public_info ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
+CREATE POLICY "Quan tri xem lich su thong bao" ON public.announcement_history
+  FOR SELECT TO authenticated
+  USING (auth.uid()='96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid);
+CREATE POLICY "Quan tri ghi lich su thong bao" ON public.announcement_history
+  FOR INSERT TO authenticated
+  WITH CHECK (auth.uid()='96770e00-51d0-494e-91f9-12d2f2dd58fa'::uuid);
 CREATE POLICY "Dan xem thong bao cong khai" ON public.announcements
   FOR SELECT TO anon, authenticated USING (is_published IS TRUE);
 CREATE POLICY "Dan xem thong tin chung" ON public.public_info
