@@ -7,6 +7,7 @@ const files = {
   citizenUnregister: "supabase/functions/push-unregister-citizen/index.ts",
   adminUnregister: "supabase/functions/push-unregister-admin/index.ts",
   dispatcher: "supabase/functions/push-dispatch/index.ts",
+  auditWrite: "supabase/functions/audit-write/index.ts",
 };
 const source = Object.fromEntries(
   Object.entries(files).map(([key, path]) => [key, fs.readFileSync(path, "utf8")]),
@@ -100,3 +101,19 @@ if (!dispatcher.includes("await renewJobLease(supabase, job)") ||
 }
 
 console.log("Six Edge Function security invariants passed (static source checks only).");
+
+
+const auditWriter = source.auditWrite;
+if (!auditWriter.includes('req.method !== "POST"') ||
+    !auditWriter.includes('req.headers.get("origin") !== allowedOrigin') ||
+    !auditWriter.includes('"Access-Control-Allow-Origin":allowedOrigin') ||
+    !auditWriter.includes('authorization.startsWith("Bearer ")') ||
+    !auditWriter.includes("auth.getUser()") ||
+    !auditWriter.includes("ADMIN_UID_BY_PROJECT") ||
+    !auditWriter.includes('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")') ||
+    !auditWriter.includes('created_at:new Date().toISOString()') ||
+    !auditWriter.includes('if(insertError.code==="23505")') ||
+    !auditWriter.includes('status:"ALREADY_RECORDED"')) {
+  fail("audit writer: server authentication, timestamp, and idempotency invariants missing");
+}
+if (/console\.(?:log|warn|error)\s*\(/.test(auditWriter)) fail("audit writer: avoid logging request data or secrets");

@@ -23,3 +23,7 @@ verify_jwt = false
 
 [functions.feedback-portal]
 verify_jwt = false
+
+# Audit writer verifies the Supabase JWT and fixed admin UID inside the handler.
+[functions.audit-write]
+verify_jwt = false

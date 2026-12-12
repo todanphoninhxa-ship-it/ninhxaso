@@ -1646,7 +1646,7 @@ header{background:linear-gradient(112deg,#063A91 0%,#075DB8 62%,#087BD9 100%);mi
       document.getElementById('bottomNav').style.display = isA?'none':'flex';
       document.getElementById('btnModeCitizen').classList.toggle('active', !isA);
       document.getElementById('btnModeAdmin').classList.toggle('active', isA);
-      if(isA) { document.getElementById('adminEmailLabel').textContent='Tài khoản: '+state.user.email; showAdminWorkspace('home'); syncAllData(); }
+      if(isA) { document.getElementById('adminEmailLabel').textContent='Tài khoản: '+state.user.email; showAdminWorkspace('home'); syncAllData(); resumeAuditQueue(); }
     }
     function requestAdminAccess() {
       if (isAdmin()) return switchRole('admin');
@@ -1813,7 +1813,234 @@ async function saveNewAdminPassword() {
       }
     }
     async function handleAdminLogout() { await sb.auth.signOut(); state.user=null; state.tasks=[]; closeModal(); switchRole('citizen'); renderAll(); }
-    async function logAudit(action, detail='') { if(isAdmin()) { const { error } = await sb.from('audit_logs').insert([{ actor_email: state.user.email, action, detail }]); if(error) console.error('Không ghi được nhật ký:', error.message); } }
+
+    // NINH XÁ SỐ – Nhật ký kiểm toán có hàng đợi bền vững trên thiết bị.
+    const NX_AUDIT_DB = 'nx-audit-queue-v1';
+    const NX_AUDIT_STORE = 'events';
+    let nxAuditDbPromise = null;
+    let nxAuditFlushPromise = null;
+    let nxAuditRetryTimer = null;
+    const NX_AUDIT_RETRY_BASE_MS = 3000;
+    const NX_AUDIT_RETRY_MAX_MS = 5 * 60 * 1000;
+
+    function auditNotice(message, kind='warning') {
+      let node = document.getElementById('nxAuditQueueNotice');
+      if (!node) {
+        node = document.createElement('div');
+        node.id = 'nxAuditQueueNotice';
+        node.setAttribute('role', 'status');
+        node.style.cssText = 'position:fixed;left:12px;right:12px;bottom:78px;z-index:120;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:10px;padding:9px 12px;font-size:12px;line-height:1.4;box-shadow:0 4px 16px rgba(15,23,42,.12);';
+        document.body.appendChild(node);
+      }
+      node.style.background = kind==='success' ? '#ecfdf5' : '#fff7ed';
+      node.style.color = kind==='success' ? '#166534' : '#9a3412';
+      node.style.borderColor = kind==='success' ? '#a7f3d0' : '#fed7aa';
+      node.textContent = message;
+      if (node._hideTimer) clearTimeout(node._hideTimer);
+      if (kind==='success') node._hideTimer = setTimeout(()=>node.remove(), 5000);
+    }
+
+    function openAuditQueueDb() {
+      if (nxAuditDbPromise) return nxAuditDbPromise;
+      nxAuditDbPromise = new Promise((resolve,reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('Thiết bị không hỗ trợ lưu hàng đợi kiểm toán.'));
+        const request = indexedDB.open(NX_AUDIT_DB, 1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(NX_AUDIT_STORE)) {
+            const store = db.createObjectStore(NX_AUDIT_STORE, { keyPath:'event_id' });
+            store.createIndex('created_at_local','created_at_local',{unique:false});
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => { nxAuditDbPromise=null; reject(request.error || new Error('Không mở được hàng đợi kiểm toán.')); };
+        request.onblocked = () => { nxAuditDbPromise=null; reject(new Error('Hàng đợi kiểm toán đang bị khóa ở tab khác.')); };
+      });
+      return nxAuditDbPromise;
+    }
+    async function auditQueuePut(item) {
+      const db = await openAuditQueueDb();
+      return new Promise((resolve,reject) => {
+        const tx = db.transaction(NX_AUDIT_STORE,'readwrite');
+        tx.objectStore(NX_AUDIT_STORE).put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('Không lưu được sự kiện vào hàng đợi.'));
+        tx.onabort = () => reject(tx.error || new Error('Không lưu được sự kiện vào hàng đợi.'));
+      });
+    }
+    async function auditQueueAll() {
+      const db = await openAuditQueueDb();
+      return new Promise((resolve,reject) => {
+        const tx = db.transaction(NX_AUDIT_STORE,'readonly');
+        const req = tx.objectStore(NX_AUDIT_STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error || new Error('Không đọc được hàng đợi kiểm toán.'));
+      });
+    }
+    async function auditQueueDelete(eventId) {
+      const db = await openAuditQueueDb();
+      return new Promise((resolve,reject) => {
+        const tx = db.transaction(NX_AUDIT_STORE,'readwrite');
+        tx.objectStore(NX_AUDIT_STORE).delete(eventId);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('Không cập nhật được hàng đợi kiểm toán.'));
+      });
+    }
+    async function auditQueueUpdate(eventId, patch) {
+      const db = await openAuditQueueDb();
+      return new Promise((resolve,reject) => {
+        const tx = db.transaction(NX_AUDIT_STORE,'readwrite');
+        const store = tx.objectStore(NX_AUDIT_STORE);
+        const req = store.get(eventId);
+        req.onsuccess = () => {
+          if (req.result) store.put({ ...req.result, ...patch });
+        };
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('Không cập nhật được trạng thái hàng đợi.'));
+      });
+    }
+    function auditUuid() {
+      if (crypto.randomUUID) return crypto.randomUUID();
+      const bytes = new Uint8Array(16); crypto.getRandomValues(bytes);
+      bytes[6]=(bytes[6]&0x0f)|0x40; bytes[8]=(bytes[8]&0x3f)|0x80;
+      const h=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+      return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+    }
+    function auditModuleForAction(action) {
+      if (action==='TAO_THONG_BAO'||action==='SUA_THONG_BAO') return 'announcements';
+      if (['THEM_CONG_VIEC','SUA_CONG_VIEC','CAP_NHAT_KET_QUA_CONG_VIEC','DOI_TRANG_THAI_VIEC','LUU_TRU_CONG_VIEC','KHOI_PHUC_CONG_VIEC'].includes(action)) return 'tasks';
+      if (action==='CAP_NHAT_THONG_TIN') return 'public_info';
+      return '';
+    }
+    async function sendAuditEvent(item, session) {
+      if (!session?.access_token || session.user?.id !== item.actor_user_id) {
+        await auditQueueUpdate(item.event_id,{status:'blocked_auth',last_error:'Tài khoản hiện tại không trùng với tài khoản tạo sự kiện.'});
+        return 'blocked_auth';
+      }
+      const response = await fetch(SUPABASE_URL + '/functions/v1/audit-write', {
+        method:'POST',
+        headers:{
+          'Authorization':'Bearer '+session.access_token,
+          'apikey':SUPABASE_KEY,
+          'Content-Type':'application/json'
+        },
+        body:JSON.stringify(item.payload)
+      });
+      let result={};
+      try { result=await response.json(); } catch {}
+      if (response.ok && (result.status==='RECORDED'||result.status==='ALREADY_RECORDED')) {
+        await auditQueueDelete(item.event_id);
+        return 'confirmed';
+      }
+      if (response.status===401) {
+        await auditQueueUpdate(item.event_id,{status:'blocked_auth',last_error:'Phiên đăng nhập hết hạn hoặc không hợp lệ.'});
+        return 'blocked_auth';
+      }
+      if (response.status===403) {
+        await auditQueueUpdate(item.event_id,{status:'blocked_permission',last_error:'Tài khoản không có quyền ghi nhật ký.'});
+        return 'blocked_permission';
+      }
+      if (response.status===409) {
+        await auditQueueUpdate(item.event_id,{status:'conflict',last_error:'Mã sự kiện đã được dùng cho nội dung khác. Cần kiểm tra thủ công.'});
+        return 'conflict';
+      }
+      if (response.status===400||response.status===413) {
+        await auditQueueUpdate(item.event_id,{status:'invalid',last_error:result.error||'Dữ liệu nhật ký không hợp lệ.'});
+        return 'invalid';
+      }
+      const attempts=(Number(item.attempt_count)||0)+1;
+      const delay=Math.min(NX_AUDIT_RETRY_MAX_MS,NX_AUDIT_RETRY_BASE_MS*Math.pow(2,Math.min(attempts-1,7)));
+      await auditQueueUpdate(item.event_id,{
+        status:'retry_wait',attempt_count:attempts,last_error:result.error||('Máy chủ trả về HTTP '+response.status),
+        next_attempt_at:Date.now()+delay
+      });
+      scheduleAuditQueueRetry(delay);
+      return 'retry_wait';
+    }
+    function scheduleAuditQueueRetry(delay=NX_AUDIT_RETRY_BASE_MS) {
+      if (nxAuditRetryTimer) clearTimeout(nxAuditRetryTimer);
+      nxAuditRetryTimer=setTimeout(()=>{nxAuditRetryTimer=null;flushAuditQueue();},delay);
+    }
+    async function flushAuditQueue() {
+      if (nxAuditFlushPromise) return nxAuditFlushPromise;
+      nxAuditFlushPromise=(async()=>{
+        if (!sb || !navigator.onLine || !isAdmin()) return;
+        const {data,error}=await sb.auth.getSession();
+        if (error || !data?.session || data.session.user?.id!==ADMIN_UID) return;
+        const events=(await auditQueueAll()).sort((a,b)=>(a.created_at_local||0)-(b.created_at_local||0));
+        for (const item of events) {
+          if (item.actor_user_id!==data.session.user.id) {
+            await auditQueueUpdate(item.event_id,{status:'blocked_auth',last_error:'Sự kiện thuộc phiên tài khoản khác; không tự gửi.'});
+            continue;
+          }
+          if (item.status==='blocked_permission'||item.status==='conflict'||item.status==='invalid') continue;
+          if (item.next_attempt_at && item.next_attempt_at>Date.now()) {
+            scheduleAuditQueueRetry(item.next_attempt_at-Date.now());
+            continue;
+          }
+          await auditQueueUpdate(item.event_id,{status:'sending'});
+          try {
+            const status=await sendAuditEvent(item,data.session);
+            if (status==='retry_wait') break;
+          } catch (error) {
+            const attempts=(Number(item.attempt_count)||0)+1;
+            const delay=Math.min(NX_AUDIT_RETRY_MAX_MS,NX_AUDIT_RETRY_BASE_MS*Math.pow(2,Math.min(attempts-1,7)));
+            await auditQueueUpdate(item.event_id,{status:'retry_wait',attempt_count:attempts,last_error:'Không kết nối được máy chủ kiểm toán.',next_attempt_at:Date.now()+delay});
+            scheduleAuditQueueRetry(delay);
+            break;
+          }
+        }
+        const remaining=await auditQueueAll();
+        const active=remaining.filter(x=>!['blocked_permission','conflict','invalid','blocked_auth'].includes(x.status));
+        const blocked=remaining.length-active.length;
+        if (active.length) auditNotice('Nhật ký kiểm toán còn '+active.length+' sự kiện đang chờ gửi. Ứng dụng sẽ tự thử lại khi có kết nối.','warning');
+        else if (blocked) auditNotice('Có '+blocked+' sự kiện nhật ký cần kiểm tra; hệ thống không tự bỏ qua hoặc gửi bằng tài khoản khác.','warning');
+        else if (events.length) auditNotice('Đã đồng bộ nhật ký kiểm toán.','success');
+      })().finally(()=>{nxAuditFlushPromise=null;});
+      return nxAuditFlushPromise;
+    }
+    async function logAudit(action, detail='', metadata={}) {
+      if (!isAdmin() || !sb || !state.user?.id) return false;
+      const module=auditModuleForAction(action);
+      if (!module) { auditNotice('Không xác định được phân hệ của thao tác; nhật ký chưa được gửi.'); return false; }
+      const eventId=auditUuid();
+      const requestId=metadata.request_id || auditUuid();
+      const payload={
+        event_id:eventId, request_id:requestId, action, detail:String(detail??'').slice(0,1000),
+        module, entity_type:metadata.entity_type||null, entity_id:metadata.entity_id==null?null:String(metadata.entity_id).slice(0,200),
+        before_data:metadata.before_data||null, after_data:metadata.after_data||null, reason:metadata.reason||null
+      };
+      const item={
+        event_id:eventId, actor_user_id:state.user.id, payload,
+        status:'pending', attempt_count:0, created_at_local:Date.now(), next_attempt_at:0, last_error:null
+      };
+      try {
+        // Persist first: every retry reuses this exact UUID and immutable payload.
+        await auditQueuePut(item);
+      } catch (error) {
+        auditNotice('Không lưu được nhật ký trên thiết bị; thao tác nghiệp vụ đã thực hiện nhưng nhật ký chưa được bảo đảm. Vui lòng giữ ứng dụng mở và báo người quản trị.');
+        return false;
+      }
+      try { await flushAuditQueue(); }
+      catch (_) { auditNotice('Đã lưu nhật ký vào hàng đợi trên thiết bị; đang chờ đồng bộ.'); }
+      try {
+        const stillQueued=(await auditQueueAll()).some(x=>x.event_id===eventId);
+        return !stillQueued;
+      } catch (_) {
+        auditNotice('Sự kiện đã được lưu vào hàng đợi nhưng chưa đọc lại được trạng thái đồng bộ.');
+        return false;
+      }
+    }
+    async function resumeAuditQueue() {
+      try {
+        if (navigator.storage?.persist) await navigator.storage.persist().catch(()=>false);
+        await flushAuditQueue();
+      } catch (_) {
+        auditNotice('Chưa đọc được hàng đợi nhật ký kiểm toán trên thiết bị.');
+      }
+    }
+    window.addEventListener('online',()=>resumeAuditQueue());
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resumeAuditQueue();});
     function saveCitizenPref() { localStorage.setItem('nx_citizen_name', document.getElementById('citizenName').value.trim()); localStorage.setItem('nx_citizen_xom', document.getElementById('citizenXom').value); alert('Đã lưu!'); }
     function openFeedbackModal(dt='Phản ánh sự cố') {
       const n = localStorage.getItem('nx_citizen_name')||'', x = localStorage.getItem('nx_citizen_xom')||'';
@@ -2234,7 +2461,7 @@ async function saveNewAdminPassword() {
       const { data:savedRows, error } = await query;
       if (error) return alert('Chưa lưu được thông báo: '+error.message);
       if (id && (!savedRows || savedRows.length === 0)) return alert('Thông báo đã bị thu hồi hoặc thay đổi trạng thái trong lúc anh chỉnh sửa. Hệ thống không lưu thay đổi này.');
-      await logAudit(id?'SUA_THONG_BAO':'TAO_THONG_BAO', title);
+      await logAudit(id?'SUA_THONG_BAO':'TAO_THONG_BAO', title, { entity_type:'announcement', entity_id:savedRows?.[0]?.id || id || null });
       await syncAllData();
       closeModal();
       openAnnouncementManager();
@@ -2513,7 +2740,7 @@ async function saveNewAdminPassword() {
       if(src) linked=await logTaskEvent(data.id,'linked_feedback','Liên kết với phản ánh #'+src.id,null,{source_feedback_id:src.id,source_feedback_type:src.type,source_feedback_location:src.location||null});
       window.nxTaskSourceFeedback=null;
       const uploadErrors = await uploadTaskFiles(data.id, files);
-      await logAudit('THEM_CONG_VIEC', title);
+      await logAudit('THEM_CONG_VIEC', title, { entity_type:'task', entity_id:data.id });
       closeModal();
       await syncAllData();
       showAdminWorkspace('tasks');
@@ -2563,7 +2790,7 @@ async function saveNewAdminPassword() {
         try { await markTaskAttachmentsRemoved(id, removeIds); }
         catch (error) { removalError = error.message || 'Không gỡ được tệp.'; }
       }
-      await logAudit('SUA_CONG_VIEC', id);
+      await logAudit('SUA_CONG_VIEC', id, { entity_type:'task', entity_id:id });
       closeModal(); await syncAllData(); showAdminWorkspace('tasks');
       if (!logged) alert('Đã cập nhật công việc nhưng chưa ghi được lịch sử thay đổi.');
       if (uploadErrors.length) alert('Thông tin công việc đã lưu, nhưng một số tệp tải lên chưa thành công. Các tệp cũ được giữ nguyên:\n' + uploadErrors.join('\n'));
@@ -2588,7 +2815,7 @@ async function saveNewAdminPassword() {
       const { error } = await sb.from('tasks').update(patch).eq('id', id);
       if (error) return alert('Không lưu được kết quả: ' + error.message);
       const logged = await logTaskEvent(id, 'result_updated', 'Cập nhật kết quả thực hiện', { result: before?.result || '' }, { result: resultText });
-      await logAudit('CAP_NHAT_KET_QUA_CONG_VIEC', id);
+      await logAudit('CAP_NHAT_KET_QUA_CONG_VIEC', id, { entity_type:'task', entity_id:id });
       closeModal(); await syncAllData(); showAdminWorkspace('tasks');
       if (!logged) alert('Đã lưu kết quả nhưng chưa ghi được lịch sử.');
     }
@@ -2609,7 +2836,7 @@ async function saveNewAdminPassword() {
       const { error } = await sb.from('tasks').update({ status: nextStatus, updated_at: new Date().toISOString() }).eq('id', id);
       if (error) return alert('Không cập nhật được trạng thái: ' + error.message);
       const logged = await logTaskEvent(id, 'status_changed', 'Chuyển trạng thái: '+(before.status || 'Chưa bắt đầu')+' → '+nextStatus, { status: before.status || 'Chưa bắt đầu' }, { status: nextStatus });
-      await logAudit('DOI_TRANG_THAI_VIEC', id);
+      await logAudit('DOI_TRANG_THAI_VIEC', id, { entity_type:'task', entity_id:id });
       await syncAllData(); showAdminWorkspace('tasks');
       if (!logged) alert('Đã đổi trạng thái nhưng chưa ghi được lịch sử.');
     }
@@ -2622,7 +2849,7 @@ async function saveNewAdminPassword() {
       const { error } = await sb.from('tasks').update({ archived_at: now, updated_at: now }).eq('id', id);
       if (error) return alert('Không lưu trữ được công việc: ' + error.message);
       const logged = await logTaskEvent(id, 'archived', 'Đưa công việc vào Kho lưu trữ', { archived_at: null }, { archived_at: now });
-      await logAudit('LUU_TRU_CONG_VIEC', id);
+      await logAudit('LUU_TRU_CONG_VIEC', id, { entity_type:'task', entity_id:id });
       await syncAllData(); showAdminWorkspace('tasks');
       if (!logged) alert('Đã lưu trữ nhưng chưa ghi được lịch sử.');
     }
@@ -2633,7 +2860,7 @@ async function saveNewAdminPassword() {
       const { error } = await sb.from('tasks').update({ archived_at: null, updated_at: new Date().toISOString() }).eq('id', id);
       if (error) return alert('Không khôi phục được công việc: ' + error.message);
       const logged = await logTaskEvent(id, 'restored', 'Khôi phục công việc khỏi Kho lưu trữ', { archived_at: before.archived_at }, { archived_at: null });
-      await logAudit('KHOI_PHUC_CONG_VIEC', id);
+      await logAudit('KHOI_PHUC_CONG_VIEC', id, { entity_type:'task', entity_id:id });
       await syncAllData(); showAdminWorkspace('tasks');
       if (!logged) alert('Đã khôi phục nhưng chưa ghi được lịch sử.');
     }
@@ -2679,7 +2906,7 @@ async function saveNewAdminPassword() {
     async function savePublicInfo(k) {
       if (!requireAdmin()) return;
       const { error } = await sb.from('public_info').upsert({ key: k, content: document.getElementById('infoEditInput').value.trim(), updated_at: new Date().toISOString() });
-      if(error) return alert(error.message); await logAudit('CAP_NHAT_THONG_TIN', k); closeModal(); syncAllData();
+      if(error) return alert(error.message); await logAudit('CAP_NHAT_THONG_TIN', k, { entity_type:'public_info', entity_id:k }); closeModal(); syncAllData();
     }
     function genComms() { document.getElementById('commsOut').value = `📢 THÔNG BÁO TDP NINH XÁ\nKính gửi nhân dân các xóm 11–17 và Tân Lập:\nBan điều hành thông báo: ${document.getElementById('commsTopic').value.trim()||'[CẦN BỔ SUNG]'}.\n- Thời gian, địa điểm: ${document.getElementById('commsTime').value.trim()||'[CẦN BỔ SUNG]'}.\nTrân trọng!`; }
 

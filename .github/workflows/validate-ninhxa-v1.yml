@@ -118,6 +118,12 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Test audit writer validation and idempotency
+        run: deno test scripts/tests/audit-write.test.ts
+
+      - name: Type-check audit writer Edge Function
+        run: deno check supabase/functions/audit-write/index.ts
+
       - name: Test Retry-After parsing
         run: deno test scripts/tests/retry-after.test.ts
 
