@@ -52,13 +52,13 @@ begin
 
   if tg_table_name = 'feedbacks' then
     v_image_count := coalesce(cardinality(new.image_paths), case when new.image_path is not null then 1 else 0 end, 0);
-  else
-    select count(*) into v_document_count
-    from public.feedback_attachments a
-    where a.feedback_id = v_feedback_id;
-    if tg_op = 'INSERT' then
-      v_document_count := v_document_count + 1;
-    end if;
+  end if;
+
+  select count(*) into v_document_count
+  from public.feedback_attachments a
+  where a.feedback_id = v_feedback_id;
+  if tg_table_name = 'feedback_attachments' and tg_op = 'INSERT' then
+    v_document_count := v_document_count + 1;
   end if;
 
   if v_image_count + v_document_count > 5 then
