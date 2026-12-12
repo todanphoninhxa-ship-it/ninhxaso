@@ -50,6 +50,20 @@ async function recordEvent(db: any, feedbackId: string, eventType: string, actor
   });
   if (error) throw new Error("Không ghi được lịch sử thao tác.");
 }
+async function recordAdminAudit(
+  db: any, actor: any, action: string, feedbackId: string,
+  beforeData: Record<string, unknown> | null, afterData: Record<string, unknown> | null,
+  reason: string | null = null, result = "success",
+) {
+  const { error } = await db.from("audit_logs").insert({
+    id: crypto.randomUUID(), actor_user_id: actor.id, actor_email: actor.email ?? null,
+    action, detail: "Phản ánh #" + feedbackId, module: "feedbacks",
+    entity_type: "feedback", entity_id: feedbackId,
+    before_data: beforeData, after_data: afterData, reason,
+    result, source: "web", created_at: new Date().toISOString(),
+  });
+  if (error) throw new Error("Không ghi được nhật ký kiểm toán trung tâm; thao tác chưa được xác nhận hoàn tất.");
+}
 async function getFeedback(db: any, id: string) {
   const { data, error } = await db.from("feedbacks").select("*").eq("id", id).maybeSingle();
   if (error || !data) throw new Error("Không tìm thấy phản ánh.");
@@ -142,6 +156,8 @@ Deno.serve(async (req: Request) => {
         if ([statuses,edits,responses,requests,events].some(x => x.error)) {
           throw new Error("Không tải đầy đủ được lịch sử phản ánh.");
         }
+        await recordAdminAudit(db, admin, "XEM_LICH_SU_PHAN_ANH", row.id,
+          null, { history_sections: ["status", "content", "responses", "requests", "events"] });
         return json({
           success: true,
           history: { statuses: statuses.data || [], edits: edits.data || [],
@@ -184,6 +200,9 @@ Deno.serve(async (req: Request) => {
         });
         if (historyError) throw new Error("Đã đổi trạng thái nhưng chưa ghi được lịch sử. Vui lòng báo quản trị.");
         await recordEvent(db, row.id, next === "Đang xử lý" && row.status === "Đã xử lý" ? "reopened" : "status_changed", "admin", actorId, reason || null, { from: row.status, to: next, cycle: updated.resolution_cycle });
+        await recordAdminAudit(db, admin, "DOI_TRANG_THAI_PHAN_ANH", row.id,
+          { status: row.status, resolution_cycle: row.resolution_cycle || 1 },
+          { status: next, resolution_cycle: updated.resolution_cycle || 1 }, reason || null);
         return json({ success: true });
       }
 
@@ -197,6 +216,9 @@ Deno.serve(async (req: Request) => {
         const { error } = await db.from("feedbacks").update({ admin_reply: response }).eq("id", row.id);
         if (error) throw new Error("Không cập nhật được phản hồi mới nhất.");
         await recordEvent(db, row.id, "admin_replied", "admin", actorId, null, { cycle: row.resolution_cycle || 1 });
+        await recordAdminAudit(db, admin, "PHAN_HOI_PHAN_ANH", row.id,
+          { has_admin_reply: !!row.admin_reply, resolution_cycle: row.resolution_cycle || 1 },
+          { has_admin_reply: true, resolution_cycle: row.resolution_cycle || 1 });
         return json({ success: true });
       }
 
@@ -220,6 +242,8 @@ Deno.serve(async (req: Request) => {
         });
         if (historyError) throw new Error("Đã cập nhật lưu trữ nhưng chưa ghi được lịch sử.");
         await recordEvent(db, row.id, action === "admin_archive" ? "archived" : "restored", "admin", actorId, reason || null);
+        await recordAdminAudit(db, admin, action === "admin_archive" ? "LUU_TRU_PHAN_ANH" : "KHOI_PHUC_PHAN_ANH",
+          row.id, { archive_status: row.archive_status }, { archive_status: next }, reason || null);
         return json({ success: true });
       }
 
@@ -233,12 +257,20 @@ Deno.serve(async (req: Request) => {
           actor_user_id: actorId, reason: deleteReason, details: { attachmentCount: paths.length },
         }).select("id").single();
         if (eventError || !deleteEvent) throw new Error("Không tạo được nhật ký xóa vĩnh viễn.");
+        await recordAdminAudit(db, admin, "BAT_DAU_XOA_PHAN_ANH", row.id,
+          { archive_status: row.archive_status, attachment_count: paths.length },
+          { deletion_started: true }, deleteReason, "initiated");
         const { data: deleted, error } = await db.from("feedbacks").delete()
           .eq("id", row.id).eq("archive_status", "Đã lưu trữ").select("id").maybeSingle();
         if (error || !deleted) {
           await db.from("feedback_events").update({ event_type: "permanent_delete_failed" }).eq("id", deleteEvent.id);
+          await recordAdminAudit(db, admin, "XOA_PHAN_ANH_THAT_BAI", row.id,
+            { deletion_started: true }, { deleted: false }, deleteReason, "failure");
           throw new Error("Không xóa được dữ liệu phản ánh.");
         }
+        await recordAdminAudit(db, admin, "XOA_PHAN_ANH_VINH_VIEN", row.id,
+          { archive_status: row.archive_status, attachment_count: paths.length },
+          { deleted: true }, deleteReason, "success");
         let cleanupPending = false;
         if (paths.length) {
           const { error: storageError } = await db.storage.from("feedback-attachments").remove(paths);
@@ -288,6 +320,13 @@ Deno.serve(async (req: Request) => {
         }).eq("id", request.id).eq("status", "Chờ xem xét");
         if (reviewError) throw new Error("Không lưu được kết quả xét duyệt.");
         await recordEvent(db, row.id, "change_request_" + decision, "admin", actorId, reviewReason, { requestId, requestType: request.request_type });
+        const requestAction = request.request_type === "correction"
+          ? (decision === "approve" ? "DUYET_YEU_CAU_DINH_CHINH" : "TU_CHOI_YEU_CAU_DINH_CHINH")
+          : (decision === "approve" ? "DUYET_YEU_CAU_THU_HOI" : "TU_CHOI_YEU_CAU_THU_HOI");
+        await recordAdminAudit(db, admin, requestAction, row.id,
+          { request_status: request.status, request_type: request.request_type },
+          { request_status: nextRequestStatus, request_type: request.request_type },
+          reviewReason);
         return json({ success: true });
       }
     } catch (error) {
